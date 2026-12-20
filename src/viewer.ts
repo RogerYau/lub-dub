@@ -1,0 +1,294 @@
+import * as T from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { anatomy, makeFlow } from "./anatomy";
+import { makeValve } from "./valve";
+import { sample, type Playback, type View } from "./cycle";
+export interface CameraApi {
+  zoom: (factor: number) => void;
+  reset: () => void;
+  turn: (dir: number) => void;
+  dispose: () => void;
+}
+const V = T.Vector3;
+function scene() {
+  const s = new T.Scene();
+  s.add(new T.HemisphereLight(0xfff2ee, 0xa2b3dd, 1.08));
+  function sun(col: string, i: number, x: number, y: number, z: number) {
+    const light = new T.DirectionalLight(col, i);
+    light.position.set(x, y, z);
+    s.add(light);
+  }
+  sun("#fff2e7", 2.22, -3, 5, 4);
+  sun("#ffd3c7", 0.6, 3, -1, 3);
+  sun("#99d5ff", 3.25, 2, 3, -3);
+  sun("#ffc3ae", 1.2, -4, 1, -2);
+  return s;
+}
+function surface(host: HTMLElement) {
+  const r = new T.WebGLRenderer({ alpha: true, antialias: true });
+  r.localClippingEnabled = true;
+  r.setPixelRatio(Math.min(devicePixelRatio, 1.8));
+  host.appendChild(r.domElement);
+  const camera = new T.OrthographicCamera(-2, 2, 2, -2, 0.01, 45);
+  const size = (span: number) => {
+    const w = host.clientWidth || 1,
+      h = host.clientHeight || 1;
+    const half = span / 2;
+    camera.top = half;
+    camera.bottom = -half;
+    camera.left = (-half * w) / h;
+    camera.right = -camera.left;
+    camera.updateProjectionMatrix();
+    r.setSize(w, h);
+  };
+  return { r, camera, size };
+}
+type Marker = [string, number, number, number, number, number];
+const anchors: Record<View, Marker[]> = {
+  Exterior: [
+    ["Aorta", -0.23, 1.2, -0.06, -1, 0.21],
+    ["Pulmonary trunk", 0.14, 0.58, 0.38, 1, 0.14],
+    ["Right atrium", -0.69, -0.02, 0.21, -1, 0.01],
+    ["Left ventricle", 0.75, -0.5, 0.25, 1, -0.19],
+  ],
+  Cutaway: [
+    ["Aortic valve", -0.12, 0.23, 0.01, 1, 0.7],
+    ["Right atrium", -0.63, 0.07, 0, -1, 0.12],
+    ["Left ventricle", 0.52, -0.55, 0, 1, -0.11],
+    ["Right ventricle", -0.29, -0.57, 0, -1, -0.27],
+  ],
+  Valve: [
+    ["Aortic wall", -0.84, 0.71, 0.01, -1, 0.21],
+    ["Leaflet", 0.35, -0.76, 0.02, 1, -0.13],
+  ],
+};
+function annotations(host: HTMLElement) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("class", "labels");
+  svg.setAttribute("aria-hidden", "true");
+  host.append(svg);
+  const labels = Array.from({ length: 4 }, () => {
+    const g = document.createElementNS(ns, "g");
+    const line = document.createElementNS(ns, "polyline");
+    const point = document.createElementNS(ns, "circle");
+    const text = document.createElementNS(ns, "text");
+    point.setAttribute("r", "3.6");
+    g.append(line, point, text);
+    svg.append(g);
+    return { g, line, point, text };
+  });
+  const v = new V();
+  return (
+    camera: T.Camera,
+    view: View,
+    show: boolean,
+    width: number,
+    height: number,
+  ) => {
+    svg.style.display = show ? "block" : "none";
+    if (!show) return;
+    const small = width < 700 || height < 510;
+    svg.style.fontSize = small ? "11px" : "13px";
+    const sides = [0, 0];
+    labels.forEach(({ g, line, point, text }, i) => {
+      const a = anchors[view][i];
+      g.style.display = "none";
+      if (!a) return;
+      const [name, x, y, z, side, dy] = a;
+      v.set(x, y, z).project(camera);
+      const px = ((v.x + 1) * width) / 2,
+        py = ((1 - v.y) * height) / 2;
+      v.set(x, y + dy, z).project(camera);
+      const fromLeft = side < 0,
+        idx = fromLeft ? 0 : 1;
+      const ty =
+        width < 480 && i < 2 && view === "Exterior"
+          ? Math.max(79, (height - width * 0.87) / 2 + (i === 1 ? 33 : 0))
+          : Math.max(78, Math.min(height - 77, ((1 - v.y) * height) / 2));
+      const tx =
+        width * 0.5 +
+        side * Math.min(width * (small ? 0.46 : 0.39), height * 0.5 + 55);
+      const inner = tx - side * (name.length * (small ? 5.7 : 6.85) + 12);
+      const end = inner + side * 3;
+      if (
+        (inner - px) * side < 4 ||
+        Math.abs(sides[idx] - ty) < 23 ||
+        py < 54 ||
+        py > height - 52 ||
+        (small &&
+          width < 480 &&
+          ((fromLeft && Math.abs(ty - height / 2) < 91) || i > 1))
+      )
+        return;
+      sides[idx] = ty;
+      g.style.display = "";
+      line.setAttribute(
+        "points",
+        px +
+          "," +
+          py +
+          " " +
+          (inner - side * 12) +
+          "," +
+          ty +
+          " " +
+          end +
+          "," +
+          ty,
+      );
+      point.setAttribute("cx", String(px));
+      point.setAttribute("cy", String(py));
+      text.setAttribute("x", String(tx));
+      text.setAttribute("y", String(ty + 4));
+      text.setAttribute("text-anchor", fromLeft ? "start" : "end");
+      if (text.textContent !== name) text.textContent = name;
+    });
+  };
+}
+export async function viewer(
+  host: HTMLElement,
+  detail: HTMLElement,
+  p: Playback,
+  refresh: () => void,
+): Promise<CameraApi> {
+  const loader = new GLTFLoader();
+  const embedded = (window as Window & { heartModel?: string }).heartModel;
+  const asset = await loader.loadAsync(
+    embedded || import.meta.env.BASE_URL + "heart.glb",
+  );
+  const main = surface(host),
+    mini = surface(detail);
+  const heart = scene(),
+    valveScene = scene(),
+    valve = makeValve();
+  valveScene.add(valve.group);
+  const group = asset.scene;
+  heart.add(group);
+  const contract = anatomy(group),
+    flow = makeFlow(heart);
+  const { camera } = main,
+    controls = new OrbitControls(camera, main.r.domElement);
+  controls.minZoom = 0.66;
+  controls.maxZoom = 4;
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.15;
+  controls.zoomSpeed = 0.8;
+  controls.rotateSpeed = 0.65;
+  const mark = annotations(host);
+  let prev: View | undefined,
+    dirty = true,
+    old = "",
+    time = 0,
+    lastUI = 0,
+    req = 0,
+    w = 0,
+    h = 0;
+  function resize() {
+    w = host.clientWidth;
+    h = host.clientHeight;
+    const narrow = w < 570;
+    const room = Math.max(
+      0.56,
+      Math.min(0.77, 1 - (h < 500 ? 112 : 158) / (h || 1)),
+    );
+    const span = p.view === "Valve" ? 2.72 : 2.92;
+    main.size(
+      Math.max(
+        span / room,
+        ((p.view === "Valve" ? 2.64 : 2.47) * h) /
+          (w || 1) /
+          (narrow ? 0.78 : 0.7),
+      ),
+    );
+    const ratio = (detail.clientHeight || 1) / (detail.clientWidth || 1);
+    mini.size((p.view === "Valve" ? 3.02 : 2.57) * Math.max(1, ratio));
+    dirty = true;
+  }
+  const center = new V(0, 0.3, 0);
+  function reset() {
+    const target = p.view === "Valve" ? new V() : center;
+    camera.position
+      .set(p.view === "Exterior" ? 3.9 : 0, p.view === "Valve" ? 0 : 1, 8)
+      .add(target);
+    camera.zoom = 1;
+    controls.target.copy(target);
+    controls.update();
+    resize();
+  }
+  const observer = new ResizeObserver(resize);
+  observer.observe(host);
+  observer.observe(detail);
+  controls.addEventListener("change", () => {
+    dirty = true;
+  });
+  function frame(now: number) {
+    req = requestAnimationFrame(frame);
+    if (p.view !== prev) {
+      prev = p.view;
+      reset();
+    }
+    if (p.playing) {
+      const dt = time && now - time < 1000 ? now - time : 0;
+      p.t = (p.t + (dt * p.bpm * p.rate) / 60000) % 1;
+      if (now - lastUI > 40) {
+        refresh();
+        lastUI = now;
+      }
+    }
+    time = now;
+    controls.update();
+    const key = [p.t, p.view, p.bpm, p.flow, p.restricted, p.labels].join("|");
+    if (!dirty && key === old) return;
+    old = key;
+    dirty = false;
+    const f = sample(p.t, p.bpm);
+    const focus = p.view === "Valve";
+    contract(f, p.view === "Cutaway", p.restricted);
+    flow(f, p.flow && !focus, p.restricted);
+    valve.update(f.open, p.restricted, p.flow, (p.t * 60) / p.bpm);
+    main.r.render(focus ? valveScene : heart, camera);
+    if (detail.clientWidth) {
+      const mc = mini.camera;
+      mc.position.set(focus ? 3.6 : 0, focus ? 1.2 : 0, 8);
+      mc.lookAt(focus ? center : new V());
+      mini.r.render(focus ? heart : valveScene, mc);
+    }
+    mark(camera, p.view, p.labels, w, h);
+  }
+  req = requestAnimationFrame(frame);
+  return {
+    reset,
+    zoom(factor) {
+      camera.zoom = T.MathUtils.clamp(camera.zoom * factor, 0.66, 4);
+      camera.updateProjectionMatrix();
+      dirty = true;
+    },
+    turn(dir) {
+      camera.position
+        .sub(controls.target)
+        .applyAxisAngle(new V(0, 1, 0), (dir * Math.PI) / 8)
+        .add(controls.target);
+      controls.update();
+      dirty = true;
+    },
+    dispose() {
+      cancelAnimationFrame(req);
+      observer.disconnect();
+      controls.dispose();
+      for (const root of [heart, valveScene])
+        root.traverse((o) => {
+          if (o instanceof T.Mesh) {
+            o.geometry.dispose();
+            o.material.bumpMap?.dispose();
+            o.material.dispose();
+          }
+        });
+      main.r.dispose();
+      mini.r.dispose();
+      host.replaceChildren();
+      detail.replaceChildren();
+    },
+  };
+}
