@@ -7,13 +7,22 @@ import {
   VolumeX,
   Info,
 } from "lucide-react";
-import { traceAt, poseAt, ecgAt, loopRange, type Repeat } from "./cycle";
+import { signalPoints, interval } from "./Rhythm";
+import {
+  slotAt,
+  stripPose,
+  traceAt,
+  poseAt,
+  ecgAt,
+  loopRange,
+  type Repeat,
+} from "./cycle";
 import type { CycleClock } from "./clock";
 
 interface Props {
   clock: CycleClock;
   soundMode: boolean;
-  mode: (sound: boolean) => void;
+  mode: (sound: boolean, marker?: number) => void;
   seek: (t: number) => void;
   redraw: () => void;
   explain: () => void;
@@ -48,16 +57,21 @@ export function Traces({
   redraw,
   explain,
 }: Props) {
-  const { beat, pcm, p } = clock;
+  const { beat, pcm, p, strip } = clock;
   const point = traceAt(p.t);
+  const active = strip && slotAt(strip, point * strip.ms);
   const signal = useMemo(
     () =>
-      Array.from(
-        { length: 1601 },
-        (_, i) =>
-          i + "," + (40 - 24 * ecgAt(beat, (i / 1600) * beat.ms)).toFixed(2),
-      ).join(" "),
-    [beat],
+      strip
+        ? signalPoints(strip)
+        : Array.from(
+            { length: 1601 },
+            (_, i) =>
+              i +
+              "," +
+              (40 - 24 * ecgAt(beat, (i / 1600) * beat.ms)).toFixed(2),
+          ).join(" "),
+    [beat, strip],
   );
   const audio = useMemo(() => envelope(pcm), [pcm]);
   const [a, b] = loopRange(beat, clock.loop);
@@ -107,22 +121,54 @@ export function Traces({
           if (e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
           dragging(true);
-          locate(e);
+          const peak = (e.target as HTMLElement).closest<HTMLElement>(
+            ".waveHit",
+          )?.dataset.peak;
+          if (peak && strip) seek(stripPose(strip, Number(peak)));
+          else locate(e);
         }}
         onPointerMove={(e) => {
           if (drag && e.currentTarget.hasPointerCapture(e.pointerId)) locate(e);
         }}
         onLostPointerCapture={() => dragging(false)}
       >
-        <div
-          className="shading"
-          style={{
-            left: format(clock.loop === "systole" ? a : beat.close / beat.ms),
-            right: format(
-              1 - (clock.loop === "systole" ? b : beat.s2 / beat.ms),
-            ),
-          }}
-        />
+        {strip ? (
+          strip.slots.map((s) => (
+            <div
+              key={s.index}
+              className={
+                "stripSlot" +
+                (s === active ? " active" : "") +
+                (!s.q ? " blocked" : "")
+              }
+              style={{
+                left: format(s.start / strip.ms),
+                width: format((s.end - s.start) / strip.ms),
+              }}
+            >
+              <button
+                className="metric"
+                title={interval(s)}
+                aria-label={interval(s) + " at position " + (s.index + 1)}
+                onPointerDown={(ev) => ev.stopPropagation()}
+                onClick={() => seek(stripPose(strip, (s.p ?? s.q)!.peak))}
+              >
+                <span>{s.q ? (s.p ? "PR " : "RR ") : ""}</span>
+                {s.q ? Math.round((s.pr ?? s.rr)!) : "P ×"}
+              </button>
+            </div>
+          ))
+        ) : (
+          <div
+            className="shading"
+            style={{
+              left: format(clock.loop === "systole" ? a : beat.close / beat.ms),
+              right: format(
+                1 - (clock.loop === "systole" ? b : beat.s2 / beat.ms),
+              ),
+            }}
+          />
+        )}
         <svg
           className="lead"
           viewBox="0 0 1600 60"
@@ -152,22 +198,36 @@ export function Traces({
           />
         </svg>
         <i className="cursor" style={{ left: format(point) }} />
-        {beat.events.map((e, i) => (
-          <button
-            key={e.id}
-            className={"landmark " + (i >= 3 ? "pcg" : "lead")}
-            style={{ left: format(e.peak / beat.ms) }}
-            title={e.text}
-            aria-label={"Inspect " + e.id}
-            onPointerDown={(ev) => ev.stopPropagation()}
-            onClick={() => {
-              mode(i >= 3);
-              seek(poseAt(e.peak / beat.ms));
-            }}
-          >
-            {e.id}
-          </button>
-        ))}
+        {strip
+          ? strip.events
+              .filter((e) => e.id === "P" || e.id === "QRS")
+              .map((e, i) => (
+                <button
+                  key={i}
+                  className={"waveHit " + e.id}
+                  aria-label={
+                    "Jump to " + e.id + " " + (slotAt(strip, e.peak).index + 1)
+                  }
+                  style={{ left: format(e.peak / strip.ms) }}
+                  data-peak={e.peak}
+                  onClick={() => seek(stripPose(strip, e.peak))}
+                />
+              ))
+          : beat.events.map((e, i) => (
+              <button
+                key={e.id}
+                className={"landmark " + (i >= 3 ? "pcg" : "lead")}
+                style={{ left: format(e.peak / beat.ms) }}
+                title={e.text}
+                aria-label={"Inspect " + e.id}
+                onPointerDown={(ev) => ev.stopPropagation()}
+                onClick={() => {
+                  mode(i >= 3, poseAt(e.peak / beat.ms));
+                }}
+              >
+                {e.id}
+              </button>
+            ))}
       </div>
       <div className="extras">
         <div className="listening">
@@ -209,9 +269,11 @@ export function Traces({
           <RepeatIcon size={16} />
           <span>
             {
-              { cycle: "Full cycle", systole: "S1 to S2", once: "Play once" }[
-                clock.loop
-              ]
+              {
+                cycle: strip ? "Full strip" : "Full cycle",
+                systole: "S1 to S2",
+                once: "Play once",
+              }[clock.loop]
             }
           </span>
           <select
@@ -222,8 +284,8 @@ export function Traces({
               redraw();
             }}
           >
-            <option value="cycle">Full cycle</option>
-            <option value="systole">S1 to S2</option>
+            <option value="cycle">{strip ? "Full strip" : "Full cycle"}</option>
+            {!strip && <option value="systole">S1 to S2</option>}
             <option value="once">Play once</option>
           </select>
         </label>

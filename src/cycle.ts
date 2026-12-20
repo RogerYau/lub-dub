@@ -54,6 +54,7 @@ export interface Playback {
   conduction: boolean;
   labels: boolean;
   lesion: Lesion;
+  rhythm: Rhythm | null;
   mitral: boolean;
   view: View;
 }
@@ -203,3 +204,184 @@ export function electricalState(beat: Beat, at: number) {
     text: "The ventricles are depolarised. The T wave follows as they recover.",
   };
 }
+
+// The ECG clock spans a whole strip. Event times are absolute simulated ms.
+// An atrial impulse is independent of whether a ventricular response follows.
+export type Rhythm = "sinus" | "mobitz" | "af";
+export const sinusBeats = 6;
+export const speeds = Array.from({ length: 39 }, (_, i) => (i + 2) / 20);
+export interface Slot {
+  index: number;
+  start: number;
+  end: number;
+  p?: CycleEvent;
+  q?: CycleEvent;
+  t?: CycleEvent;
+  s1?: CycleEvent;
+  s2?: CycleEvent;
+  close?: number;
+  pr?: number;
+  rr?: number;
+}
+export function makeStrip(bpm: number, rhythm: Rhythm) {
+  const base = normalBeat(bpm);
+  const { ms } = base;
+  const [p, q, t, s1, s2] = base.events;
+  // AF intervals average one nominal cycle, including across the loop.
+  const lengths =
+    rhythm === "af"
+      ? [1.23, 0.8, 1.06, 0.87, 1.21, 0.83]
+      : (Array(rhythm === "mobitz" ? 8 : sinusBeats).fill(1) as number[]);
+  const slots: Slot[] = [];
+  const events: CycleEvent[] = [];
+  const shift = (e: CycleEvent, d: number): CycleEvent => ({
+    ...e,
+    start: e.start + d,
+    peak: e.peak + d,
+    end: e.end + d,
+  });
+  let start = 0;
+  for (const [index, scale] of lengths.entries()) {
+    const end = start + scale * ms;
+    const slot: Slot = { index, start, end };
+    slots.push(slot);
+    if (rhythm !== "af") {
+      slot.p = shift(
+        p,
+        start + (rhythm === "mobitz" ? ms * 0.04 - p.start : 0),
+      );
+      events.push(slot.p);
+    }
+    if (rhythm !== "mobitz" || index % 4 !== 3) {
+      let close = start + base.close;
+      if (rhythm === "mobitz") {
+        // Shorten the illustrative delays at faster atrial rates.
+        const pr = [
+          Math.min(150, 0.23 * ms),
+          Math.min(230, 0.3 * ms),
+          Math.min(280, 0.35 * ms),
+        ][index % 4];
+        close = slot.p!.start + pr + (base.close - q.start);
+      }
+      if (rhythm === "af") close = start + 0.154 * ms;
+      const delta = close - base.close;
+      // Keep recovery and the S2 envelope inside even the shortest interval.
+      const recovery = Math.min(base.s2 + delta, end - (s2.end - s2.start) - 1);
+      slot.close = close;
+      slot.q = shift(q, delta);
+      slot.t = shift(t, recovery - base.s2);
+      slot.s1 = shift(s1, delta);
+      slot.s2 = shift(s2, recovery - base.s2);
+      if (slot.p) slot.pr = slot.q.start - slot.p.start;
+      events.push(slot.q, slot.t, slot.s1, slot.s2);
+    }
+    start = end;
+  }
+  const conducted = slots.filter((s) => s.q);
+  for (const [i, s] of conducted.entries()) {
+    const prev = conducted.at(i - 1)!;
+    s.rr = s.q!.peak - prev.q!.peak + (i === 0 ? start : 0);
+  }
+  events.sort((a, b) => a.peak - b.peak);
+  return { bpm, rhythm, slots, events, ms: start, base };
+}
+export type Strip = ReturnType<typeof makeStrip>;
+
+export function slotAt(strip: Strip, at: number) {
+  return strip.slots.find((s) => at < s.end) ?? strip.slots.at(-1)!;
+}
+export function stripPose(strip: Strip, at: number) {
+  return poseAt(Math.max(0, Math.min(1 - 1e-8, at / strip.ms)));
+}
+export function stepStrip(strip: Strip, at: number, d: number) {
+  const events = strip.events.filter((e) => e.chamber !== "valves");
+  const event =
+    d > 0
+      ? (events.find((e) => e.peak > at + 0.01) ?? events[0])
+      : ([...events].reverse().find((e) => e.peak < at - 0.01) ??
+        events.at(-1)!);
+  return stripPose(strip, event.peak);
+}
+export function stripEcg(strip: Strip, at: number) {
+  const { p, q, t } = slotAt(strip, at);
+  const g = (x: number, s: number) => Math.exp(-0.5 * ((at - x) / s) ** 2);
+  let value = 0;
+  if (p) value += 0.185 * g(p.peak, (p.end - p.start) / 5);
+  else {
+    // Periodic fine baseline activity, no organised atrial waveform.
+    const angle = (2 * Math.PI * at) / strip.ms;
+    const n = Math.round(strip.ms * 0.006);
+    value =
+      0.03 * Math.sin(n * angle + Math.sin(3 * angle)) +
+      0.018 * Math.sin((n + 9) * angle) +
+      0.012 * Math.sin((n + 17) * angle);
+  }
+  if (q && t) {
+    const w = (q.end - q.start) / 87;
+    value +=
+      -0.145 * g(q.peak - 18 * w, 5 * w) +
+      1.06 * g(q.peak, 6.4 * w) -
+      0.325 * g(q.peak + 22 * w, 7.5 * w) +
+      0.36 * g(t.peak, (t.end - t.start) / 5.3);
+  }
+  return value;
+}
+export function progress(e: CycleEvent | undefined, at: number) {
+  return e && at >= e.start && at <= e.end
+    ? (at - e.start) / (e.end - e.start)
+    : -1;
+}
+export function stripState(strip: Strip, at: number) {
+  const slot = slotAt(strip, at);
+  const { p, q, t, close, s2 } = slot;
+  const base = strip.base,
+    ms = base.ms;
+  const [, , ejectEnd, relaxEnd] = phases(strip.bpm);
+  const blocked = !q;
+  const a = progress(p, at),
+    v = progress(q, at),
+    recovery = progress(t, at);
+  const event = [p, q, t].find((e) => progress(e, at) >= 0);
+  const audible = [slot.s1, s2].find((e) => progress(e, at) >= 0);
+  const waiting = !!p && at >= p.end && (!q || at < q.start);
+  // During a pause the ventricles remain in filling. Never recycle a
+  // template ventricular beat for a non-conducted atrial impulse.
+  const prior = strip.slots.at(slot.index - 1)!;
+  const previous = at < (close ?? Infinity);
+  const last = previous ? prior : slot;
+  const local = at + (previous && slot.index === 0 ? strip.ms : 0);
+  const elapsed = local - (last.close ?? -Infinity);
+  const duration =
+    last.s2 && last.close !== undefined ? last.s2.start - last.close : 0;
+  const phase =
+    elapsed < duration
+      ? (elapsed / duration) * ejectEnd
+      : ejectEnd + (elapsed - duration) / ms;
+  const frame = sample(Math.min(0.86, phase), strip.bpm);
+  if (phase >= relaxEnd) {
+    const remaining =
+      previous && close !== undefined ? (close - at) / ms : Infinity;
+    frame.vent *= smooth(remaining / 0.15);
+    frame.inflow *= smooth(remaining / 0.03);
+    frame.u = Math.min(1, (phase - relaxEnd) / (0.86 - relaxEnd));
+  }
+  // Separate atrial contraction from the duration of AV conduction.
+  const sinceP = p ? (at - p.peak) / ms : -1;
+  frame.atrium = smooth(sinceP / 0.13) * smooth((0.46 - sinceP) / 0.33);
+  if (sinceP > 0 && sinceP < 0.13 && frame.i === 3) frame.i = 4;
+  const avStop = blocked && at >= p!.start;
+  return {
+    slot,
+    frame,
+    blocked,
+    waiting,
+    avStop,
+    a,
+    v,
+    recovery,
+    event,
+    audible,
+    at,
+  };
+}
+export type StripState = ReturnType<typeof stripState>;

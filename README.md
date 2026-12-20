@@ -1,10 +1,10 @@
 # Lub Dub
 
-Explore one heartbeat in 3D. Pause an ECG wave or heart sound to see which chambers activate, how the valves move and where blood flows. Compare normal heart sounds, aortic stenosis and mitral regurgitation at the same heart rate.
+Explore heart sounds and ECG rhythms in 3D. Pause an ECG wave or heart sound to see which chambers activate, how the valves move and where blood flows. Compare normal heart sounds, aortic stenosis and mitral regurgitation at the same heart rate.
 
-**Phase 3 · educational prototype.** The ECG and audio are simulated. This tool has no clinical validation. The source is public. A licence for Lub Dub’s original code has not yet been selected. The model and third-party licences are listed below.
+**Phase 4A–4B · educational prototype.** The ECG and audio are simulated. This tool has no clinical validation. The source is public. A licence for Lub Dub’s original code has not yet been selected. The model and third-party licences are listed below.
 
-![Lub Dub showing the ECG, sound waveform, anatomy and valve close-up](docs/heart-explorer.png)
+![Lub Dub showing a blocked impulse in Mobitz I](docs/rhythm-strip.png)
 
 ## Run
 
@@ -15,15 +15,18 @@ Run `npm test` for the timing checks. After `npm run offline`, run `npm run test
 ## Follow the signals
 
 - Select **Listen** to enable synthetic heart sounds. The gold waveform comes from the same samples used by the audio engine. Change the loop from **Full cycle** to **S1 to S2** to repeat that interval, or **Play once** to stop at the end of the trace.
-- Select **P**, **QRS**, **T**, **S1** or **S2** to pause on the event. Scrub anywhere on the traces, then choose **Explain** to inspect the mechanical, electrical and acoustic state. Switching the learning mode keeps the cursor at the selected instant.
-- In **ECG**, toggle **Signal** to explore the schematic conduction routes. Gold highlights activation and violet highlights ventricular recovery. The example is a single stylised sinus beat. There are no patient recordings, calibrated 12-lead views or arrhythmia cases in this build.
+- Select **P**, **QRS**, **T**, **S1** or **S2** to pause on the event. Scrub anywhere on the traces, then choose **Explain** to inspect the mechanical, electrical and acoustic state. Sinus mode shares the position within the beat. Irregular strips and valve cases retain their own positions.
+- In **ECG**, choose sinus rhythm, Mobitz I or atrial fibrillation. Select a numbered P wave or R peak below the strip and use the waveform buttons to inspect the beat. Turn on **Signal** for illustrative conduction. Select **P4** in Mobitz I to see the blocked impulse, then **Next QRS** to see conduction resume. Read the [ECG lesson notes](docs/ecg-rhythms.md) for clinical references and limitations.
+- Use **−** and **+** beside the speed selector for 0.05× adjustments, or select a speed directly. The 39 choices span 0.10× to 2×. The rate slider changes the simulated rate independently. The examples are single-lead simulations. No calibrated 12-lead or patient recordings are included.
 
 ## Try the comparison
+
+![Compare the valve motion, sound and ECG at mid-ejection](docs/heart-explorer.png)
 
 1. The app opens in Cutaway. The explanation panel gives a listening guide during playback. Pause or scrub to see the event at the cursor, then select the panel for the full explanation, murmur shape, listening site and exam clue.
 2. Select **S1–S2 · 1×** to hear systole on repeat at normal speed. Switch between Normal, AS (aortic stenosis) and MR (mitral regurgitation). Select **Full cycle** from the loop menu to restore the entire beat.
 3. Pause at **Ejection** and enable **Blood flow**. Gold shows oxygenated flow, blue shows deoxygenated flow and pink shows mitral backflow. Tap the valve image to enlarge it. Returning to Normal retains the same valve, camera and phase.
-4. Change heart rate (50–120 bpm) independently of playback speed (0.25–2×). Drag to rotate, pinch or scroll to zoom, and use two fingers or a right drag to pan. The guide lists keyboard controls.
+4. Change heart rate (50–120 bpm) independently of playback speed (0.10–2×). Drag to rotate, pinch or scroll to zoom, and use two fingers or a right drag to pan. The guide lists keyboard controls.
 
 See the [lesson notes](docs/heart-sounds.md) for the simulated timings, sources and open review questions.
 
@@ -34,7 +37,7 @@ Run `npm run test:clock` after generating the offline build. The Chrome test com
 ## Design and limitations
 
 - `src/clock.ts` anchors playback to the Web Audio clock after sound is enabled. The muted initial view uses monotonic time. Seeking or pausing stops the scheduled source. Switching speed regenerates the synthetic buffer at the new duration while retaining the oscillator frequencies. Backgrounding the app pauses playback.
-- `src/cycle.ts` stores events in milliseconds with separate atrial and ventricular timings. The traces start in late filling so P, QRS and T fit in one view. The anatomy uses the start of ventricular contraction as its origin. Conversion helpers connect the two. The chart scales to one beat and is unsuitable for clinical measurements.
+- `src/cycle.ts` stores events in milliseconds with separate atrial and ventricular timings. The traces start in late filling so P, QRS and T fit in one view. The anatomy uses the start of ventricular contraction as its origin. Conversion helpers connect the two. The chart scales to fit a beat or a strip and is unsuitable for clinical measurements.
 - `src/sound.ts` generates illustrative S1 and S2 and different noise envelopes for the two murmurs. The ECG is deliberately shared across the three cases so the valve comparison isolates the mechanical and acoustic changes.
 
 - `src/cycle.ts` maps a normalised cycle to illustrative motion weights, with independent atrial and ventricular motion. It is not a pressure, volume or electrophysiology solver. The initial rate is 72 bpm and playback defaults to half speed. Reduced motion starts paused.

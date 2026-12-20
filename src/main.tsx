@@ -31,6 +31,12 @@ import {
 import "@fontsource-variable/manrope/index.css";
 import "./style.css";
 import {
+  speeds,
+  sinusBeats,
+  stripPose,
+  stripState,
+  stepStrip,
+  type Rhythm,
   adjacent,
   loopRange,
   descriptions,
@@ -53,8 +59,16 @@ import { Traces } from "./Traces";
 import "./monitor.css";
 import { Moment, ListeningNotes, lessons, cases, soundAt } from "./Lesson";
 import "./lesson.css";
+import {
+  rhythms,
+  rhythmIds,
+  StripPanel,
+  StripDetails,
+  rhythmReading,
+} from "./Rhythm";
+import "./rhythm.css";
 const views: View[] = ["Exterior", "Cutaway", "Valve"];
-const speeds = [0.25, 0.5, 1, 1.5, 2];
+
 function Logo() {
   return (
     <div className="logo">
@@ -103,19 +117,68 @@ function App() {
     conduction: false,
     labels: true,
     lesion: "normal",
+    rhythm: null,
     mitral: false,
     view: "Cutaway",
   }));
   const [clock] = useState(() => new CycleClock(p));
-  const [soundMode, setMode] = useState(true);
-  function mode(sound: boolean) {
-    setMode(sound);
-    set({
-      conduction: !sound,
-      ...(!sound && p.view === "Valve" ? { view: "Cutaway" as const } : {}),
-    });
+  const soundMode = !p.rhythm;
+  const saved = useRef({
+    rhythm: "sinus" as Rhythm,
+    stripT: poseAt(0),
+    soundT: p.t,
+  });
+  function mode(sound: boolean, marker?: number) {
+    const memory = saved.current;
+    if (sound === soundMode) {
+      if (marker !== undefined) seek(marker);
+      return;
+    }
+    if (sound) {
+      memory.rhythm = p.rhythm!;
+      memory.stripT = p.t;
+      const at = traceAt(p.t) * clock.strip!.ms;
+      set({
+        rhythm: null,
+        conduction: false,
+        t:
+          p.rhythm === "sinus"
+            ? poseAt((at / clock.beat.ms) % 1)
+            : memory.soundT,
+      });
+    } else {
+      memory.soundT = p.t;
+      const rhythm = marker !== undefined ? "sinus" : memory.rhythm;
+      set({
+        rhythm,
+        conduction: true,
+        view: p.view === "Valve" ? "Cutaway" : p.view,
+        ...(marker === undefined ? {} : { playing: false }),
+        t:
+          rhythm === "sinus"
+            ? poseAt(
+                ((marker === undefined && memory.rhythm === "sinus"
+                  ? Math.floor(traceAt(memory.stripT) * sinusBeats)
+                  : 0) +
+                  traceAt(marker ?? p.t)) /
+                  sinusBeats,
+              )
+            : memory.stripT,
+      });
+    }
   }
-
+  function choose(rhythm: Rhythm) {
+    if (!p.rhythm) saved.current.soundT = p.t;
+    set({
+      rhythm,
+      conduction: true,
+      view: p.view === "Valve" ? "Cutaway" : p.view,
+      t: poseAt(0),
+    });
+    const strip = clock.strip!;
+    const focus = strip.slots[rhythm === "mobitz" ? 3 : 0];
+    if (!p.playing) seek(stripPose(strip, (focus.p ?? focus.q)!.peak));
+  }
   const library = useRef<HTMLDialogElement>(null);
   const detail = useRef<HTMLDialogElement>(null);
   function seek(t: number) {
@@ -145,7 +208,12 @@ function App() {
     guide.current?.showModal();
   }
   function next(d: number) {
-    set({ playing: false, t: adjacent(p.t, p.bpm, d) });
+    const strip = clock.strip;
+    seek(
+      strip
+        ? stepStrip(strip, traceAt(p.t) * strip.ms, d)
+        : adjacent(p.t, p.bpm, d),
+    );
   }
   function toggle() {
     if (!p.playing && !clock.muted && clock.ctx?.state === "suspended")
@@ -161,6 +229,7 @@ function App() {
       refresh,
       () => clock.tick(),
       () => clock.beat,
+      () => clock.strip,
     )
       .then((a) => {
         if (stopped) {
@@ -213,11 +282,13 @@ function App() {
       void start;
     };
   }, []);
-  const state = sample(p.t, p.bpm),
+  const strip = clock.strip;
+  const duration = strip?.ms ?? clock.beat.ms;
+  const at = traceAt(p.t) * duration;
+  const current = strip && stripState(strip, at);
+  const state = current?.frame ?? sample(p.t, p.bpm),
     marks = phases(p.bpm);
-  const at = traceAt(p.t) * clock.beat.ms;
-  const electrical = describe(p.t, clock.beat, false);
-  const audible = describe(p.t, clock.beat, true);
+  const audible = current ? current.audible : describe(p.t, clock.beat, true);
   const valve = p.view === "Valve";
   function view(v: View) {
     set({ view: v });
@@ -227,9 +298,15 @@ function App() {
   }
   const lesson = lessons[p.lesion];
   const valveName = p.mitral ? "Mitral valve" : "Aortic valve";
-  const mechanical = mechanics(state.i, p.lesion);
-  const wave = electricalState(clock.beat, at);
+  const mechanical = current?.blocked
+    ? "The ventricles continue filling while this atrial impulse is blocked."
+    : mechanics(state.i, clock.beat.lesion);
+  const wave =
+    strip && current
+      ? rhythmReading(strip, current)
+      : electricalState(clock.beat, at);
   function condition(lesion: Lesion) {
+    if (p.rhythm) mode(true);
     set({
       lesion,
       mitral: lesion === "mr" || (lesion === "normal" && p.mitral),
@@ -299,19 +376,21 @@ function App() {
           />
           {status && <div className="load">{status}</div>}
           <div className="seg views">
-            {views.map((v, i) => {
-              const I = [Box, Layers, Scan][i];
-              return (
-                <button
-                  key={v}
-                  aria-pressed={v === p.view}
-                  onClick={() => view(v)}
-                >
-                  <I size={16} />
-                  {v === "Valve" ? valveName : v}
-                </button>
-              );
-            })}
+            {views
+              .filter((v) => soundMode || v !== "Valve")
+              .map((v, i) => {
+                const I = [Box, Layers, Scan][i];
+                return (
+                  <button
+                    key={v}
+                    aria-pressed={v === p.view}
+                    onClick={() => view(v)}
+                  >
+                    <I size={16} />
+                    {v === "Valve" ? valveName : v}
+                  </button>
+                );
+              })}
           </div>
           <div className="tools">
             <IconButton title="Zoom in" action={() => api.current?.zoom(1.18)}>
@@ -381,43 +460,25 @@ function App() {
             </div>
           </div>
         </section>
-        <aside>
-          <div className="intro">
-            <div className="eyebrow">
-              <span /> {soundMode ? valveName : lesson.title} · Simulated
-            </div>
-            <h1>{soundMode ? lesson.title : "Electrical activity"}</h1>
-          </div>
-          <button
-            className="inset"
-            onClick={() => view(valve ? "Cutaway" : "Valve")}
-            title={
-              valve ? "Open cutaway" : "Enlarge " + valveName.toLowerCase()
-            }
-            aria-label={
-              valve ? "Open cutaway" : "Enlarge " + valveName.toLowerCase()
-            }
-          >
-            <div ref={small} id="detail" />
-            <span>
-              <Expand size={15} />
-            </span>
-          </button>
-          <div className="switchCase">
-            {!soundMode ? (
-              <div className="seg cases ecgmarks">
-                {clock.beat.events.slice(0, 3).map((e) => (
-                  <button
-                    key={e.id}
-                    aria-pressed={electrical === e}
-                    onClick={() => seek(poseAt(e.peak / clock.beat.ms))}
-                  >
-                    {e.id}
-                  </button>
-                ))}
+        <aside className={strip ? "ecgPanel" : ""}>
+          {strip && current ? (
+            <StripPanel
+              strip={strip}
+              current={current}
+              seek={seek}
+              choose={choose}
+              explain={explain}
+              playing={p.playing}
+            />
+          ) : (
+            <>
+              <div className="intro">
+                <div className="eyebrow">
+                  <span /> {valveName} · Simulated
+                </div>
+                <h1>{lesson.title}</h1>
               </div>
-            ) : (
-              <>
+              <div className="switchCase">
                 <div className="seg cases">
                   {cases.map((id) => (
                     <button
@@ -451,18 +512,33 @@ function App() {
                     S1–S2 · 1×
                   </button>
                 </div>
-              </>
-            )}
-          </div>
-          <Moment
-            beat={clock.beat}
-            at={at}
-            frame={state}
-            audible={audible}
-            playing={p.playing}
-            soundMode={soundMode}
-            explain={explain}
-          />
+              </div>
+              <Moment
+                beat={clock.beat}
+                at={at}
+                frame={state}
+                audible={audible}
+                playing={p.playing}
+                soundMode={soundMode}
+                explain={explain}
+              />
+            </>
+          )}
+          <button
+            className="inset"
+            onClick={() => view(valve ? "Cutaway" : "Valve")}
+            title={
+              valve ? "Open cutaway" : "Enlarge " + valveName.toLowerCase()
+            }
+            aria-label={
+              valve ? "Open cutaway" : "Enlarge " + valveName.toLowerCase()
+            }
+          >
+            <div ref={small} id="detail" />
+            <span>
+              <Expand size={15} />
+            </span>
+          </button>
         </aside>
       </main>
       <Traces
@@ -475,7 +551,10 @@ function App() {
       />
       <footer aria-label="Cycle playback">
         <div className="transport">
-          <IconButton title="Previous phase" action={() => next(-1)}>
+          <IconButton
+            title={strip ? "Previous wave" : "Previous phase"}
+            action={() => next(-1)}
+          >
             <SkipBack />
           </IconButton>
           <IconButton
@@ -485,7 +564,10 @@ function App() {
           >
             {p.playing ? <Pause /> : <Play />}
           </IconButton>
-          <IconButton title="Next phase" action={() => next(1)}>
+          <IconButton
+            title={strip ? "Next wave" : "Next phase"}
+            action={() => next(1)}
+          >
             <SkipForward />
           </IconButton>
         </div>
@@ -493,16 +575,28 @@ function App() {
           <div className="tracktop">
             <span title={mechanical}>
               <Activity size={16} />
-              {names[state.i]}
+              {current?.blocked ? "Blocked P" : names[state.i]}
             </span>
             <small>
-              {Math.round(at)} / {Math.round(60000 / p.bpm)} ms
+              {Math.round(at)} / {Math.round(duration)} ms
             </small>
           </div>
           <div className="rail">
-            <b style={{ flex: 35 }} />
-            <b className="on" style={{ flex: marks[2] * 100 }} />
-            <b style={{ flex: 65 - marks[2] * 100 }} />
+            {strip ? (
+              strip.slots.map((s) => (
+                <b
+                  key={s.index}
+                  style={{ flex: s.end - s.start }}
+                  className={s === current?.slot ? "on" : ""}
+                />
+              ))
+            ) : (
+              <>
+                <b style={{ flex: 35 }} />
+                <b className="on" style={{ flex: marks[2] * 100 }} />
+                <b style={{ flex: 65 - marks[2] * 100 }} />
+              </>
+            )}
             <i style={{ left: 100 * traceAt(p.t) + "%" }} />
             <input
               type="range"
@@ -510,7 +604,11 @@ function App() {
               min={0}
               max={1000}
               value={Math.round(traceAt(p.t) * 1000)}
-              aria-valuetext={names[state.i]}
+              aria-valuetext={
+                strip
+                  ? wave.title + " at " + Math.round(at) + " milliseconds"
+                  : names[state.i]
+              }
               onPointerDown={() => set({ playing: false })}
               onChange={(e) =>
                 set({
@@ -521,38 +619,94 @@ function App() {
             />
           </div>
           <div className="periods">
-            <button onClick={() => seek(0.934)}>Atrial contraction</button>
-            <button onClick={peak}>Ejection</button>
-            <button onClick={() => seek(0.6)}>Filling</button>
+            {strip ? (
+              strip.slots.map((s) => (
+                <button
+                  key={s.index}
+                  className={"slotJump" + (!s.q ? " danger" : "")}
+                  aria-label={
+                    "Inspect " + (s.p ? "P wave " : "QRS ") + (s.index + 1)
+                  }
+                  aria-pressed={current?.slot === s}
+                  onClick={() => seek(stripPose(strip, (s.p ?? s.q)!.peak))}
+                  style={{ flex: s.end - s.start }}
+                >
+                  {s.p ? "P" : "R"}
+                  {s.index + 1}
+                </button>
+              ))
+            ) : (
+              <>
+                <button onClick={() => seek(0.934)}>Atrial contraction</button>
+                <button onClick={peak}>Ejection</button>
+                <button onClick={() => seek(0.6)}>Filling</button>
+              </>
+            )}
           </div>
         </div>
         <div className="options">
-          <label className="speed">
+          <div className="speed">
             <span>Playback</span>
-            <div>
-              <select
-                aria-label="Playback speed"
-                value={p.rate}
-                onChange={(e) => set({ rate: +e.target.value })}
+            <div className="stepSpeed">
+              <button
+                aria-label="Slow down"
+                title="Slow down by 0.05×"
+                disabled={p.rate <= speeds[0]}
+                onClick={() =>
+                  set({ rate: speeds[speeds.indexOf(p.rate) - 1] })
+                }
               >
-                {speeds.map((s) => (
-                  <option key={s} value={s}>
-                    {s}×
-                  </option>
-                ))}
-              </select>
-              <ChevronDown size={15} />
+                <Minus size={14} />
+              </button>
+              <label>
+                <div>
+                  <select
+                    aria-label="Playback speed"
+                    value={p.rate}
+                    onChange={(e) => set({ rate: +e.target.value })}
+                  >
+                    {speeds.map((s) => (
+                      <option key={s} value={s}>
+                        {s}×
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown size={15} />
+                </div>
+              </label>
+              <button
+                aria-label="Speed up"
+                title="Speed up by 0.05×"
+                disabled={p.rate >= speeds.at(-1)!}
+                onClick={() =>
+                  set({ rate: speeds[speeds.indexOf(p.rate) + 1] })
+                }
+              >
+                <Plus size={14} />
+              </button>
             </div>
-          </label>
+          </div>
           <label className="rate">
-            <span>Heart rate</span>
+            <span>
+              {p.rhythm === "mobitz"
+                ? "Atrial rate"
+                : p.rhythm === "af"
+                  ? "Mean rate"
+                  : "Heart rate"}
+            </span>
             <div>
               <Heart size={17} />
               <strong>
                 {p.bpm} <small>bpm</small>
               </strong>
               <input
-                aria-label="Heart rate"
+                aria-label={
+                  p.rhythm === "mobitz"
+                    ? "Atrial rate"
+                    : p.rhythm === "af"
+                      ? "Mean heart rate"
+                      : "Heart rate"
+                }
                 type="range"
                 min={50}
                 max={120}
@@ -569,15 +723,12 @@ function App() {
         </IconButton>
         <div className="eyebrow">Simulated examples</div>
         <h1>Case library</h1>
-        <p>
-          Compare the same moment at a matched heart rate. All examples use the
-          same illustrative sinus ECG.
-        </p>
+        <h2>Heart sounds</h2>
         {cases.map((r) => (
           <button
             key={String(r)}
             className="caseRow"
-            aria-pressed={p.lesion === r}
+            aria-pressed={soundMode && p.lesion === r}
             onClick={() => {
               condition(r);
               library.current?.close();
@@ -586,6 +737,24 @@ function App() {
             <span>
               <b>{lessons[r].title}</b>
               <small>{lessons[r].timing}</small>
+            </span>
+            <ChevronRight size={19} />
+          </button>
+        ))}
+        <h2>ECG rhythms</h2>
+        {rhythmIds.map((id) => (
+          <button
+            key={id}
+            className="caseRow"
+            aria-pressed={p.rhythm === id}
+            onClick={() => {
+              choose(id);
+              library.current?.close();
+            }}
+          >
+            <span>
+              <b>{rhythms[id].title}</b>
+              <small>{rhythms[id].guide}</small>
             </span>
             <ChevronRight size={19} />
           </button>
@@ -603,29 +772,41 @@ function App() {
           <X />
         </IconButton>
         <div className="eyebrow">
-          At {Math.round(at)} ms · {p.bpm} bpm
+          At {Math.round(at)} ms ·{" "}
+          {p.rhythm === "mobitz"
+            ? "Atrial rate "
+            : p.rhythm === "af"
+              ? "Mean rate "
+              : ""}
+          {p.bpm} bpm
         </div>
-        <h1>{names[state.i]}</h1>
+        <h1>{current?.blocked ? "Blocked impulse" : names[state.i]}</h1>
         <p>{mechanical}</p>
         <h2>ECG · {wave.title}</h2>
         <p>{wave.text}</p>
         <h2>Heart sounds {audible && "· " + audible.id}</h2>
         <p>{soundAt(clock.beat, at, audible)}</p>
-        <h2>{valveName}</h2>
-        <p>
-          {p.mitral
-            ? state.inflow > 0
-              ? "The mitral valve opens to let blood fill the left ventricle."
-              : p.lesion === "mr" && state.i < 2
-                ? "The leaflets fail to meet. Turn on blood flow to follow the pink arrows back to the left atrium."
-                : "The mitral valve is closed."
-            : state.open > 0
-              ? p.lesion === "as"
-                ? "Restricted opening limits the path into the aorta."
-                : "Open. Blood flows from the left ventricle into the aorta."
-              : "Closed. No forward flow through the aortic valve."}
-        </p>
-        <ListeningNotes beat={clock.beat} at={at} />
+        {strip && current ? (
+          <StripDetails strip={strip} current={current} />
+        ) : (
+          <>
+            <h2>{valveName}</h2>
+            <p>
+              {p.mitral
+                ? state.inflow > 0
+                  ? "The mitral valve opens to let blood fill the left ventricle."
+                  : p.lesion === "mr" && state.i < 2
+                    ? "The leaflets fail to meet. Turn on blood flow to follow the pink arrows back to the left atrium."
+                    : "The mitral valve is closed."
+                : state.open > 0
+                  ? p.lesion === "as"
+                    ? "Restricted opening limits the path into the aorta."
+                    : "Open. Blood flows from the left ventricle into the aorta."
+                  : "Closed. No forward flow through the aortic valve."}
+            </p>
+            <ListeningNotes beat={clock.beat} at={at} />
+          </>
+        )}
         <p className="credits">
           Illustrative ECG and synthetic sounds. Timing is approximate. For
           teaching only.
@@ -638,7 +819,24 @@ function App() {
         <div className="eyebrow">
           <BookOpen size={16} /> Explorer guide
         </div>
-        <h1>Follow one heartbeat</h1>
+        <h1>Follow the heartbeat</h1>
+        <p>
+          Use − and + to change speed in 0.05× steps, or choose a value from
+          0.10× to 2×. The heart rate stays independent.
+        </p>
+        <p>
+          In ECG, select Sinus, Mobitz I or AF. Choose a numbered impulse below
+          the timeline, then P, QRS or T to pause on a wave. The skip controls
+          step through waves. The sound trace follows conducted beats. Press
+          Explain to compare intervals.
+        </p>
+        <p>
+          Mobitz I uses the atrial rate. A red cross marks the blocked impulse.
+          AF uses the mean ventricular rate and amber shading shows disorganised
+          atrial activation. The strips repeat and illustrate a single lead.
+          Heart sounds mode returns to a separate sinus beat for valve
+          comparisons.
+        </p>
         <p>
           Select <b>Listen</b> for synthesised audio. The gold trace shows the
           played waveform. The mint ECG illustrates a single lead. Both are

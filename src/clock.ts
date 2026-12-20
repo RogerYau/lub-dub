@@ -1,4 +1,6 @@
 import {
+  makeStrip,
+  type Strip,
   loopRange,
   normalBeat,
   poseAt,
@@ -13,7 +15,8 @@ export class CycleClock {
   source?: AudioBufferSourceNode;
   gain?: GainNode;
   beat = normalBeat(72);
-  pcm: Float32Array;
+  strip?: Strip;
+  pcm!: Float32Array;
   muted = true;
   volume = 0.52;
   loop: Repeat = "cycle";
@@ -29,9 +32,15 @@ export class CycleClock {
     return this.pcm.length / hz;
   }
   constructor(readonly p: Playback) {
-    this.beat = normalBeat(p.bpm, p.lesion);
-    this.pcm = synthesise(this.beat, p.rate);
+    this.rebuild();
     this.rebase();
+  }
+  private rebuild() {
+    const { bpm, lesion, rhythm, rate } = this.p;
+    this.strip = rhythm ? makeStrip(bpm, rhythm) : undefined;
+    this.beat = this.strip?.base ?? normalBeat(bpm, lesion);
+    this.pcm = synthesise(this.strip ?? this.beat, rate);
+    if (this.strip && this.loop === "systole") this.loop = "cycle";
   }
   private rebase() {
     this.source?.stop();
@@ -83,14 +92,14 @@ export class CycleClock {
     const p = this.p;
     const redraw =
       next.rate !== undefined ||
+      next.rhythm !== undefined ||
       next.bpm !== undefined ||
       next.lesion !== undefined;
     const reset = redraw || next.playing !== undefined || next.t !== undefined;
     if (reset && next.t === undefined) this.tick();
     Object.assign(p, next);
     if (redraw) {
-      this.beat = normalBeat(p.bpm, p.lesion);
-      this.pcm = synthesise(this.beat, p.rate);
+      this.rebuild();
     }
     if (reset) this.rebase();
   }

@@ -1,0 +1,314 @@
+import { useMemo } from "react";
+import { BookOpen, ChevronRight } from "lucide-react";
+import {
+  stripPose,
+  stripEcg,
+  names,
+  type Strip,
+  type StripState,
+  type Rhythm,
+  type Slot,
+  type CycleEvent,
+} from "./cycle";
+
+export const rhythms = {
+  sinus: {
+    title: "Sinus rhythm",
+    short: "Sinus",
+    guide:
+      "Each P wave leads to a QRS complex. Compare the PR intervals across the strip to see the steady delay.",
+    clue: "Look for one P wave before every QRS and a consistent PR interval.",
+    source:
+      "https://www.msdmanuals.com/professional/multimedia/image/electrocardiography-ecg-waves",
+  },
+  mobitz: {
+    title: "Mobitz I",
+    short: "Mobitz I",
+    guide:
+      "The PR interval grows longer until a P wave has no QRS. Select a red P to see where conduction stops.",
+    clue: "Wenckebach groups repeat here. The first PR interval after the pause is the shortest.",
+    source:
+      "https://www.msdmanuals.com/professional/multimedia/image/classic-mobitz-type-i-second-degree-atrioventricular-block",
+  },
+  af: {
+    title: "Atrial fibrillation",
+    short: "AF",
+    guide:
+      "Look for uneven spacing between QRS complexes and no distinct P waves. Compare successive RR intervals.",
+    clue: "A disorganised atrial signal reaches the ventricles irregularly. Look for irregular RR intervals without repeating P waves.",
+    source:
+      "https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/atrial-fibrillation",
+  },
+};
+export const rhythmIds = Object.keys(rhythms) as Rhythm[];
+export function interval(s: Slot) {
+  return s.pr !== undefined
+    ? "PR " + Math.round(s.pr) + " ms"
+    : s.rr !== undefined
+      ? "RR " + Math.round(s.rr) + " ms"
+      : "No QRS";
+}
+export function rhythmReading(strip: Strip, current: StripState) {
+  const { slot, event, blocked, waiting, frame, at } = current;
+  const af = strip.rhythm === "af";
+  if (blocked)
+    return {
+      title: "Blocked P wave",
+      text: "The atria depolarise, but the impulse stops at the AV node. No QRS, ventricular contraction or ejection follows.",
+    };
+  if (event?.id === "P")
+    return {
+      title: "P wave",
+      text:
+        strip.rhythm === "sinus"
+          ? event.text
+          : slot.index > 0 && slot.index % 4 === 0
+            ? "Conduction resumes after the pause. The PR interval returns to its shortest value."
+            : "The atria depolarise. Measure from the start of this P wave to the start of the next QRS.",
+    };
+  if (waiting)
+    return {
+      title: "AV delay",
+      text: "The impulse is delayed at the AV node. The ventricles have not yet depolarised.",
+    };
+  if (event?.id === "QRS")
+    return {
+      title: "QRS complex",
+      text: af
+        ? "An impulse has reached the ventricles. The interval since the previous R peak differs from its neighbours."
+        : event.text,
+    };
+  if (event?.id === "T") return { title: "T wave", text: event.text };
+  if (af && frame.i === 3)
+    return {
+      title: "Passive filling",
+      text: "The ventricles fill without an organised atrial contraction. There is no distinct P wave.",
+    };
+  if (at > slot.q!.end && at < slot.t!.start)
+    return {
+      title: "ST segment",
+      text: "The ventricles are depolarised. The T wave follows as they recover.",
+    };
+  return {
+    title: names[frame.i],
+    text: af
+      ? "The atria remain electrically disorganised throughout the ventricular cycle."
+      : "Follow the trace to the next P wave to see the next atrial activation.",
+  };
+}
+
+export function signalPoints(
+  strip: Strip,
+  start = 0,
+  end = strip.ms,
+  count = 2400,
+) {
+  return Array.from({ length: count + 1 }, (_, i) => {
+    const x = i / count;
+    return (
+      (1600 * x).toFixed(2) +
+      "," +
+      (40 - 24 * stripEcg(strip, start + x * (end - start))).toFixed(2)
+    );
+  }).join(" ");
+}
+type FocusProps = {
+  strip: Strip;
+  current: StripState;
+  seek: (t: number) => void;
+};
+function Focus({ strip, current, seek }: FocusProps) {
+  const s = current.slot;
+  const shape = useMemo(
+    () => signalPoints(strip, s.start, s.end, 480),
+    [strip, s],
+  );
+  const pct = (ms: number) => ((ms - s.start) / (s.end - s.start)) * 100 + "%";
+  return (
+    <div className={"beatFocus" + (current.blocked ? " blocked" : "")}>
+      <div className="focusInfo">
+        <span>
+          {s.p ? "P wave" : "Beat"} {s.index + 1} / {strip.slots.length}
+        </span>
+        <strong>{interval(s)}</strong>
+      </div>
+      <div className="focusTrace">
+        {s.p && (
+          <div
+            className="prBand"
+            style={{
+              left: pct(s.p.start),
+              width:
+                (((s.q?.start ?? s.p.end) - s.p.start) / (s.end - s.start)) *
+                  100 +
+                "%",
+            }}
+          />
+        )}
+        <svg viewBox="0 0 1600 60" preserveAspectRatio="none" aria-hidden>
+          <polyline
+            points={shape}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        <i className="cursor" style={{ left: pct(current.at) }} />
+        {[s.p, s.q, s.t].map(
+          (e) =>
+            e && (
+              <button
+                key={e.id}
+                style={{ left: pct(e.peak) }}
+                className="landmark"
+                onClick={() => seek(stripPose(strip, e.peak))}
+                aria-label={"Focus " + e.id}
+              >
+                {e.id}
+              </button>
+            ),
+        )}
+        {current.blocked && <strong>Blocked</strong>}
+      </div>
+    </div>
+  );
+}
+
+export function StripPanel({
+  strip,
+  current,
+  seek,
+  choose,
+  playing,
+  explain,
+}: FocusProps & {
+  choose: (r: Rhythm) => void;
+  playing: boolean;
+  explain: () => void;
+}) {
+  const { rhythm, slots } = strip;
+  const lesson = rhythms[rhythm];
+  const { slot, blocked } = current;
+  const reading = rhythmReading(strip, current);
+  const jump = (e: CycleEvent) => seek(stripPose(strip, e.peak));
+  const waves = [slot.p, slot.q, slot.t].filter((e): e is CycleEvent => !!e);
+  return (
+    <>
+      <div className="intro">
+        <div className="eyebrow">
+          <span />
+          Rhythm strip · Simulated
+        </div>
+        <h1>{lesson.title}</h1>
+      </div>
+      <div className="switchCase">
+        <div className="seg cases">
+          {rhythmIds.map((id) => (
+            <button
+              key={id}
+              aria-label={rhythms[id].title}
+              aria-pressed={id === rhythm}
+              onClick={() => choose(id)}
+            >
+              {rhythms[id].short}
+            </button>
+          ))}
+        </div>
+        <div className="quick waveJumps">
+          {waves.map((e) => (
+            <button
+              key={e.id}
+              aria-pressed={e === current.event}
+              aria-label={"Inspect " + e.id}
+              onClick={() => jump(e)}
+            >
+              {e.id}
+            </button>
+          ))}
+          {rhythm === "mobitz" &&
+            (blocked ? (
+              <button
+                onClick={() => jump(slots[(slot.index + 1) % slots.length].q!)}
+              >
+                Next QRS
+              </button>
+            ) : (
+              <button
+                className="danger"
+                onClick={() => jump(slots[slot.index < 4 ? 3 : 7].p!)}
+              >
+                Blocked P
+              </button>
+            ))}
+        </div>
+      </div>
+      <button
+        className={"moment" + (blocked && !playing ? " blocked" : "")}
+        aria-label="Open full explanation"
+        aria-describedby="strip-summary"
+        onClick={explain}
+      >
+        <span className="momentHeader">
+          <BookOpen size={16} />
+          <strong>{playing ? "Reading the strip" : reading.title}</strong>
+          <span>
+            Explain
+            <ChevronRight size={15} />
+          </span>
+        </span>
+        <span
+          id="strip-summary"
+          className="meaning"
+          aria-live={playing ? "off" : "polite"}
+        >
+          {playing ? lesson.guide : reading.text}
+        </span>
+      </button>
+      <Focus strip={strip} current={current} seek={seek} />
+    </>
+  );
+}
+export function StripDetails({
+  strip,
+  current,
+}: Pick<FocusProps, "strip" | "current">) {
+  const lesson = rhythms[strip.rhythm];
+  const { slot, blocked } = current;
+  const unit = slot.p ? "PR" : "RR";
+  return (
+    <section className="stripDetails">
+      <h2>
+        {lesson.title} · {interval(slot)}
+      </h2>
+      <p>{lesson.clue}</p>
+      <div className="intervalList">
+        {strip.slots.map((s) => (
+          <span className={s === slot ? "chosen" : ""} key={s.index}>
+            {s.index + 1}
+            <b>{s.q ? Math.round((s.pr ?? s.rr)!) : "×"}</b>
+          </span>
+        ))}
+      </div>
+      <p>
+        {unit} in milliseconds.{" "}
+        {slot.p
+          ? "Measure from the start of P to the start of QRS."
+          : "Measure between successive R peaks, including the previous loop at the strip boundary."}{" "}
+        {strip.rhythm === "mobitz" && "A cross marks an impulse without a QRS."}
+      </p>
+      <p>
+        {blocked
+          ? "The red cross on the signal overlay marks the site of block in this example. No S1 or S2 is generated by this P wave."
+          : strip.rhythm === "af"
+            ? "Amber atrial shading represents disorganised electrical activity. The ventricles fill passively."
+            : "Follow the gold activation through the atria, AV node and ventricles. Violet marks ventricular recovery."}
+      </p>
+      <p>
+        <a target="_blank" rel="noreferrer" href={lesson.source}>
+          MSD Manual · {lesson.title}
+        </a>
+      </p>
+    </section>
+  );
+}

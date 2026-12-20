@@ -111,7 +111,9 @@ try {
   await p.getByLabel("Scrub cardiac cycle").press("Home");
   assert.equal(await read(), "Filling");
   await click("Inspect P");
-  const pWaveTime = await stamp();
+  const pWaveTime = (await p.locator(".tracktop small").innerText()).split(
+    " /",
+  )[0];
   assert.equal(
     await p
       .getByRole("switch", { name: "Conduction" })
@@ -119,9 +121,13 @@ try {
     "true",
   );
   await click("Heart sounds");
-  assert.equal(await stamp(), pWaveTime);
+  assert.equal(
+    (await p.locator(".tracktop small").innerText()).split(" /")[0],
+    pWaveTime,
+  );
   await click("Inspect QRS");
   await click("Inspect T");
+  await click("Heart sounds");
   await click("Inspect S1");
   assert.equal(await read(), "Contraction");
   await click("Inspect S2");
@@ -178,75 +184,135 @@ try {
   assert.equal(await p.getByLabel("Playback speed").inputValue(), "1");
   await click("Pause");
   await click("Mute sound");
+  await click("Slow down");
+  assert.equal(await p.getByLabel("Playback speed").inputValue(), "0.95");
+  await click("Speed up");
+  assert.equal(await p.getByLabel("Playback speed").inputValue(), "1");
+  await click("ECG");
+  await click("Mobitz I");
+  assert.match(await p.locator(".meaning").innerText(), /No QRS/);
+  const blocked = await stamp();
+  await p.getByLabel("Playback speed").selectOption("0.1");
+  assert.equal(await stamp(), blocked);
+  assert.ok(await find("Slow down").isDisabled());
+  await click("Speed up");
+  assert.equal(await p.getByLabel("Playback speed").inputValue(), "0.15");
+  await click("Open full explanation");
+  assert.match(await p.locator("dialog[open]").innerText(), /Wenckebach/);
+  await click("Close explanation");
+  await click("Next QRS");
+  assert.match(await p.locator(".focusInfo").innerText(), /PR 150/);
+  await click("Previous wave");
+  assert.match(await p.locator(".meaning").innerText(), /resumes/);
+  await click("Previous wave");
+  assert.equal(await stamp(), blocked);
+  await click("Jump to QRS 3");
+  assert.match(await p.locator(".focusInfo").innerText(), /PR 280/);
+  await click("Blocked P");
+  await click("Heart sounds");
+  await click("ECG");
+  assert.equal(await stamp(), blocked);
+  await click("Atrial fibrillation");
+  assert.equal(await find("Inspect P").count(), 0);
+  assert.match(await p.locator(".focusInfo").innerText(), /RR/);
+  await click("Inspect QRS 3");
+  await click("Enable sound");
+  await p.getByLabel("Playback speed").selectOption("1.35");
+  await click("Mobitz I");
+  await click("Inspect P wave 4");
+  assert.equal(await stamp(), blocked);
+  assert.deepEqual(
+    await p.evaluate(() => [
+      window.audioProbe.peak,
+      window.audioProbe.live.size,
+    ]),
+    [1, 0],
+  );
+  await click("Mute sound");
+  await click("Heart sounds");
   await click("Guide");
   await p.keyboard.press("Escape");
   await click("Cutaway");
   console.log(
     "Playback, stepping, comparison, rate, views, zoom, overlays, guide and seek passed",
   );
-  for (const [width, height] of [
-    [1440, 900],
-    [1024, 768],
-    [820, 1180],
-    [390, 844],
-    [375, 667],
-    [320, 568],
-    [568, 320],
-    [667, 375],
-    [844, 390],
-  ]) {
-    await p.setViewportSize({ width, height });
-    await p.waitForTimeout(180);
-    await click("Pause at mid-ejection");
-    assert.ok(await find("Open full explanation").isVisible());
-    const layout = await p.evaluate(() => {
-      const inc = (el) => {
-        const r = el.getBoundingClientRect();
-        return r.height > 0 && r.width > 0;
-      };
-      const outside = [
-        ...document.querySelectorAll("button,input,select,canvas"),
-      ]
-        .filter(inc)
-        .filter((el) => {
+  for (const mode of ["sounds", "ECG"]) {
+    if (mode === "ECG") {
+      await click("Focus ECG");
+      await click("Mobitz I");
+    }
+    for (const [width, height] of [
+      [1440, 900],
+      [1024, 768],
+      [820, 1180],
+      [390, 844],
+      [375, 667],
+      [320, 568],
+      [568, 320],
+      [667, 375],
+      [844, 390],
+    ]) {
+      await p.setViewportSize({ width, height });
+      await p.waitForTimeout(180);
+      if (mode === "sounds") await click("Pause at mid-ejection");
+      else await click("Inspect P wave 4");
+      assert.ok(await find("Open full explanation").isVisible());
+      const layout = await p.evaluate(() => {
+        const inc = (el) => {
           const r = el.getBoundingClientRect();
-          return (
-            r.left < -1 ||
-            r.top < -1 ||
-            r.right > innerWidth + 1 ||
-            r.bottom > innerHeight + 1
-          );
-        })
-        .map((el) => el.outerHTML.slice(0, 65));
-      const toolbar = document.querySelector(".tools").getBoundingClientRect();
-      const covered = [
-        ...document.querySelectorAll(".views,.labels text,.viewbar button"),
-      ]
-        .filter(inc)
-        .filter((el) => {
-          const box = el.getBoundingClientRect();
-          return (
-            box.left < toolbar.right &&
-            box.right > toolbar.left &&
-            box.top < toolbar.bottom &&
-            box.bottom > toolbar.top
-          );
-        })
-        .map((el) => el.outerHTML.slice(0, 65));
-      const card = document.querySelector(".moment").getBoundingClientRect();
-      const panel = document.querySelector("aside").getBoundingClientRect();
-      return [
-        covered,
-        card.bottom <= panel.bottom + 1 && card.top >= panel.top - 1,
-        outside,
-        document.documentElement.scrollWidth <= innerWidth,
-        document.querySelector("#model canvas").offsetHeight > 100,
-      ];
-    });
-    console.log(width, height, layout);
-    assert.deepEqual(layout, [[], true, [], true, true]);
+          return r.height > 0 && r.width > 0;
+        };
+        const outside = [
+          ...document.querySelectorAll("button,input,select,canvas"),
+        ]
+          .filter(inc)
+          .filter((el) => {
+            const r = el.getBoundingClientRect();
+            return (
+              r.left < -1 ||
+              r.top < -1 ||
+              r.right > innerWidth + 1 ||
+              r.bottom > innerHeight + 1
+            );
+          })
+          .map((el) => el.outerHTML.slice(0, 65));
+        const chart = document.querySelector(".chart").getBoundingClientRect();
+        const footer = document.querySelector("footer").getBoundingClientRect();
+        if (chart.bottom > footer.top + 1)
+          outside.push("Trace overlaps footer");
+        const toolbar = document
+          .querySelector(".tools")
+          .getBoundingClientRect();
+        const covered = [
+          ...document.querySelectorAll(".views,.labels text,.viewbar button"),
+        ]
+          .filter(inc)
+          .filter((el) => {
+            const box = el.getBoundingClientRect();
+            return (
+              box.left < toolbar.right &&
+              box.right > toolbar.left &&
+              box.top < toolbar.bottom &&
+              box.bottom > toolbar.top
+            );
+          })
+          .map((el) => el.outerHTML.slice(0, 65));
+        const card = document.querySelector(".moment").getBoundingClientRect();
+        const panel = document.querySelector("aside").getBoundingClientRect();
+        return [
+          covered,
+          card.bottom <= panel.bottom + 1 && card.top >= panel.top - 1,
+          outside,
+          document.documentElement.scrollWidth <= innerWidth,
+          document.querySelector("#model canvas").offsetHeight > 100,
+        ];
+      });
+      console.log(mode, width, height, layout);
+      assert.deepEqual(layout, [[], true, [], true, true]);
+    }
   }
   await p.setViewportSize({ width: 390, height: 844 });
+  await click("Sinus rhythm");
   await click("Inspect P");
   assert.match(await p.locator(".meaning").innerText(), /atria depolarise/);
   await click("Explain this moment");

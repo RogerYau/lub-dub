@@ -1,0 +1,21 @@
+# ECG lessons · 0.4.0
+
+Open **ECG** and choose a rhythm. Each strip is an original single-lead simulation with its own repeating sequence. The close-up expands one section of the strip to fit the panel, so use the interval labels in milliseconds for comparisons. Playback speed changes elapsed listening time. It never changes the labelled PR or RR measurements.
+
+## Three exercises
+
+| Case ID | Try this | Check your reading |
+| --- | --- | --- |
+| sinus | Compare P1 and P3, then select P, QRS and T individually. | The delay from the start of P to the start of QRS stays constant. One QRS follows each P. See [MSD Manual on ECG waves](https://www.msdmanuals.com/professional/multimedia/image/electrocardiography-ecg-waves). |
+| mobitz | Set the atrial rate to 72 bpm. Compare P1, P2 and P3. Select P4, then Next QRS. | The simulated PR intervals are 150, 230 and 280 ms. P4 has no conducted response. The next PR returns to 150 ms. See [classic Mobitz I](https://www.msdmanuals.com/professional/multimedia/image/classic-mobitz-type-i-second-degree-atrioventricular-block). |
+| af | Compare successive RR measurements and look for distinct P waves. | The RR labels measure from the preceding R peak, including the loop boundary. The example has no organised atrial contraction. See [MSD Manual on atrial fibrillation](https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/atrial-fibrillation). |
+
+Turn on Signal to see the illustrative conduction paths. In this Mobitz I example a red cross marks block at the AV node. The atria activate, but there is no associated QRS, ventricular contraction, ejection or S1/S2 pair. With AF, changing amber shading represents disorganised atrial activity. The schematic paths are teaching aids.
+
+## Timing and scope
+
+- The simulated timebase lives in [cycle.ts](../src/cycle.ts). Each slot has absolute timestamps in milliseconds for its electrical events and any resulting mechanical and sound events. Sinus uses six regular cycles. Mobitz I uses two groups of four atrial impulses. AF uses six unequal RR intervals with a fixed mean. The AF sequence repeats for reproducible inspection.
+- The slider sets atrial rate for Mobitz I and mean ventricular rate for AF. At faster rates the simulation shortens the example delays and recovery times to keep events separate. The timing, waveform shape and motion are illustrative. Electrical activation and motion are not measured from a patient.
+- ECG mode uses synthetic valve sounds on conducted beats. The heart sounds lesson retains its separate valve case and sinus cycle. Each mode remembers its position when switching between an irregular strip and a valve case.
+- Check the strip playhead against the Web Audio clock with `npm run test:clock -- --strips` after building the offline page. This samples 16 seconds per strip at 0.15×, 0.65× and 1.35× respectively for Mobitz I, sinus rhythm and AF.
+- **Review pending.** No clinical reviewer has signed off. Test the block and resumption with a learner, verify conduction paths and sound timing with a clinician and check audio and touch interactions on real hardware. Calibrated simultaneous 12-lead recordings and lead selection are planned for Phase 4C.

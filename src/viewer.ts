@@ -4,7 +4,15 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { anatomy, makeFlow } from "./anatomy";
 import { makeValve, makeMitral } from "./valve";
 import { conduction } from "./conduction";
-import { type Beat, sample, traceAt, type Playback, type View } from "./cycle";
+import {
+  type Strip,
+  stripState,
+  type Beat,
+  sample,
+  traceAt,
+  type Playback,
+  type View,
+} from "./cycle";
 export interface CameraApi {
   zoom: (factor: number) => void;
   reset: () => void;
@@ -75,6 +83,12 @@ const mitralLabels: Record<View, Marker[]> = {
     ["Leaflet", 0.33, -0.66, 0.02, 1, -0.18],
   ],
 };
+const conductionLabels: Marker[] = [
+  ["AV node", -0.23, -0.025, 0.005, 1, 0.83],
+  ["SA node", -0.66, 0.38, 0.02, -1, 0.4],
+  ["Left ventricle", 0.52, -0.55, 0, 1, -0.11],
+  ["Right ventricle", -0.29, -0.57, 0, -1, -0.27],
+];
 function annotations(host: HTMLElement) {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
@@ -96,6 +110,8 @@ function annotations(host: HTMLElement) {
     camera: T.Camera,
     view: View,
     mitral: boolean,
+    signal: boolean,
+    af: boolean,
     show: boolean,
     width: number,
     height: number,
@@ -106,7 +122,11 @@ function annotations(host: HTMLElement) {
     svg.style.fontSize = small ? "11px" : "13px";
     const sides = [0, 0];
     labels.forEach(({ g, line, point, text }, i) => {
-      const a = (mitral ? mitralLabels : anchors)[view][i];
+      const a = signal
+        ? af && i === 1
+          ? anchors.Cutaway[1]
+          : conductionLabels[i]
+        : (mitral ? mitralLabels : anchors)[view][i];
       g.style.display = "none";
       if (!a) return;
       const [name, x, y, z, side, dy] = a;
@@ -154,6 +174,7 @@ function annotations(host: HTMLElement) {
           "," +
           ty,
       );
+      point.style.display = signal && i === 0 ? "none" : "";
       point.setAttribute("cx", String(px));
       point.setAttribute("cy", String(py));
       text.setAttribute("x", String(tx));
@@ -170,6 +191,7 @@ export async function viewer(
   refresh: () => void,
   tick: () => void,
   getBeat: () => Beat,
+  getStrip: () => Strip | undefined,
 ): Promise<CameraApi> {
   const loader = new GLTFLoader();
   const embedded = (window as Window & { heartModel?: string }).heartModel;
@@ -263,24 +285,28 @@ export async function viewer(
       p.flow,
       p.conduction,
       p.lesion,
+      p.rhythm,
       p.mitral,
       p.labels,
     ].join("|");
     if (!dirty && key === old) return;
     old = key;
     dirty = false;
-    const f = sample(p.t, p.bpm);
+    const strip = getStrip();
+    const current = strip && stripState(strip, traceAt(p.t) * strip.ms);
+    const f = current?.frame ?? sample(p.t, p.bpm);
+    const time = current ? current.at / 1000 : (p.t * 60) / p.bpm;
     const focus = p.view === "Valve";
     const beat = getBeat();
-    const leak = p.lesion === "mr" ? beat.murmur(traceAt(p.t) * beat.ms) : 0;
-    const restricted = p.lesion === "as";
+    const leak = beat.lesion === "mr" ? beat.murmur(traceAt(p.t) * beat.ms) : 0;
+    const restricted = beat.lesion === "as";
     contract(f, p.view === "Cutaway", restricted);
     flow(f, p.flow && !focus, restricted, leak);
-    charge(p.conduction, p.t, beat);
+    charge(p.conduction, p.t, beat, current);
     valve.group.visible = !p.mitral;
     mitral.group.visible = p.mitral;
-    if (p.mitral) mitral.update(f.inflow, leak, p.flow, (p.t * 60) / p.bpm);
-    else valve.update(f.open, restricted, p.flow, (p.t * 60) / p.bpm);
+    if (p.mitral) mitral.update(f.inflow, leak, p.flow, time);
+    else valve.update(f.open, restricted, p.flow, time);
     main.r.render(focus ? valveScene : heart, camera);
     if (detail.clientWidth) {
       const mc = mini.camera;
@@ -288,7 +314,16 @@ export async function viewer(
       mc.lookAt(focus ? center : new V());
       mini.r.render(focus ? heart : valveScene, mc);
     }
-    mark(camera, p.view, p.mitral, p.labels, w, h);
+    mark(
+      camera,
+      p.view,
+      !strip && p.mitral,
+      p.conduction,
+      p.rhythm === "af",
+      p.labels,
+      w,
+      h,
+    );
   }
   req = requestAnimationFrame(frame);
   return {

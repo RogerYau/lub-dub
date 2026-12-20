@@ -1,5 +1,5 @@
 import * as T from "three";
-import { traceAt, type Beat } from "./cycle";
+import { type StripState, traceAt, type Beat } from "./cycle";
 
 // Stylised routes in the extracted heart's model space. These lines are
 // diagrammatic overlays. Z-Anatomy supplies the chamber meshes only.
@@ -39,7 +39,8 @@ export function conduction(scene: T.Scene, heart: T.Group) {
     dot.renderOrder = 44;
     line.renderOrder = 43;
     routes.add(line, dot);
-    return (x: number) => {
+    return (x: number, visible = true) => {
+      line.visible = visible;
       dot.visible = x >= 0 && x <= 1;
       line.material.opacity = dot.visible ? 0.97 : 0.35;
       if (dot.visible) c.getPointAt(x, dot.position);
@@ -75,15 +76,42 @@ export function conduction(scene: T.Scene, heart: T.Group) {
   node.position.fromArray(av);
   node.renderOrder = 44;
   routes.add(node);
-  return (show: boolean, t: number, beat: Beat) => {
+  // A visible stop sign at the node distinguishes block from normal delay.
+  const stop = new T.Group();
+  for (const angle of [-1, 1]) {
+    const bar = new T.Mesh(
+      new T.BoxGeometry(0.15, 0.032, 0.032),
+      new T.MeshBasicMaterial({
+        color: "#ff7386",
+        depthTest: false,
+        depthWrite: false,
+        transparent: true,
+      }),
+    );
+    bar.rotation.z = (angle * Math.PI) / 4;
+    bar.renderOrder = 48;
+    stop.add(bar);
+  }
+  stop.position.fromArray(av);
+  routes.add(stop);
+  return (show: boolean, t: number, beat: Beat, current?: StripState) => {
     const ms = traceAt(t) * beat.ms;
     const [p, q, r] = beat.events;
-    const a = (ms - p.start) / (p.end - p.start),
-      v = (ms - q.start) / (q.end - q.start),
-      recovery = (ms - r.start) / (r.end - r.start);
+    const a = current?.a ?? (ms - p.start) / (p.end - p.start),
+      v = current?.v ?? (ms - q.start) / (q.end - q.start),
+      recovery = current?.recovery ?? (ms - r.start) / (r.end - r.start);
     routes.visible = show;
-    for (const m of atria)
-      m.emissive.setHex(show && a >= 0 && a <= 1 ? 0x994712 : 0);
+    const af = current && !current.slot.p;
+    atria.forEach((m, i) => {
+      if (show && af) {
+        const phase = current.at * 0.032 + i * 2.3;
+        m.emissive.setRGB(
+          0.19 + 0.11 * Math.sin(phase + Math.sin(phase * 0.63)),
+          0.05,
+          0,
+        );
+      } else m.emissive.setHex(show && a >= 0 && a <= 1 ? 0x994712 : 0);
+    });
     for (const m of ventricles)
       m.emissive.setHex(
         show && v >= 0 && v <= 1
@@ -93,9 +121,12 @@ export function conduction(scene: T.Scene, heart: T.Group) {
             : 0,
       );
     if (!show) return;
-    node.visible = ms > p.end && ms < q.start;
-    ra(a);
-    la(a);
+    stop.visible = !!current?.avStop;
+    node.visible = current
+      ? current.waiting && !current.blocked
+      : ms > p.end && ms < q.start;
+    ra(a, !af);
+    la(a, !af);
     bundle(v * 4);
     lv((v - 0.25) / 0.75);
     rv((v - 0.25) / 0.75);
