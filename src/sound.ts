@@ -3,7 +3,7 @@ import type { Beat } from "./cycle";
 // Render at the requested duration instead of resampling a recording. Slower
 // playback stretches the envelopes and spacing, but preserves oscillator pitch.
 export const hz = 24000;
-export function synthesise(beat: Beat, rate: number, restricted: boolean) {
+export function synthesise(beat: Beat, rate: number) {
   const pcm = new Float32Array(Math.round((beat.ms * hz) / (rate * 1000)));
   const tau = Math.PI * 2;
   let seed = 13227,
@@ -30,16 +30,15 @@ export function synthesise(beat: Beat, rate: number, restricted: boolean) {
           0.35 *
           Math.sin(tau * s * f * 1.36);
     }
-    if (restricted && ms > beat.opening && ms < beat.s2) {
+    const amplitude = beat.murmur(ms);
+    if (amplitude > 0) {
       seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
       const n = seed / 2147483648;
-      low += 0.115 * (n - low);
-      high += 0.029 * (n - high);
-      pcm[i] +=
-        (low - high) *
-        Math.sin((Math.PI * (ms - beat.opening)) / (beat.s2 - beat.opening)) **
-          1.4 *
-        0.9;
+      // A brighter, more even blowing sound for mitral regurgitation.
+      const blowing = beat.lesion === "mr";
+      low += (blowing ? 0.18 : 0.115) * (n - low);
+      high += (blowing ? 0.06 : 0.029) * (n - high);
+      pcm[i] += (low - high) * amplitude * (blowing ? 0.68 : 1.05);
     }
   }
   return pcm;

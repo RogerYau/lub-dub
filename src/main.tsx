@@ -32,13 +32,16 @@ import "@fontsource-variable/manrope/index.css";
 import "./style.css";
 import {
   adjacent,
+  loopRange,
   descriptions,
   names,
   phases,
   describe,
+  electricalState,
+  mechanics,
+  type Lesion,
   traceAt,
   poseAt,
-  type Mark,
   sample,
   type Playback,
   type View,
@@ -48,6 +51,8 @@ import { viewer, type CameraApi } from "./viewer";
 import { CycleClock } from "./clock";
 import { Traces } from "./Traces";
 import "./monitor.css";
+import { Moment, ListeningNotes, lessons, cases, soundAt } from "./Lesson";
+import "./lesson.css";
 const views: View[] = ["Exterior", "Cutaway", "Valve"];
 const speeds = [0.25, 0.5, 1, 1.5, 2];
 function Logo() {
@@ -97,8 +102,9 @@ function App() {
     flow: false,
     conduction: false,
     labels: true,
-    restricted: false,
-    view: "Exterior",
+    lesion: "normal",
+    mitral: false,
+    view: "Cutaway",
   }));
   const [clock] = useState(() => new CycleClock(p));
   const [soundMode, setMode] = useState(true);
@@ -108,14 +114,12 @@ function App() {
       conduction: !sound,
       ...(!sound && p.view === "Valve" ? { view: "Cutaway" as const } : {}),
     });
-    select(undefined);
   }
-  const [selected, select] = useState<Mark>();
+
   const library = useRef<HTMLDialogElement>(null);
   const detail = useRef<HTMLDialogElement>(null);
-  function seek(t: number, mark?: Mark) {
+  function seek(t: number) {
     set({ playing: false, t });
-    select(mark);
   }
   function explain() {
     set({ playing: false });
@@ -124,8 +128,6 @@ function App() {
   const [, render] = useState(0);
   const refresh = () => render((n) => n + 1);
   function set(next: Partial<Playback>) {
-    if (next.t !== undefined || next.playing === true || next.bpm !== undefined)
-      select(undefined);
     clock.change(next);
     refresh();
   }
@@ -213,16 +215,9 @@ function App() {
   }, []);
   const state = sample(p.t, p.bpm),
     marks = phases(p.bpm);
-  const event =
-    clock.beat.events.find((e) => e.id === selected) ??
-    describe(p.t, clock.beat, soundMode);
   const at = traceAt(p.t) * clock.beat.ms;
-  const electrical = clock.beat.events
-    .slice(0, 3)
-    .find((e) => at >= e.start && at <= e.end);
-  const audible = clock.beat.events
-    .slice(3)
-    .find((e) => at >= e.start && at <= e.end);
+  const electrical = describe(p.t, clock.beat, false);
+  const audible = describe(p.t, clock.beat, true);
   const valve = p.view === "Valve";
   function view(v: View) {
     set({ view: v });
@@ -230,8 +225,25 @@ function App() {
   function peak() {
     set({ t: (marks[1] + marks[2]) / 2, playing: false });
   }
-  function condition(restricted: boolean) {
-    set({ restricted });
+  const lesson = lessons[p.lesion];
+  const valveName = p.mitral ? "Mitral valve" : "Aortic valve";
+  const mechanical = mechanics(state.i, p.lesion);
+  const wave = electricalState(clock.beat, at);
+  function condition(lesion: Lesion) {
+    set({
+      lesion,
+      mitral: lesion === "mr" || (lesion === "normal" && p.mitral),
+    });
+  }
+  function loopSounds() {
+    set({
+      playing: false,
+      t: poseAt(loopRange(clock.beat, "systole")[0]),
+      rate: 1,
+    });
+    clock.repeat("systole");
+    set({ playing: true });
+    void clock.sound(true).then(refresh);
   }
   return (
     <div className={"app" + (bigger ? " immersive" : "")}>
@@ -296,7 +308,7 @@ function App() {
                   onClick={() => view(v)}
                 >
                   <I size={16} />
-                  {v === "Valve" ? "Aortic valve" : v}
+                  {v === "Valve" ? valveName : v}
                 </button>
               );
             })}
@@ -372,16 +384,19 @@ function App() {
         <aside>
           <div className="intro">
             <div className="eyebrow">
-              <span /> {p.restricted ? "Aortic stenosis" : "Normal cycle"} ·
-              Simulated
+              <span /> {soundMode ? valveName : lesson.title} · Simulated
             </div>
-            <h1>{soundMode ? "Aortic valve" : "Electrical activity"}</h1>
+            <h1>{soundMode ? lesson.title : "Electrical activity"}</h1>
           </div>
           <button
             className="inset"
             onClick={() => view(valve ? "Cutaway" : "Valve")}
-            title={valve ? "Open cutaway" : "Enlarge aortic valve"}
-            aria-label={valve ? "Open cutaway" : "Enlarge aortic valve"}
+            title={
+              valve ? "Open cutaway" : "Enlarge " + valveName.toLowerCase()
+            }
+            aria-label={
+              valve ? "Open cutaway" : "Enlarge " + valveName.toLowerCase()
+            }
           >
             <div ref={small} id="detail" />
             <span>
@@ -390,77 +405,64 @@ function App() {
           </button>
           <div className="switchCase">
             {!soundMode ? (
-              <>
-                <div className="seg cases ecgmarks">
-                  {clock.beat.events.slice(0, 3).map((e) => (
-                    <button
-                      key={e.id}
-                      aria-pressed={electrical === e}
-                      onClick={() => seek(poseAt(e.peak / clock.beat.ms), e.id)}
-                    >
-                      {e.id}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  className="peak"
-                  aria-label="Explain selected wave"
-                  onClick={explain}
-                >
-                  <BookOpen size={15} />
-                  Explain this moment
-                </button>
-              </>
+              <div className="seg cases ecgmarks">
+                {clock.beat.events.slice(0, 3).map((e) => (
+                  <button
+                    key={e.id}
+                    aria-pressed={electrical === e}
+                    onClick={() => seek(poseAt(e.peak / clock.beat.ms))}
+                  >
+                    {e.id}
+                  </button>
+                ))}
+              </div>
             ) : (
               <>
                 <div className="seg cases">
-                  {[false, true].map((r) => (
+                  {cases.map((id) => (
                     <button
-                      key={String(r)}
-                      aria-pressed={p.restricted === r}
-                      onClick={() => condition(r)}
+                      key={id}
+                      title={lessons[id].title}
+                      aria-label={
+                        id === "normal" ? "Normal" : lessons[id].title
+                      }
+                      aria-pressed={p.lesion === id}
+                      onClick={() => condition(id)}
                     >
-                      {r ? "Restricted" : "Normal"}
+                      {lessons[id].short}
                     </button>
                   ))}
                 </div>
-                <button className="peak" onClick={peak}>
-                  <Scan size={16} /> Pause at peak opening
-                </button>
+                <div className="quick">
+                  <button
+                    title="Pause at mid-ejection"
+                    aria-label="Pause at mid-ejection"
+                    onClick={peak}
+                  >
+                    <Scan size={15} />
+                    Ejection
+                  </button>
+                  <button
+                    title="Loop S1 to S2 at normal speed"
+                    aria-label="Loop S1 to S2 at normal speed"
+                    onClick={loopSounds}
+                  >
+                    <AudioLines size={15} />
+                    S1–S2 · 1×
+                  </button>
+                </div>
               </>
             )}
           </div>
-          <div className="notes">
-            {!p.playing && !(soundMode && state.i === 1 && !event) ? (
-              <>
-                <h2>
-                  {event?.id === "P" || event?.id === "T"
-                    ? event.id + " wave"
-                    : event?.id === "QRS"
-                      ? "QRS complex"
-                      : (event?.id ?? names[state.i])}
-                </h2>
-                <p>{event?.text ?? descriptions[state.i]}</p>
-              </>
-            ) : !soundMode ? (
-              <>
-                <h2>Follow the impulse</h2>
-                <p>
-                  Choose a wave to pause. Gold highlights activation, violet
-                  shows ventricular recovery. The paths are schematic.
-                </p>
-              </>
-            ) : (
-              <>
-                <h2>{p.restricted ? "Aortic stenosis" : "Normal opening"}</h2>
-                <p>
-                  {p.restricted
-                    ? "The leaflets open less during ejection, narrowing the path from the left ventricle into the aorta."
-                    : "Three leaflets open as the left ventricle ejects blood into the aorta. They close to prevent blood flowing back."}
-                </p>
-              </>
-            )}
-          </div>
+          <Moment
+            beat={clock.beat}
+            at={at}
+            frame={state}
+            audible={audible}
+            playing={p.playing}
+            soundMode={soundMode}
+            explain={explain}
+          />
         </aside>
       </main>
       <Traces
@@ -489,7 +491,7 @@ function App() {
         </div>
         <div className="timeline">
           <div className="tracktop">
-            <span title={descriptions[state.i]}>
+            <span title={mechanical}>
               <Activity size={16} />
               {names[state.i]}
             </span>
@@ -568,26 +570,22 @@ function App() {
         <div className="eyebrow">Simulated examples</div>
         <h1>Case library</h1>
         <p>
-          Compare the same moment at a matched heart rate. Both examples use the
+          Compare the same moment at a matched heart rate. All examples use the
           same illustrative sinus ECG.
         </p>
-        {[false, true].map((r) => (
+        {cases.map((r) => (
           <button
             key={String(r)}
             className="caseRow"
-            aria-pressed={p.restricted === r}
+            aria-pressed={p.lesion === r}
             onClick={() => {
               condition(r);
               library.current?.close();
             }}
           >
             <span>
-              <b>{r ? "Aortic stenosis" : "Normal cycle"}</b>
-              <small>
-                {r
-                  ? "Restricted opening and an ejection murmur"
-                  : "Normal valve motion with S1 and S2"}
-              </small>
+              <b>{lessons[r].title}</b>
+              <small>{lessons[r].timing}</small>
             </span>
             <ChevronRight size={19} />
           </button>
@@ -608,31 +606,26 @@ function App() {
           At {Math.round(at)} ms · {p.bpm} bpm
         </div>
         <h1>{names[state.i]}</h1>
-        <p>{descriptions[state.i]}</p>
-        <h2>ECG {electrical && "· " + electrical.id}</h2>
-        <p>
-          {electrical?.text ??
-            (at < clock.beat.events[0].start || at > clock.beat.events[2].end
-              ? "The ventricles have repolarised. The trace returns to baseline."
-              : at < clock.beat.events[1].start
-                ? "The atrial impulse is travelling through the AV conduction system."
-                : "The ventricles are depolarised. The ST segment precedes the T wave.")}
-        </p>
+        <p>{mechanical}</p>
+        <h2>ECG · {wave.title}</h2>
+        <p>{wave.text}</p>
         <h2>Heart sounds {audible && "· " + audible.id}</h2>
+        <p>{soundAt(clock.beat, at, audible)}</p>
+        <h2>{valveName}</h2>
         <p>
-          {audible?.text ??
-            (p.restricted && state.i === 1
-              ? "The simulated murmur rises and falls during ejection."
-              : "Between the two simulated valve sounds, this part of the cycle is quiet.")}
+          {p.mitral
+            ? state.inflow > 0
+              ? "The mitral valve opens to let blood fill the left ventricle."
+              : p.lesion === "mr" && state.i < 2
+                ? "The leaflets fail to meet. Turn on blood flow to follow the pink arrows back to the left atrium."
+                : "The mitral valve is closed."
+            : state.open > 0
+              ? p.lesion === "as"
+                ? "Restricted opening limits the path into the aorta."
+                : "Open. Blood flows from the left ventricle into the aorta."
+              : "Closed. No forward flow through the aortic valve."}
         </p>
-        <h2>Aortic valve</h2>
-        <p>
-          {state.open > 0.001
-            ? p.restricted
-              ? "Restricted opening limits the path into the aorta."
-              : "Open. Blood flows from the left ventricle into the aorta."
-            : "Closed. No forward flow through the aortic valve."}
-        </p>
+        <ListeningNotes beat={clock.beat} at={at} />
         <p className="credits">
           Illustrative ECG and synthetic sounds. Timing is approximate. For
           teaching only.
@@ -663,9 +656,11 @@ function App() {
           through S2. Backgrounding the app pauses playback.
         </p>
         <p>
-          Choose <b>Cutaway</b> and switch on blood flow. Pause at peak opening,
-          then switch between Normal and Restricted to compare the same instant.
-          Tap the valve image to enlarge it.
+          Turn on <b>Blood flow</b> in Cutaway and pause at Ejection. Compare
+          Normal with aortic stenosis (AS) or mitral regurgitation (MR). Pink
+          arrows show backward flow in MR. Tap the valve image to enlarge it.
+          Returning to Normal keeps the same valve in view. <b>S1–S2 · 1×</b>{" "}
+          loops systole at normal speed with sound on.
         </p>
         <p>
           <b>Move</b> · Drag to rotate, scroll or pinch to zoom, and right-drag
@@ -677,7 +672,7 @@ function App() {
           and the arrow keys step between phases. Playback speed changes how
           slowly you watch. Heart rate changes the simulated cycle.
         </p>
-        <h2>Cycle phases</h2>
+        <h2>Normal cycle phases</h2>
         {descriptions.map((d, i) => (
           <p className="compact" key={d}>
             <b>{names[i]}</b> · {d}

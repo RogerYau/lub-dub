@@ -20,23 +20,12 @@ aside {
 .intro h1 {
   font-size: clamp(21px, 1.8vw, 32px);
 }
-.notes {
-  padding-top: 14px;
-  min-height: 114px;
-}
-.notes p {
-  line-height: 1.45;
-  font-size: 13px;
-}
 .eyebrow {
   margin-bottom: 5px;
 }
 .inset {
   max-height: 24vh;
   min-height: 96px;
-}
-.peak {
-  padding: 5px;
 }
 .monitor {
   --amber: #ffc875;
@@ -247,23 +236,12 @@ svg.lead {
   .app:not(.immersive) {
     grid-template-rows: 54px minmax(0, 1fr) 118px 80px;
   }
-  .notes {
-    min-height: 90px;
-    padding-top: 8px;
-  }
-  .notes p {
-    font-size: 12px;
-    margin-top: 4px;
-  }
   .inset {
     min-height: 76px;
   }
   aside {
     gap: 10px;
     padding-block: 10px;
-  }
-  .peak {
-    margin-top: 3px;
   }
   .viewbar {
     bottom: 10px;
@@ -314,10 +292,6 @@ svg.lead {
   }
   .intro h1 {
     font-size: 16px;
-  }
-  .peak {
-    margin: 4px 0 -3px;
-    padding: 5px;
   }
   aside {
     gap: 4px 14px;
@@ -439,9 +413,6 @@ svg.lead {
   .intro h1 {
     font-size: 14px;
   }
-  .peak {
-    padding: 3px;
-  }
   .tools .icon {
     height: 26px;
   }
@@ -539,11 +510,6 @@ svg.lead {
   }
   .turns {
     gap: 0;
-  }
-}
-@media (min-width: 881px) and (min-height: 541px) and (max-height: 660px) {
-  .notes {
-    display: none;
   }
 }
 @media (max-width: 470px) {

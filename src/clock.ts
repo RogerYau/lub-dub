@@ -29,8 +29,8 @@ export class CycleClock {
     return this.pcm.length / hz;
   }
   constructor(readonly p: Playback) {
-    this.beat = normalBeat(p.bpm);
-    this.pcm = synthesise(this.beat, p.rate, p.restricted);
+    this.beat = normalBeat(p.bpm, p.lesion);
+    this.pcm = synthesise(this.beat, p.rate);
     this.rebase();
   }
   private rebase() {
@@ -84,13 +84,13 @@ export class CycleClock {
     const redraw =
       next.rate !== undefined ||
       next.bpm !== undefined ||
-      next.restricted !== undefined;
+      next.lesion !== undefined;
     const reset = redraw || next.playing !== undefined || next.t !== undefined;
     if (reset && next.t === undefined) this.tick();
     Object.assign(p, next);
     if (redraw) {
-      this.beat = normalBeat(p.bpm);
-      this.pcm = synthesise(this.beat, p.rate, p.restricted);
+      this.beat = normalBeat(p.bpm, p.lesion);
+      this.pcm = synthesise(this.beat, p.rate);
     }
     if (reset) this.rebase();
   }

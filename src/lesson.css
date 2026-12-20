@@ -1,0 +1,399 @@
+/* Reserve enough space for the explanation as the playhead changes. */
+.app:not(.immersive) main {
+  grid-template-columns: minmax(0, 1fr) clamp(330px, 28vw, 440px);
+}
+aside {
+  padding: clamp(12px, 2.6vh, 32px) clamp(18px, 1.85vw, 32px);
+  justify-content: safe center;
+  gap: clamp(12px, 2.2vh, 26px);
+}
+.intro {
+  order: -3;
+}
+.switchCase {
+  order: -2;
+}
+.moment {
+  order: -1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  text-align: left;
+  flex-shrink: 0;
+  width: 100%;
+  padding: 16px 18px;
+  background: linear-gradient(105deg, #112e35, #102332);
+  border: 1px solid #215052;
+  border-radius: 14px;
+  min-height: 155px;
+  gap: 10px;
+}
+.moment:hover {
+  background: #15353f;
+  border-color: #39847f;
+}
+.momentHeader,
+.momentHeader span,
+.quick,
+.shape {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mint);
+}
+.momentHeader strong {
+  font-size: 17px;
+  letter-spacing: -0.025em;
+  color: #efffff;
+}
+.momentHeader span {
+  margin-left: auto;
+  font-size: 13px;
+  gap: 2px;
+}
+.meaning {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.54;
+  color: #d1e2e9;
+}
+.quick {
+  margin-top: 8px;
+  gap: 4px;
+}
+.quick button {
+  flex: 1;
+  color: #cad8e6;
+  font-size: 13px;
+  min-height: 32px;
+}
+.quick button svg {
+  color: var(--mint);
+}
+.quick button:last-child svg,
+.shape {
+  color: #ffc875;
+}
+.inset {
+  max-height: 26vh;
+}
+.listeningNotes {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.listeningNotes a {
+  display: inline-block;
+  font-size: 13px;
+  margin-top: 14px;
+}
+.shape {
+  margin: 12px 0;
+  font-weight: 650;
+  font-size: 14px;
+  gap: 14px;
+}
+.shape svg {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+}
+.explanation p {
+  margin-top: 5px;
+  color: #c1d0df;
+}
+.explanation p.credits {
+  margin-top: 16px;
+  color: var(--muted);
+}
+.explanation h2 {
+  margin-top: 15px;
+  color: var(--mint);
+}
+.explanation h1 {
+  margin-right: 34px;
+}
+@media (min-width: 691px) and (max-height: 770px) {
+  aside {
+    gap: 10px;
+    padding-block: 12px;
+  }
+  .moment {
+    min-height: 124px;
+    padding: 12px;
+    gap: 6px;
+  }
+  .meaning {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .quick {
+    margin-top: 4px;
+  }
+  .cases button {
+    padding: 7px;
+  }
+}
+@media (min-width: 691px) and (min-height: 541px) and (max-height: 660px) {
+  .intro .eyebrow {
+    display: none;
+  }
+  aside {
+    gap: 5px;
+    padding-block: 6px;
+  }
+  .moment {
+    min-height: 98px;
+    padding: 8px;
+    gap: 3px;
+  }
+  .meaning {
+    font-size: 13px;
+  }
+  .quick button {
+    min-height: 24px;
+  }
+  .inset {
+    min-height: 40px;
+  }
+}
+@media (max-width: 880px) and (orientation: portrait), (max-width: 690px) {
+  .app:not(.immersive) main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  aside {
+    padding: 8px 4vw;
+    gap: 5px 12px;
+    grid-template-rows: auto auto auto;
+  }
+  .moment {
+    grid-area: 3/1/4/-1;
+    min-height: 96px;
+    padding: 9px 12px;
+    gap: 3px;
+    border-radius: 10px;
+  }
+  .meaning {
+    font-size: 13px;
+    line-height: 1.38;
+  }
+  .momentHeader strong {
+    font-size: 14px;
+  }
+  .momentHeader span {
+    font-size: 12px;
+  }
+  .quick {
+    margin-top: 2px;
+    gap: 0;
+  }
+  .quick button {
+    min-height: 27px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .inset {
+    min-height: 65px;
+  }
+  dialog {
+    padding: 20px;
+  }
+}
+@media (max-width: 880px) and (orientation: portrait) and (max-height: 730px) {
+  aside {
+    gap: 2px 10px;
+    padding: 4px 3vw;
+  }
+  .moment {
+    min-height: 80px;
+    padding: 6px 10px;
+    gap: 2px;
+  }
+  .meaning {
+    font-size: 12px;
+    line-height: 1.33;
+  }
+  .cases button {
+    padding: 5px 3px;
+  }
+  .quick button {
+    min-height: 23px;
+  }
+  .quick {
+    margin-top: 0;
+  }
+  .views {
+    top: 4px;
+  }
+  .viewbar {
+    bottom: 4px;
+  }
+  .tools .icon {
+    height: 27px;
+  }
+}
+@media (max-width: 370px) and (orientation: portrait) {
+  aside {
+    grid-template-columns: 68px minmax(0, 1fr);
+  }
+  .moment {
+    min-height: 76px;
+    padding: 5px 8px;
+  }
+  .meaning {
+    font-size: 11.5px;
+  }
+  .views button {
+    padding: 6px 8px;
+  }
+  .tools .icon {
+    height: 22px;
+  }
+  .tools {
+    left: 4px;
+  }
+  .quick button {
+    gap: 3px;
+  }
+}
+@media (min-width: 550px) and (max-height: 540px) {
+  .app:not(.immersive) main {
+    grid-template-columns: minmax(0, 1fr) clamp(216px, 31vw, 292px);
+    grid-template-rows: 1fr;
+  }
+  aside {
+    display: grid;
+    grid-template-columns: 54px minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    gap: 5px 8px;
+    align-content: center;
+    padding: 4px 7px;
+  }
+  .inset {
+    grid-area: 1/1/3;
+    height: 60px;
+    min-height: 42px;
+  }
+  .inset > span {
+    display: none;
+  }
+  .intro {
+    grid-area: 1/2;
+  }
+  .intro h1 {
+    font-size: 13px;
+  }
+  .switchCase {
+    grid-area: 2/2;
+  }
+  .cases {
+    padding: 2px;
+  }
+  .cases button {
+    padding: 4px 0;
+    font-size: 11px;
+  }
+  .quick {
+    margin: 0;
+    gap: 0;
+  }
+  .quick button {
+    min-height: 23px;
+    font-size: 11px;
+  }
+  .quick svg {
+    display: none;
+  }
+  .moment {
+    grid-area: 3/1/4/-1;
+    padding: 7px 9px;
+    min-height: 112px;
+    gap: 4px;
+  }
+  .momentHeader {
+    gap: 4px;
+  }
+  .momentHeader strong {
+    font-size: 13px;
+  }
+  .momentHeader span,
+  .meaning {
+    font-size: 12px;
+    line-height: 1.32;
+  }
+  .momentHeader > svg {
+    display: none;
+  }
+}
+@media (min-width: 550px) and (max-height: 355px) {
+  aside {
+    gap: 2px 6px;
+  }
+  .moment {
+    padding: 4px;
+    min-height: 86px;
+    gap: 2px;
+  }
+  .meaning {
+    font-size: 11px;
+  }
+}
+
+.meaning b {
+  color: #ffcf80;
+  font-weight: 730;
+}
+.meaning.signal b {
+  color: var(--mint);
+}
+@media (max-width: 420px) and (max-height: 630px) and (orientation: portrait),
+  (min-width: 550px) and (max-height: 360px) {
+  .tools {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 1px;
+    gap: 1px;
+    left: 5px;
+  }
+  .tools .icon {
+    height: 26px;
+    width: 26px;
+  }
+  .tools .icon:nth-child(3) {
+    margin-top: 0;
+  }
+  .tools .icon:nth-child(3):before {
+    display: none;
+  }
+  .views button {
+    padding-block: 5px;
+  }
+  .viewbar {
+    bottom: 2px;
+  }
+  .switches {
+    padding: 1px;
+  }
+  .tools svg {
+    width: 15px;
+  }
+}
+@media (min-width: 600px) and (max-width: 880px) and (orientation: portrait) {
+  .meaning {
+    font-size: 15px;
+  }
+  .moment {
+    padding: 12px 16px;
+  }
+  .momentHeader strong {
+    font-size: 16px;
+  }
+  .intro h1 {
+    font-size: 20px;
+  }
+  .quick button,
+  .cases button {
+    font-size: 14px;
+    min-height: 34px;
+  }
+}

@@ -1,8 +1,8 @@
 # Lub Dub
 
-Explore one heartbeat in 3D. Pause an ECG wave or heart sound to see which chambers activate, how the valves move and where blood flows. Compare a normal aortic opening with a restricted one at the same heart rate.
+Explore one heartbeat in 3D. Pause an ECG wave or heart sound to see which chambers activate, how the valves move and where blood flows. Compare normal heart sounds, aortic stenosis and mitral regurgitation at the same heart rate.
 
-**Phase 2 · educational prototype.** The ECG and audio are simulated. This tool has no clinical validation. The source is public. A licence for Lub Dub’s original code has not yet been selected. The model and third-party licences are listed below.
+**Phase 3 · educational prototype.** The ECG and audio are simulated. This tool has no clinical validation. The source is public. A licence for Lub Dub’s original code has not yet been selected. The model and third-party licences are listed below.
 
 ![Lub Dub showing the ECG, sound waveform, anatomy and valve close-up](docs/heart-explorer.png)
 
@@ -20,10 +20,12 @@ Run `npm test` for the timing checks. After `npm run offline`, run `npm run test
 
 ## Try the comparison
 
-1. Choose Cutaway, then enable Blood flow. Gold follows the oxygenated path and blue follows the deoxygenated path. The arrows follow illustrative centre lines.
-2. Select Pause at peak opening. Switch between Normal and Restricted. The viewer preserves the camera and phase at peak.
-3. Open Aortic valve to rotate the separate magnified model. Drag the timeline to observe the leaflets opening and closing. Use the arrows to move between phases.
+1. The app opens in Cutaway. The explanation panel gives a listening guide during playback. Pause or scrub to see the event at the cursor, then select the panel for the full explanation, murmur shape, listening site and exam clue.
+2. Select **S1–S2 · 1×** to hear systole on repeat at normal speed. Switch between Normal, AS (aortic stenosis) and MR (mitral regurgitation). Select **Full cycle** from the loop menu to restore the entire beat.
+3. Pause at **Ejection** and enable **Blood flow**. Gold shows oxygenated flow, blue shows deoxygenated flow and pink shows mitral backflow. Tap the valve image to enlarge it. Returning to Normal retains the same valve, camera and phase.
 4. Change heart rate (50–120 bpm) independently of playback speed (0.25–2×). Drag to rotate, pinch or scroll to zoom, and use two fingers or a right drag to pan. The guide lists keyboard controls.
+
+See the [lesson notes](docs/heart-sounds.md) for the simulated timings, sources and open review questions.
 
 ## Synchronisation tests
 
@@ -33,12 +35,12 @@ Run `npm run test:clock` after generating the offline build. The Chrome test com
 
 - `src/clock.ts` anchors playback to the Web Audio clock after sound is enabled. The muted initial view uses monotonic time. Seeking or pausing stops the scheduled source. Switching speed regenerates the synthetic buffer at the new duration while retaining the oscillator frequencies. Backgrounding the app pauses playback.
 - `src/cycle.ts` stores events in milliseconds with separate atrial and ventricular timings. The traces start in late filling so P, QRS and T fit in one view. The anatomy uses the start of ventricular contraction as its origin. Conversion helpers connect the two. The chart scales to one beat and is unsuitable for clinical measurements.
-- `src/sound.ts` generates illustrative S1 and S2 and a band-limited noise envelope for the restricted example. The ECG is deliberately shared between both examples so the valve comparison isolates the mechanical and acoustic changes.
+- `src/sound.ts` generates illustrative S1 and S2 and different noise envelopes for the two murmurs. The ECG is deliberately shared across the three cases so the valve comparison isolates the mechanical and acoustic changes.
 
 - `src/cycle.ts` maps a normalised cycle to illustrative motion weights, with independent atrial and ventricular motion. It is not a pressure, volume or electrophysiology solver. The initial rate is 72 bpm and playback defaults to half speed. Reduced motion starts paused.
 - `src/viewer.ts` manages two WebGL surfaces, the camera and projected landmarks. `src/anatomy.ts` applies relative morph targets, an anterior section plane and directional markers. A section can expose uncapped edges. Labels are teaching landmarks and can overlap or be occluded at unusual angles.
 - The source includes three aortic and three pulmonary leaflets, but only three atrioventricular leaflet meshes in total. The mitral and tricuspid valves are incomplete. Chamber deformation and leaflet travel are approximations.
-- `src/valve.ts` generates a separate three-cusp study model with fixed attachment curves. Restriction changes excursion and texture, with no severity scale or measured pressure gradient. It is not a patient-specific zoom of the asset.
+- `src/valve.ts` generates separate three-cusp aortic and two-leaflet mitral study models with fixed attachment curves. Restriction changes excursion and texture, with no severity scale or measured pressure gradient. It is not a patient-specific zoom of the asset.
 - Verify the opening motion, labels and timing with a clinician before teaching. An actual phone rotation test with flow enabled, a recording and an uncoached learner comparison are outstanding. Record device, browser, frame rate and clarity, with a proposed target of at least 30 fps. The browser tests emulate screen sizes only.
 
 ## Rebuild the anatomy

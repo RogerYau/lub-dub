@@ -2,9 +2,9 @@ import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { anatomy, makeFlow } from "./anatomy";
-import { makeValve } from "./valve";
+import { makeValve, makeMitral } from "./valve";
 import { conduction } from "./conduction";
-import { type Beat, sample, type Playback, type View } from "./cycle";
+import { type Beat, sample, traceAt, type Playback, type View } from "./cycle";
 export interface CameraApi {
   zoom: (factor: number) => void;
   reset: () => void;
@@ -64,6 +64,17 @@ const anchors: Record<View, Marker[]> = {
     ["Leaflet", 0.35, -0.76, 0.02, 1, -0.13],
   ],
 };
+const mitralLabels: Record<View, Marker[]> = {
+  Exterior: anchors.Exterior,
+  Cutaway: [
+    ["Mitral valve", 0.12, -0.06, -0.37, 1, 0.79],
+    ...anchors.Cutaway.slice(1),
+  ],
+  Valve: [
+    ["Annulus", -0.82, 0.49, 0, -1, 0.22],
+    ["Leaflet", 0.33, -0.66, 0.02, 1, -0.18],
+  ],
+};
 function annotations(host: HTMLElement) {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
@@ -84,6 +95,7 @@ function annotations(host: HTMLElement) {
   return (
     camera: T.Camera,
     view: View,
+    mitral: boolean,
     show: boolean,
     width: number,
     height: number,
@@ -94,7 +106,7 @@ function annotations(host: HTMLElement) {
     svg.style.fontSize = small ? "11px" : "13px";
     const sides = [0, 0];
     labels.forEach(({ g, line, point, text }, i) => {
-      const a = anchors[view][i];
+      const a = (mitral ? mitralLabels : anchors)[view][i];
       g.style.display = "none";
       if (!a) return;
       const [name, x, y, z, side, dy] = a;
@@ -108,9 +120,12 @@ function annotations(host: HTMLElement) {
         width < 480 && i < 2 && view === "Exterior"
           ? Math.max(79, (height - width * 0.87) / 2 + (i === 1 ? 33 : 0))
           : Math.max(78, Math.min(height - 77, ((1 - v.y) * height) / 2));
-      const tx =
+      const edge =
         width * 0.5 +
         side * Math.min(width * (small ? 0.46 : 0.39), height * 0.5 + 55);
+      // Leave the vertical camera toolbar clear at tablet widths.
+      const tx =
+        fromLeft && Math.abs(ty - height / 2) < 110 ? Math.max(edge, 82) : edge;
       const inner = tx - side * (name.length * (small ? 5.7 : 6.85) + 12);
       const end = inner + side * 3;
       if (
@@ -166,7 +181,8 @@ export async function viewer(
   const heart = scene(),
     valveScene = scene(),
     valve = makeValve();
-  valveScene.add(valve.group);
+  const mitral = makeMitral();
+  valveScene.add(valve.group, mitral.group);
   const group = asset.scene;
   heart.add(group);
   const contract = anatomy(group),
@@ -246,7 +262,8 @@ export async function viewer(
       p.bpm,
       p.flow,
       p.conduction,
-      p.restricted,
+      p.lesion,
+      p.mitral,
       p.labels,
     ].join("|");
     if (!dirty && key === old) return;
@@ -254,10 +271,16 @@ export async function viewer(
     dirty = false;
     const f = sample(p.t, p.bpm);
     const focus = p.view === "Valve";
-    contract(f, p.view === "Cutaway", p.restricted);
-    flow(f, p.flow && !focus, p.restricted);
-    charge(p.conduction, p.t, getBeat());
-    valve.update(f.open, p.restricted, p.flow, (p.t * 60) / p.bpm);
+    const beat = getBeat();
+    const leak = p.lesion === "mr" ? beat.murmur(traceAt(p.t) * beat.ms) : 0;
+    const restricted = p.lesion === "as";
+    contract(f, p.view === "Cutaway", restricted);
+    flow(f, p.flow && !focus, restricted, leak);
+    charge(p.conduction, p.t, beat);
+    valve.group.visible = !p.mitral;
+    mitral.group.visible = p.mitral;
+    if (p.mitral) mitral.update(f.inflow, leak, p.flow, (p.t * 60) / p.bpm);
+    else valve.update(f.open, restricted, p.flow, (p.t * 60) / p.bpm);
     main.r.render(focus ? valveScene : heart, camera);
     if (detail.clientWidth) {
       const mc = mini.camera;
@@ -265,7 +288,7 @@ export async function viewer(
       mc.lookAt(focus ? center : new V());
       mini.r.render(focus ? heart : valveScene, mc);
     }
-    mark(camera, p.view, p.labels, w, h);
+    mark(camera, p.view, p.mitral, p.labels, w, h);
   }
   req = requestAnimationFrame(frame);
   return {

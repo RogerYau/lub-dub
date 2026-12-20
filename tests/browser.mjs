@@ -48,6 +48,10 @@ try {
   const click = (name) => find(name).click();
   const stamp = () => p.getByLabel("Scrub cardiac cycle").inputValue();
   const read = () => p.locator(".tracktop span").innerText();
+  assert.equal(await find("Cutaway").getAttribute("aria-pressed"), "true");
+  assert.ok(await find("Open full explanation").isVisible());
+  await click("Exterior");
+  await click("Cutaway");
   const initial = await stamp();
   await click("Play");
   await p.waitForFunction(
@@ -58,11 +62,29 @@ try {
   const t = await stamp();
   await p.waitForTimeout(260);
   assert.equal(await stamp(), t);
-  await click("Pause at peak opening");
+  await click("Pause at mid-ejection");
   assert.equal(await read(), "Ejection");
   const peak = await stamp();
-  await click("Restricted");
+  await click("Aortic stenosis");
   assert.equal(await stamp(), peak);
+  assert.match(await p.locator(".meaning").innerText(), /narrowed/);
+  await click("Open full explanation");
+  assert.match(await p.locator("dialog[open]").innerText(), /carotids/);
+  await click("Close explanation");
+  await click("Mitral regurgitation");
+  assert.equal(await stamp(), peak);
+  await click("Mitral valve");
+  await click("Normal");
+  assert.equal(await find("Mitral valve").getAttribute("aria-pressed"), "true");
+  await click("Mitral regurgitation");
+  await click("Inspect S1");
+  assert.match(await p.locator(".meaning").innerText(), /gap/);
+  await click("Open full explanation");
+  assert.match(await p.locator("dialog[open]").innerText(), /axilla/);
+  await click("Close explanation");
+  await click("Cutaway");
+  await click("Pause at mid-ejection");
+  await click("Aortic stenosis");
   await click("Next phase");
   assert.equal(await read(), "Relaxation");
   await click("Previous phase");
@@ -123,13 +145,16 @@ try {
   await p.getByLabel("Loop range").selectOption("cycle");
   await click("Normal");
   await click("Case library");
-  await p.locator(".caseRow").last().click();
-  assert.equal(await find("Restricted").getAttribute("aria-pressed"), "true");
+  await p.locator(".caseRow").nth(1).click();
+  assert.equal(
+    await find("Aortic stenosis").getAttribute("aria-pressed"),
+    "true",
+  );
   await click("Normal");
   await click("Enable sound");
   await p.waitForFunction(() => window.audioProbe.live.size === 1);
   await p.getByLabel("Playback speed").selectOption("1");
-  await click("Restricted");
+  await click("Aortic stenosis");
   await p.getByLabel("Heart rate").press("Home");
   await click("Inspect S1");
   const audio = await p.evaluate(() => [
@@ -147,9 +172,15 @@ try {
   console.log(
     "ECG landmarks, sound, loop, one-shot, explanation, mode continuity and trace seek passed",
   );
+  await click("Mitral regurgitation");
+  await click("Loop S1 to S2 at normal speed");
+  assert.equal(await p.getByLabel("Loop range").inputValue(), "systole");
+  assert.equal(await p.getByLabel("Playback speed").inputValue(), "1");
+  await click("Pause");
+  await click("Mute sound");
   await click("Guide");
   await p.keyboard.press("Escape");
-  await click("Exterior");
+  await click("Cutaway");
   console.log(
     "Playback, stepping, comparison, rate, views, zoom, overlays, guide and seek passed",
   );
@@ -158,12 +189,16 @@ try {
     [1024, 768],
     [820, 1180],
     [390, 844],
+    [375, 667],
     [320, 568],
+    [568, 320],
     [667, 375],
     [844, 390],
   ]) {
     await p.setViewportSize({ width, height });
     await p.waitForTimeout(180);
+    await click("Pause at mid-ejection");
+    assert.ok(await find("Open full explanation").isVisible());
     const layout = await p.evaluate(() => {
       const inc = (el) => {
         const r = el.getBoundingClientRect();
@@ -183,17 +218,37 @@ try {
           );
         })
         .map((el) => el.outerHTML.slice(0, 65));
+      const toolbar = document.querySelector(".tools").getBoundingClientRect();
+      const covered = [
+        ...document.querySelectorAll(".views,.labels text,.viewbar button"),
+      ]
+        .filter(inc)
+        .filter((el) => {
+          const box = el.getBoundingClientRect();
+          return (
+            box.left < toolbar.right &&
+            box.right > toolbar.left &&
+            box.top < toolbar.bottom &&
+            box.bottom > toolbar.top
+          );
+        })
+        .map((el) => el.outerHTML.slice(0, 65));
+      const card = document.querySelector(".moment").getBoundingClientRect();
+      const panel = document.querySelector("aside").getBoundingClientRect();
       return [
+        covered,
+        card.bottom <= panel.bottom + 1 && card.top >= panel.top - 1,
         outside,
         document.documentElement.scrollWidth <= innerWidth,
         document.querySelector("#model canvas").offsetHeight > 100,
       ];
     });
     console.log(width, height, layout);
-    assert.deepEqual(layout, [[], true, true]);
+    assert.deepEqual(layout, [[], true, [], true, true]);
   }
   await p.setViewportSize({ width: 390, height: 844 });
   await click("Inspect P");
+  assert.match(await p.locator(".meaning").innerText(), /atria depolarise/);
   await click("Explain this moment");
   assert.ok(
     (await p.locator("dialog[open]").innerText()).includes("atria depolarise"),

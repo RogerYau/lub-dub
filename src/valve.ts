@@ -450,3 +450,88 @@ export function makeValve() {
   update(0, false, false, 0);
   return { group, update };
 }
+
+// Atrial view. Both leaflet surfaces run from the annulus to a common
+// curved seam. A systolic gap can be shown independently of forward opening.
+export function makeMitral() {
+  const group = new THREE.Group();
+  group.name = "Mitral valve detail";
+  const bumpMap = tissueTexture();
+  const rim = new THREE.Mesh(
+    new THREE.TorusGeometry(1, 0.13, 32, 100),
+    new THREE.MeshStandardMaterial({
+      color: "#bd594c",
+      bumpMap,
+      bumpScale: 0.016,
+    }),
+  );
+  rim.scale.y = 0.82;
+  group.add(rim);
+  const leaves = [1, -1].map((side) => {
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(2, 1, 64, 24),
+      new THREE.MeshStandardMaterial({
+        color: side === 1 ? "#edc79c" : "#e0ae87",
+        roughness: 0.48,
+        side: THREE.DoubleSide,
+        bumpMap,
+        bumpScale: 0.008,
+      }),
+    );
+    group.add(mesh);
+    const g = mesh.geometry,
+      pos = g.attributes.position;
+    return (open: number, leak: number) => {
+      for (let i = 0; i < pos.count; i++) {
+        const theta = (g.attributes.uv.getX(i) - 0.5) * Math.PI;
+        const x = Math.sin(theta),
+          r = Math.cos(theta);
+        const v = g.attributes.uv.getY(i);
+        const ridge = Math.sin(Math.PI * v);
+        const seam = -0.14 * r + 0.045 * Math.cos(3 * Math.PI * x) * r;
+        const edge =
+          (1 - open) * seam + side * (0.55 * open * r + 0.125 * leak * r ** 5);
+        const y = side * 0.81 * r * (1 - v) + edge * v;
+        const z =
+          r *
+          (0.18 * ridge -
+            v * (0.06 + 0.55 * open) +
+            0.03 * Math.cos(5 * Math.PI * x) * ridge);
+        pos.setXYZ(i, x, y, z);
+      }
+      pos.needsUpdate = true;
+      g.computeVertexNormals();
+    };
+  });
+  const material = new THREE.MeshBasicMaterial({ color: "#ffcb69" });
+  const dots = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(0.019, 8, 6),
+    material,
+    18,
+  );
+  dots.frustumCulled = false;
+  group.add(dots);
+  const particle = new THREE.Object3D();
+  function update(open: number, leak: number, flow: boolean, time: number) {
+    leaves.forEach((draw) => draw(open, leak));
+    dots.visible = flow && open + leak > 0.05;
+    if (!dots.visible) return;
+    material.color.set(leak ? "#ff83b7" : "#ffcb69");
+    for (let i = 0; i < dots.count; i++) {
+      const u = (time * 2 + i / dots.count) % 1,
+        a = i * 2.4;
+      const x = Math.cos(a) * (leak ? 0.28 : 0.6),
+        y = Math.sin(a) * (leak ? 0.06 : 0.32);
+      particle.position.set(
+        x,
+        y + (leak ? -0.125 : 0),
+        (u - 0.5) * (leak ? 1 : -1),
+      );
+      particle.scale.setScalar(Math.sin(u * Math.PI) * (leak + open));
+      particle.updateMatrix();
+      dots.setMatrixAt(i, particle.matrix);
+    }
+    dots.instanceMatrix.needsUpdate = true;
+  }
+  return { group, update };
+}

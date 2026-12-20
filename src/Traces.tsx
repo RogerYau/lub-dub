@@ -7,21 +7,14 @@ import {
   VolumeX,
   Info,
 } from "lucide-react";
-import {
-  traceAt,
-  poseAt,
-  ecgAt,
-  loopRange,
-  type Repeat,
-  type Mark,
-} from "./cycle";
+import { traceAt, poseAt, ecgAt, loopRange, type Repeat } from "./cycle";
 import type { CycleClock } from "./clock";
 
 interface Props {
   clock: CycleClock;
   soundMode: boolean;
   mode: (sound: boolean) => void;
-  seek: (t: number, mark?: Mark) => void;
+  seek: (t: number) => void;
   redraw: () => void;
   explain: () => void;
 }
@@ -169,7 +162,7 @@ export function Traces({
             onPointerDown={(ev) => ev.stopPropagation()}
             onClick={() => {
               mode(i >= 3);
-              seek(poseAt(e.peak / beat.ms), e.id);
+              seek(poseAt(e.peak / beat.ms));
             }}
           >
             {e.id}

@@ -365,23 +365,6 @@ aside {
 .cases button {
   padding: 10px 3px;
 }
-.peak {
-  margin: 9px auto -6px;
-  color: #a5bbc9;
-  font-size: 13px;
-  padding: 8px;
-  width: 100%;
-}
-.peak svg {
-  color: var(--mint);
-}
-.notes {
-  border-top: 1px solid var(--line);
-  padding-top: clamp(16px, 2.6vh, 34px);
-}
-.notes p {
-  margin-top: 8px;
-}
 footer {
   background: #0c1521;
   border-top: 1px solid #283647;
@@ -574,12 +557,6 @@ dialog::backdrop {
     gap: 13px;
     padding: 14px 24px;
   }
-  .notes {
-    padding-top: 12px;
-  }
-  .notes p {
-    font-size: 13px;
-  }
   .inset {
     min-height: 90px;
   }
@@ -700,8 +677,7 @@ dialog::backdrop {
     font-size: 17px;
     letter-spacing: -0.02em;
   }
-  .intro .eyebrow,
-  .notes {
+  .intro .eyebrow {
     display: none;
   }
   .inset {
@@ -720,11 +696,6 @@ dialog::backdrop {
   }
   .switchCase {
     grid-area: 2/2;
-  }
-  .peak {
-    margin: 3px 0 -4px;
-    font-size: 12px;
-    padding: 6px;
   }
   .cases {
     padding: 2px;
@@ -798,7 +769,6 @@ dialog::backdrop {
     grid-template-rows: 1fr 78px;
   }
   .app header,
-  .notes,
   .intro .eyebrow,
   .options label > span,
   .turns span,
@@ -818,11 +788,6 @@ dialog::backdrop {
   .seg button {
     padding: 6px 9px;
     font-size: 12px;
-  }
-  .peak {
-    padding: 5px;
-    font-size: 12px;
-    margin: 0;
   }
   .views {
     top: 5px;
@@ -885,7 +850,6 @@ dialog::backdrop {
     grid-template-rows: 1fr 74px;
   }
   .app header,
-  .notes,
   .intro .eyebrow,
   .options label > span {
     display: none;
@@ -931,11 +895,6 @@ dialog::backdrop {
   .play {
     width: 36px;
     height: 36px;
-  }
-  .peak {
-    font-size: 11px;
-    margin: 0;
-    gap: 3px;
   }
   .inset {
     height: 90px;

@@ -119,7 +119,7 @@ export function anatomy(group: T.Group) {
 
 // Direction markers on centre lines. Paths are illustrative, not streamlines from CFD.
 export function makeFlow(scene: T.Scene) {
-  const items: ((s: Frame, r: boolean) => void)[] = [];
+  const items: ((s: Frame, r: boolean, leak: number) => void)[] = [];
   const group = new T.Group();
   scene.add(group);
   function route(
@@ -127,6 +127,7 @@ export function makeFlow(scene: T.Scene) {
     colour: string,
     eject: boolean,
     left: boolean,
+    reverse = false,
   ) {
     const curve = new T.CatmullRomCurve3(points.map((p) => new V(...p)));
     const guide = new T.Mesh(
@@ -154,13 +155,19 @@ export function makeFlow(scene: T.Scene) {
     const dummy = new T.Object3D(),
       up = new V(0, 1, 0),
       dir = new V();
-    items.push((s, r) => {
-      const op = eject ? s.open : s.inflow;
+    items.push((s, r, leak) => {
+      const op = reverse ? leak : eject ? s.open : s.inflow;
       arrows.visible = guide.visible = op > 0.03;
       guide.material.opacity = op * 0.7;
       if (!arrows.visible) return;
       mat.opacity = op * 0.95;
-      const phase = eject ? s.u : s.i === 3 ? 0.73 * s.u : 0.73 + 0.27 * s.u;
+      const phase = reverse
+        ? s.i + s.u
+        : eject
+          ? s.u
+          : s.i === 3
+            ? 0.73 * s.u
+            : 0.73 + 0.27 * s.u;
       for (let j = 0; j < 6; j++) {
         const k = (j / 6 + phase * 0.99) % 1;
         curve.getPointAt(k, dummy.position);
@@ -228,8 +235,22 @@ export function makeFlow(scene: T.Scene) {
     false,
     false,
   );
-  return (s: Frame, visible: boolean, r: boolean) => {
+  // Illustrative return path across the mitral orifice into the left atrium.
+  route(
+    [
+      [0.48, -0.59, -0.07],
+      [0.26, -0.31, -0.22],
+      [0.12, -0.06, -0.37],
+      [0.21, 0.17, -0.56],
+      [0.33, 0.34, -0.64],
+    ],
+    "#ff83b7",
+    false,
+    true,
+    true,
+  );
+  return (s: Frame, visible: boolean, r: boolean, leak: number) => {
     group.visible = visible;
-    if (visible) items.forEach((fn) => fn(s, r));
+    if (visible) items.forEach((fn) => fn(s, r, leak));
   };
 }

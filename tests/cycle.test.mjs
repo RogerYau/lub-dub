@@ -52,9 +52,19 @@ for (const bpm of [50, 72, 90, 120]) {
   test("synthesised samples at " + bpm + " across playback speeds", () => {
     const beat = normalBeat(bpm);
     for (const rate of [0.25, 0.5, 1, 1.5, 2]) {
-      const pcm = synthesise(beat, rate, false);
+      const pcm = synthesise(beat, rate);
       assert.equal(pcm.length, Math.round((beat.ms * hz) / (rate * 1000)));
-      const extra = synthesise(beat, rate, true);
+      const as = normalBeat(bpm, "as"),
+        mr = normalBeat(bpm, "mr");
+      const extra = synthesise(as, rate),
+        leak = synthesise(mr, rate);
+      const span = beat.s2 - beat.opening;
+      assert.equal(as.murmur(beat.opening), 0);
+      assert.ok(as.murmur(beat.opening + span * 0.46) > 0.99);
+      assert.equal(as.murmur(beat.s2 - 0.04 * span), 0);
+      assert.equal(mr.murmur(beat.opening), 1);
+      assert.equal(mr.murmur(beat.opening + 0.9 * span), 1);
+      assert.equal(mr.murmur(beat.s2), 0);
       const take = (ms) => Math.ceil((ms / beat.ms) * pcm.length);
       const region = (start, end) => pcm.slice(take(start), take(end));
       for (const e of beat.events.slice(3))
@@ -66,7 +76,28 @@ for (const bpm of [50, 72, 90, 120]) {
           .slice(take(beat.events[3].end), take(beat.s2))
           .some((v) => Math.abs(v) > 0.03),
       );
-      assert.ok(extra.every((v) => Math.abs(v) <= 1));
+      for (const signal of [extra, leak]) {
+        assert.ok(signal.every((v) => Math.abs(v) <= 1));
+        assert.deepEqual(signal.slice(take(beat.s2)), pcm.slice(take(beat.s2)));
+      }
+      const early = take(beat.opening);
+      assert.deepEqual(extra.slice(0, early), pcm.slice(0, early));
+      assert.notDeepEqual(leak.slice(0, early), pcm.slice(0, early));
     }
   });
 }
+
+import { electricalState, mechanics } from "../src/cycle.ts";
+test("Explanation tracks electrical and mechanical events independently", () => {
+  const beat = normalBeat(72, "mr");
+  const [p, q, t, s1, s2] = beat.events;
+  assert.equal(electricalState(beat, p.peak).title, "P wave");
+  assert.equal(electricalState(beat, p.end + 1).title, "PR segment");
+  assert.equal(electricalState(beat, s1.peak).title, "QRS complex");
+  assert.equal(electricalState(beat, q.end + 1).title, "ST segment");
+  assert.equal(electricalState(beat, t.peak).title, "T wave");
+  assert.equal(electricalState(beat, s2.peak).title, "Baseline");
+  assert.match(mechanics(0, beat.lesion), /fail to seal/);
+  assert.match(s1.text, /gap/);
+  assert.equal(describe(poseAt(s2.peak / beat.ms), beat, false), undefined);
+});

@@ -44,6 +44,7 @@ export function sample(t: number, bpm: number) {
 }
 export type View = "Exterior" | "Cutaway" | "Valve";
 export type Frame = ReturnType<typeof sample>;
+export type Lesion = "normal" | "as" | "mr";
 export interface Playback {
   t: number;
   playing: boolean;
@@ -52,7 +53,8 @@ export interface Playback {
   flow: boolean;
   conduction: boolean;
   labels: boolean;
-  restricted: boolean;
+  lesion: Lesion;
+  mitral: boolean;
   view: View;
 }
 export function adjacent(t: number, bpm: number, direction: number) {
@@ -81,7 +83,7 @@ export interface CycleEvent {
   chamber: "atria" | "ventricles" | "valves";
 }
 export type Repeat = "cycle" | "systole" | "once";
-export function normalBeat(bpm: number) {
+export function normalBeat(bpm: number, lesion: Lesion = "normal") {
   const ms = 60000 / bpm;
   const close = ms * onset,
     s2 = close + ms * phases(bpm)[2];
@@ -118,7 +120,10 @@ export function normalBeat(bpm: number) {
       peak: close + 20,
       end: close + Math.min(115, ms * 0.16),
       chamber: "valves",
-      text: "The mitral and tricuspid valves close. Vibrations at the start of ventricular systole produce S1.",
+      text:
+        lesion === "mr"
+          ? "At S1 the tricuspid valve closes, but the mitral leaflets leave a gap. Blood leaks into the left atrium."
+          : "The mitral and tricuspid valves close. Vibrations at the start of ventricular systole produce S1.",
     },
     {
       id: "S2",
@@ -129,7 +134,18 @@ export function normalBeat(bpm: number) {
       text: "The aortic and pulmonary valves close as ventricular pressure falls. The resulting vibrations produce S2.",
     },
   ];
-  return { ms, events, close, s2, opening: close + ms * phases(bpm)[1] };
+  const opening = close + ms * phases(bpm)[1];
+  // Classic teaching examples. Leave a short quiet interval before S2 in AS.
+  const start = lesion === "as" ? opening : events[3].start;
+  const end = lesion === "as" ? s2 - (s2 - opening) * 0.07 : s2;
+  function murmur(at: number) {
+    if (lesion === "normal" || at <= start || at >= end) return 0;
+    const u = (at - start) / (end - start);
+    return lesion === "as"
+      ? Math.sin(Math.PI * u) ** 1.4
+      : smooth(u / 0.055) * smooth((1 - u) / 0.055);
+  }
+  return { ms, events, close, s2, opening, lesion, murmur };
 }
 export type Beat = ReturnType<typeof normalBeat>;
 export function loopRange(beat: Beat, loop: Repeat): [number, number] {
@@ -152,8 +168,38 @@ export function ecgAt(beat: Beat, ms: number) {
 export function describe(t: number, beat: Beat, preferSound: boolean) {
   const at = traceAt(t) * beat.ms;
   const markers = beat.events.filter((e) => at >= e.start && at <= e.end);
-  return (
-    markers.find((e) => (e.chamber === "valves") === preferSound) ??
-    (preferSound ? undefined : markers[0])
-  );
+  return markers.find((e) => (e.chamber === "valves") === preferSound);
+}
+
+export function mechanics(i: number, lesion: Lesion) {
+  if (lesion === "mr" && i <= 1)
+    return i === 0
+      ? "The left ventricle contracts. The mitral leaflets fail to seal."
+      : "Some blood flows back into the left atrium as the rest enters the aorta.";
+  if (lesion === "as" && i === 1)
+    return "The left ventricle pushes blood through a narrowed aortic valve.";
+  return descriptions[i];
+}
+export function electricalState(beat: Beat, at: number) {
+  const [p, q, t] = beat.events;
+  const wave = [p, q, t].find((e) => at >= e.start && at <= e.end);
+  if (wave)
+    return {
+      title: wave.id === "QRS" ? "QRS complex" : wave.id + " wave",
+      text: wave.text,
+    };
+  if (at < p.start || at > t.end)
+    return {
+      title: "Baseline",
+      text: "The ventricles have repolarised. The trace returns to baseline.",
+    };
+  if (at < q.start)
+    return {
+      title: "PR segment",
+      text: "The impulse passes through the AV node on its way to the ventricles.",
+    };
+  return {
+    title: "ST segment",
+    text: "The ventricles are depolarised. The T wave follows as they recover.",
+  };
 }
