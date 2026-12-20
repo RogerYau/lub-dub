@@ -3,7 +3,8 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { anatomy, makeFlow } from "./anatomy";
 import { makeValve } from "./valve";
-import { sample, type Playback, type View } from "./cycle";
+import { conduction } from "./conduction";
+import { type Beat, sample, type Playback, type View } from "./cycle";
 export interface CameraApi {
   zoom: (factor: number) => void;
   reset: () => void;
@@ -152,6 +153,8 @@ export async function viewer(
   detail: HTMLElement,
   p: Playback,
   refresh: () => void,
+  tick: () => void,
+  getBeat: () => Beat,
 ): Promise<CameraApi> {
   const loader = new GLTFLoader();
   const embedded = (window as Window & { heartModel?: string }).heartModel;
@@ -167,7 +170,8 @@ export async function viewer(
   const group = asset.scene;
   heart.add(group);
   const contract = anatomy(group),
-    flow = makeFlow(heart);
+    flow = makeFlow(heart),
+    charge = conduction(heart, group);
   const { camera } = main,
     controls = new OrbitControls(camera, main.r.domElement);
   controls.minZoom = 0.66;
@@ -180,7 +184,6 @@ export async function viewer(
   let prev: View | undefined,
     dirty = true,
     old = "",
-    time = 0,
     lastUI = 0,
     req = 0,
     w = 0,
@@ -230,16 +233,22 @@ export async function viewer(
       reset();
     }
     if (p.playing) {
-      const dt = time && now - time < 1000 ? now - time : 0;
-      p.t = (p.t + (dt * p.bpm * p.rate) / 60000) % 1;
-      if (now - lastUI > 40) {
+      tick();
+      if (now - lastUI > 22 || !p.playing) {
         refresh();
         lastUI = now;
       }
     }
-    time = now;
     controls.update();
-    const key = [p.t, p.view, p.bpm, p.flow, p.restricted, p.labels].join("|");
+    const key = [
+      p.t,
+      p.view,
+      p.bpm,
+      p.flow,
+      p.conduction,
+      p.restricted,
+      p.labels,
+    ].join("|");
     if (!dirty && key === old) return;
     old = key;
     dirty = false;
@@ -247,6 +256,7 @@ export async function viewer(
     const focus = p.view === "Valve";
     contract(f, p.view === "Cutaway", p.restricted);
     flow(f, p.flow && !focus, p.restricted);
+    charge(p.conduction, p.t, getBeat());
     valve.update(f.open, p.restricted, p.flow, (p.t * 60) / p.bpm);
     main.r.render(focus ? valveScene : heart, camera);
     if (detail.clientWidth) {

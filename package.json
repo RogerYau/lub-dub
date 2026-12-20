@@ -1,6 +1,6 @@
 {
   "name": "lub-dub",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "offline": "npm run build && node tools/standalone.mjs",
-    "test:browser": "node tests/browser.mjs"
+    "test:browser": "node tests/browser.mjs",
+    "test:clock": "node tests/audio-clock.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",

@@ -1,0 +1,139 @@
+import {
+  loopRange,
+  normalBeat,
+  poseAt,
+  traceAt,
+  type Playback,
+  type Repeat,
+} from "./cycle";
+import { hz, synthesise } from "./sound";
+
+export class CycleClock {
+  ctx?: AudioContext;
+  source?: AudioBufferSourceNode;
+  gain?: GainNode;
+  beat = normalBeat(72);
+  pcm: Float32Array;
+  muted = true;
+  volume = 0.52;
+  loop: Repeat = "cycle";
+  failed = false;
+  private start = 0;
+  private anchor = 0;
+  private get now() {
+    return this.ctx?.state === "running"
+      ? this.ctx.currentTime
+      : performance.now() / 1000;
+  }
+  private get duration() {
+    return this.pcm.length / hz;
+  }
+  constructor(readonly p: Playback) {
+    this.beat = normalBeat(p.bpm);
+    this.pcm = synthesise(this.beat, p.rate, p.restricted);
+    this.rebase();
+  }
+  private rebase() {
+    this.source?.stop();
+    this.source?.disconnect();
+    this.source = undefined;
+    let x = traceAt(this.p.t);
+    const [a, b] = loopRange(this.beat, this.loop);
+    if (this.p.playing && (x < a - 1e-6 || x >= b - 1e-6)) {
+      x = a;
+      this.p.t = poseAt(x);
+    }
+    this.anchor = x;
+    this.start = this.now;
+    if (
+      !this.ctx ||
+      !this.gain ||
+      this.muted ||
+      !this.p.playing ||
+      this.ctx.state !== "running"
+    )
+      return;
+    const ctx = this.ctx;
+    const buf = ctx.createBuffer(1, this.pcm.length, hz);
+    buf.getChannelData(0).set(this.pcm);
+    const s = ctx.createBufferSource();
+    s.buffer = buf;
+    s.loop = this.loop !== "once";
+    s.loopStart = a * this.duration;
+    s.loopEnd = b * this.duration;
+    s.connect(this.gain);
+    this.start = ctx.currentTime;
+    s.start(this.start, Math.max(a, x) * this.duration);
+    this.source = s;
+  }
+  tick() {
+    if (!this.p.playing) return;
+    const [a, b] = loopRange(this.beat, this.loop);
+    const elapsed = Math.max(0, this.now - this.start);
+    let x = this.anchor + elapsed / this.duration;
+    if (x >= b) {
+      if (this.loop === "once") {
+        this.p.playing = false;
+        x = 1 - 1e-7;
+      } else x = a + ((x - a) % (b - a));
+    }
+    this.p.t = poseAt(x);
+  }
+  change(next: Partial<Playback>) {
+    const p = this.p;
+    const redraw =
+      next.rate !== undefined ||
+      next.bpm !== undefined ||
+      next.restricted !== undefined;
+    const reset = redraw || next.playing !== undefined || next.t !== undefined;
+    if (reset && next.t === undefined) this.tick();
+    Object.assign(p, next);
+    if (redraw) {
+      this.beat = normalBeat(p.bpm);
+      this.pcm = synthesise(this.beat, p.rate, p.restricted);
+    }
+    if (reset) this.rebase();
+  }
+  repeat(value: Repeat) {
+    this.tick();
+    this.loop = value;
+    this.rebase();
+  }
+  setVolume(v: number) {
+    this.volume = v;
+    if (this.gain && this.ctx)
+      this.gain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.009);
+  }
+  async sound(on: boolean) {
+    this.failed = false;
+    this.tick();
+    this.muted = !on;
+    if (!on) {
+      this.rebase();
+      return;
+    }
+    try {
+      if (!this.ctx) {
+        this.ctx = new AudioContext({ latencyHint: "interactive" });
+        this.gain = this.ctx.createGain();
+        this.gain.gain.value = this.volume;
+        this.gain.connect(this.ctx.destination);
+        this.ctx.onstatechange = () => this.rebase();
+      }
+      this.rebase();
+      if (this.ctx.state !== "running") await this.ctx.resume();
+      this.rebase();
+    } catch {
+      this.failed = true;
+      this.muted = true;
+      this.rebase();
+    }
+  }
+  dispose() {
+    this.source?.stop();
+    if (this.ctx) {
+      this.ctx.onstatechange = null;
+      void this.ctx.close();
+    }
+  }
+}

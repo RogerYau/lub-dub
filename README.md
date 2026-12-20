@@ -1,14 +1,22 @@
 # Lub Dub
 
-Phase 1 is a local, educational 3D heart explorer. It demonstrates the timing of chamber motion, aortic opening and approximate flow paths. It is an early visual prototype without clinical validation. Heart sounds, ECG recording playback and quizzes belong to later milestones.
+Explore one heartbeat in 3D. Pause an ECG wave or heart sound to see which chambers activate, how the valves move and where blood flows. Compare a normal aortic opening with a restricted one at the same heart rate.
 
-![Lub Dub showing the heart and valve close-up](docs/heart-explorer.png)
+**Phase 2 · educational prototype.** The ECG and audio are simulated. This tool has no clinical validation. The source is public. A licence for Lub Dub’s original code has not yet been selected. The model and third-party licences are listed below.
+
+![Lub Dub showing the ECG, sound waveform, anatomy and valve close-up](docs/heart-explorer.png)
 
 ## Run
 
 Use Node.js 22.18+ and a WebGL 2 browser. From this folder run `npm ci`, then `npm run dev`. Open the URL printed by Vite. To make an offline copy run `npm run offline` and open `dist/Lub-Dub.html` in Chrome or another modern desktop browser. The standalone file includes the model, font, code and styling. No login, analytics, network fetches or API keys are required to run it.
 
 Run `npm test` for the timing checks. After `npm run offline`, run `npm run test:browser` with Google Chrome installed. The browser suite checks the offline build, interactions and viewport bounds. Use `npm run build` for the regular web build with a separately cached model.
+
+## Follow the signals
+
+- Select **Listen** to enable synthetic heart sounds. The gold waveform comes from the same samples used by the audio engine. Change the loop from **Full cycle** to **S1 to S2** to repeat that interval, or **Play once** to stop at the end of the trace.
+- Select **P**, **QRS**, **T**, **S1** or **S2** to pause on the event. Scrub anywhere on the traces, then choose **Explain** to inspect the mechanical, electrical and acoustic state. Switching the learning mode keeps the cursor at the selected instant.
+- In **ECG**, toggle **Signal** to explore the schematic conduction routes. Gold highlights activation and violet highlights ventricular recovery. The example is a single stylised sinus beat. There are no patient recordings, calibrated 12-lead views or arrhythmia cases in this build.
 
 ## Try the comparison
 
@@ -17,7 +25,15 @@ Run `npm test` for the timing checks. After `npm run offline`, run `npm run test
 3. Open Aortic valve to rotate the separate magnified model. Drag the timeline to observe the leaflets opening and closing. Use the arrows to move between phases.
 4. Change heart rate (50–120 bpm) independently of playback speed (0.25–2×). Drag to rotate, pinch or scroll to zoom, and use two fingers or a right drag to pan. The guide lists keyboard controls.
 
+## Synchronisation tests
+
+Run `npm run test:clock` after generating the offline build. The Chrome test compares the cursor with the scheduled Web Audio source at 72 bpm for 60 seconds each at 0.5×, 1× and 2×. It reports the median offset and the difference between median offsets at the beginning and end of each run. A fixed latency can exist even when drift is close to zero. This test does not measure latency from physical speakers, headphones or displays.
+
 ## Design and limitations
+
+- `src/clock.ts` anchors playback to the Web Audio clock after sound is enabled. The muted initial view uses monotonic time. Seeking or pausing stops the scheduled source. Switching speed regenerates the synthetic buffer at the new duration while retaining the oscillator frequencies. Backgrounding the app pauses playback.
+- `src/cycle.ts` stores events in milliseconds with separate atrial and ventricular timings. The traces start in late filling so P, QRS and T fit in one view. The anatomy uses the start of ventricular contraction as its origin. Conversion helpers connect the two. The chart scales to one beat and is unsuitable for clinical measurements.
+- `src/sound.ts` generates illustrative S1 and S2 and a band-limited noise envelope for the restricted example. The ECG is deliberately shared between both examples so the valve comparison isolates the mechanical and acoustic changes.
 
 - `src/cycle.ts` maps a normalised cycle to illustrative motion weights, with independent atrial and ventricular motion. It is not a pressure, volume or electrophysiology solver. The initial rate is 72 bpm and playback defaults to half speed. Reduced motion starts paused.
 - `src/viewer.ts` manages two WebGL surfaces, the camera and projected landmarks. `src/anatomy.ts` applies relative morph targets, an anterior section plane and directional markers. A section can expose uncapped edges. Labels are teaching landmarks and can overlap or be occluded at unusual angles.
@@ -40,4 +56,4 @@ The [original atlas revision](https://github.com/Z-Anatomy/Models-of-human-anato
 
 The adapted GLB and rendered anatomy screenshots remain under CC BY-SA 4.0. The open source dependencies and fonts retain the licences in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt). Preserve these notices when sharing builds.
 
-Educational references include [Physiology, Cardiac Cycle](https://www.ncbi.nlm.nih.gov/books/NBK459327/) and [Aortic Stenosis Overview](https://www.heart.org/en/health-topics/heart-valve-problems-and-disease/heart-valve-problems-and-causes/problem-aortic-valve-stenosis).
+See [ECG waves](https://www.msdmanuals.com/professional/multimedia/image/electrocardiography-ecg-waves) and [heart sound timing](https://pmc.ncbi.nlm.nih.gov/articles/PMC7199391/). Further educational references include [Physiology, Cardiac Cycle](https://www.ncbi.nlm.nih.gov/books/NBK459327/) and [Aortic Stenosis Overview](https://www.heart.org/en/health-topics/heart-valve-problems-and-disease/heart-valve-problems-and-causes/problem-aortic-valve-stenosis).

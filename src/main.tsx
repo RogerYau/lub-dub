@@ -15,7 +15,8 @@ import {
   Maximize,
   Minimize,
   Minus,
-  MousePointer2,
+  AudioLines,
+  Zap,
   Move,
   Pause,
   Play,
@@ -34,12 +35,19 @@ import {
   descriptions,
   names,
   phases,
+  describe,
+  traceAt,
+  poseAt,
+  type Mark,
   sample,
   type Playback,
   type View,
 } from "./cycle";
 import { viewer, type CameraApi } from "./viewer";
 
+import { CycleClock } from "./clock";
+import { Traces } from "./Traces";
+import "./monitor.css";
 const views: View[] = ["Exterior", "Cutaway", "Valve"];
 const speeds = [0.25, 0.5, 1, 1.5, 2];
 function Logo() {
@@ -87,14 +95,38 @@ function App() {
     bpm: 72,
     rate: 0.5,
     flow: false,
+    conduction: false,
     labels: true,
     restricted: false,
     view: "Exterior",
   }));
+  const [clock] = useState(() => new CycleClock(p));
+  const [soundMode, setMode] = useState(true);
+  function mode(sound: boolean) {
+    setMode(sound);
+    set({
+      conduction: !sound,
+      ...(!sound && p.view === "Valve" ? { view: "Cutaway" as const } : {}),
+    });
+    select(undefined);
+  }
+  const [selected, select] = useState<Mark>();
+  const library = useRef<HTMLDialogElement>(null);
+  const detail = useRef<HTMLDialogElement>(null);
+  function seek(t: number, mark?: Mark) {
+    set({ playing: false, t });
+    select(mark);
+  }
+  function explain() {
+    set({ playing: false });
+    detail.current?.showModal();
+  }
   const [, render] = useState(0);
   const refresh = () => render((n) => n + 1);
   function set(next: Partial<Playback>) {
-    Object.assign(p, next);
+    if (next.t !== undefined || next.playing === true || next.bpm !== undefined)
+      select(undefined);
+    clock.change(next);
     refresh();
   }
   const main = useRef<HTMLDivElement>(null),
@@ -114,11 +146,20 @@ function App() {
     set({ playing: false, t: adjacent(p.t, p.bpm, d) });
   }
   function toggle() {
+    if (!p.playing && !clock.muted && clock.ctx?.state === "suspended")
+      void clock.ctx.resume();
     set({ playing: !p.playing });
   }
   useEffect(() => {
     let stopped = false;
-    const start = viewer(main.current!, small.current!, p, refresh)
+    const start = viewer(
+      main.current!,
+      small.current!,
+      p,
+      refresh,
+      () => clock.tick(),
+      () => clock.beat,
+    )
       .then((a) => {
         if (stopped) {
           a.dispose();
@@ -133,7 +174,15 @@ function App() {
         set({ playing: false });
       });
     function key(e: KeyboardEvent) {
-      if (guide.current?.open || e.altKey || e.metaKey || e.ctrlKey) return;
+      if (
+        guide.current?.open ||
+        library.current?.open ||
+        detail.current?.open ||
+        e.altKey ||
+        e.metaKey ||
+        e.ctrlKey
+      )
+        return;
       if (e.key === "Escape") large(false);
       if ((e.target as HTMLElement).closest("input,select,button,dialog,a"))
         return;
@@ -145,11 +194,17 @@ function App() {
       if (e.key === "ArrowLeft") next(-1);
       if (e.key.toLowerCase() === "r") api.current?.reset();
     }
+    const hidden = () => {
+      if (document.hidden && p.playing) set({ playing: false });
+    };
+    document.addEventListener("visibilitychange", hidden);
     const fullscreen = () => changeFull(!!document.fullscreenElement);
     document.addEventListener("keydown", key);
     document.addEventListener("fullscreenchange", fullscreen);
     return () => {
       stopped = true;
+      clock.dispose();
+      document.removeEventListener("visibilitychange", hidden);
       api.current?.dispose();
       document.removeEventListener("keydown", key);
       document.removeEventListener("fullscreenchange", fullscreen);
@@ -158,6 +213,16 @@ function App() {
   }, []);
   const state = sample(p.t, p.bpm),
     marks = phases(p.bpm);
+  const event =
+    clock.beat.events.find((e) => e.id === selected) ??
+    describe(p.t, clock.beat, soundMode);
+  const at = traceAt(p.t) * clock.beat.ms;
+  const electrical = clock.beat.events
+    .slice(0, 3)
+    .find((e) => at >= e.start && at <= e.end);
+  const audible = clock.beat.events
+    .slice(3)
+    .find((e) => at >= e.start && at <= e.end);
   const valve = p.view === "Valve";
   function view(v: View) {
     set({ view: v });
@@ -167,14 +232,34 @@ function App() {
   }
   function condition(restricted: boolean) {
     set({ restricted });
-    if (!p.playing && state.open < 0.1) peak();
   }
   return (
     <div className={"app" + (bigger ? " immersive" : "")}>
       <header>
         <Logo />
         <span className="divider" />
-        <div className="page">Heart explorer</div>
+        <button
+          className="page library"
+          aria-label="Case library"
+          onClick={() => {
+            set({ playing: false });
+            library.current?.showModal();
+          }}
+        >
+          <BookOpen size={17} />
+          <span>Cases</span>
+          <ChevronDown size={14} />
+        </button>
+        <div className="seg modes">
+          <button onClick={() => mode(true)} aria-pressed={soundMode}>
+            <AudioLines size={16} />
+            Heart sounds
+          </button>
+          <button onClick={() => mode(false)} aria-pressed={!soundMode}>
+            <Activity size={16} />
+            ECG
+          </button>
+        </div>
         <button className="guide" aria-label="Guide" onClick={help}>
           <CircleHelp size={17} /> <span>Guide</span>
         </button>
@@ -254,6 +339,19 @@ function App() {
               </IconButton>
             </div>
             <div className="switches">
+              {!soundMode && (
+                <button
+                  className="switch"
+                  aria-label="Conduction"
+                  role="switch"
+                  aria-checked={p.conduction}
+                  onClick={() => set({ conduction: !p.conduction })}
+                >
+                  <Zap />
+                  <span>Signal</span>
+                  <i />
+                </button>
+              )}
               {(["flow", "labels"] as const).map((k) => (
                 <button
                   className="switch"
@@ -274,9 +372,10 @@ function App() {
         <aside>
           <div className="intro">
             <div className="eyebrow">
-              <span /> Valve focus
+              <span /> {p.restricted ? "Aortic stenosis" : "Normal cycle"} ·
+              Simulated
             </div>
-            <h1>Aortic valve</h1>
+            <h1>{soundMode ? "Aortic valve" : "Electrical activity"}</h1>
           </div>
           <button
             className="inset"
@@ -290,31 +389,88 @@ function App() {
             </span>
           </button>
           <div className="switchCase">
-            <div className="seg cases">
-              {[false, true].map((r) => (
+            {!soundMode ? (
+              <>
+                <div className="seg cases ecgmarks">
+                  {clock.beat.events.slice(0, 3).map((e) => (
+                    <button
+                      key={e.id}
+                      aria-pressed={electrical === e}
+                      onClick={() => seek(poseAt(e.peak / clock.beat.ms), e.id)}
+                    >
+                      {e.id}
+                    </button>
+                  ))}
+                </div>
                 <button
-                  key={String(r)}
-                  aria-pressed={p.restricted === r}
-                  onClick={() => condition(r)}
+                  className="peak"
+                  aria-label="Explain selected wave"
+                  onClick={explain}
                 >
-                  {r ? "Restricted" : "Normal"}
+                  <BookOpen size={15} />
+                  Explain this moment
                 </button>
-              ))}
-            </div>
-            <button className="peak" onClick={peak}>
-              <Scan size={16} /> Pause at peak opening
-            </button>
+              </>
+            ) : (
+              <>
+                <div className="seg cases">
+                  {[false, true].map((r) => (
+                    <button
+                      key={String(r)}
+                      aria-pressed={p.restricted === r}
+                      onClick={() => condition(r)}
+                    >
+                      {r ? "Restricted" : "Normal"}
+                    </button>
+                  ))}
+                </div>
+                <button className="peak" onClick={peak}>
+                  <Scan size={16} /> Pause at peak opening
+                </button>
+              </>
+            )}
           </div>
           <div className="notes">
-            <h2>{p.restricted ? "Aortic stenosis" : "Normal opening"}</h2>
-            <p>
-              {p.restricted
-                ? "The leaflets open less during ejection, narrowing the path from the left ventricle into the aorta."
-                : "Three leaflets open as the left ventricle ejects blood into the aorta. They close to prevent blood flowing back."}
-            </p>
+            {!p.playing && !(soundMode && state.i === 1 && !event) ? (
+              <>
+                <h2>
+                  {event?.id === "P" || event?.id === "T"
+                    ? event.id + " wave"
+                    : event?.id === "QRS"
+                      ? "QRS complex"
+                      : (event?.id ?? names[state.i])}
+                </h2>
+                <p>{event?.text ?? descriptions[state.i]}</p>
+              </>
+            ) : !soundMode ? (
+              <>
+                <h2>Follow the impulse</h2>
+                <p>
+                  Choose a wave to pause. Gold highlights activation, violet
+                  shows ventricular recovery. The paths are schematic.
+                </p>
+              </>
+            ) : (
+              <>
+                <h2>{p.restricted ? "Aortic stenosis" : "Normal opening"}</h2>
+                <p>
+                  {p.restricted
+                    ? "The leaflets open less during ejection, narrowing the path from the left ventricle into the aorta."
+                    : "Three leaflets open as the left ventricle ejects blood into the aorta. They close to prevent blood flowing back."}
+                </p>
+              </>
+            )}
           </div>
         </aside>
       </main>
+      <Traces
+        clock={clock}
+        seek={seek}
+        mode={mode}
+        soundMode={soundMode}
+        redraw={refresh}
+        explain={explain}
+      />
       <footer aria-label="Cycle playback">
         <div className="transport">
           <IconButton title="Previous phase" action={() => next(-1)}>
@@ -338,37 +494,34 @@ function App() {
               {names[state.i]}
             </span>
             <small>
-              {Math.round((60000 * p.t) / p.bpm)} / {Math.round(60000 / p.bpm)}{" "}
-              ms
+              {Math.round(at)} / {Math.round(60000 / p.bpm)} ms
             </small>
           </div>
           <div className="rail">
-            {marks.slice(1).map((v, i) => (
-              <b
-                key={i}
-                className={i === state.i ? "on" : ""}
-                style={{ flex: v - marks[i] }}
-              />
-            ))}
-            <i style={{ left: 100 * p.t + "%" }} />
+            <b style={{ flex: 35 }} />
+            <b className="on" style={{ flex: marks[2] * 100 }} />
+            <b style={{ flex: 65 - marks[2] * 100 }} />
+            <i style={{ left: 100 * traceAt(p.t) + "%" }} />
             <input
               type="range"
               aria-label="Scrub cardiac cycle"
               min={0}
               max={1000}
-              value={Math.round(p.t * 1000)}
+              value={Math.round(traceAt(p.t) * 1000)}
               aria-valuetext={names[state.i]}
               onPointerDown={() => set({ playing: false })}
               onChange={(e) =>
-                set({ playing: false, t: +e.target.value / 1000 })
+                set({
+                  playing: false,
+                  t: poseAt(Math.min(0.999999, +e.target.value / 1000)),
+                })
               }
             />
           </div>
           <div className="periods">
-            <button onClick={peak}>Systole</button>
-            <button onClick={() => set({ playing: false, t: 0.68 })}>
-              Diastole
-            </button>
+            <button onClick={() => seek(0.934)}>Atrial contraction</button>
+            <button onClick={peak}>Ejection</button>
+            <button onClick={() => seek(0.6)}>Filling</button>
           </div>
         </div>
         <div className="options">
@@ -408,6 +561,83 @@ function App() {
           </label>
         </div>
       </footer>
+      <dialog ref={library} className="libraryDialog">
+        <IconButton title="Close cases" action={() => library.current?.close()}>
+          <X />
+        </IconButton>
+        <div className="eyebrow">Simulated examples</div>
+        <h1>Case library</h1>
+        <p>
+          Compare the same moment at a matched heart rate. Both examples use the
+          same illustrative sinus ECG.
+        </p>
+        {[false, true].map((r) => (
+          <button
+            key={String(r)}
+            className="caseRow"
+            aria-pressed={p.restricted === r}
+            onClick={() => {
+              condition(r);
+              library.current?.close();
+            }}
+          >
+            <span>
+              <b>{r ? "Aortic stenosis" : "Normal cycle"}</b>
+              <small>
+                {r
+                  ? "Restricted opening and an ejection murmur"
+                  : "Normal valve motion with S1 and S2"}
+              </small>
+            </span>
+            <ChevronRight size={19} />
+          </button>
+        ))}
+        <p className="credits">
+          For education only. Synthetic audio and diagrammatic traces. No
+          patient data or clinical validation.
+        </p>
+      </dialog>
+      <dialog ref={detail} className="explanation">
+        <IconButton
+          title="Close explanation"
+          action={() => detail.current?.close()}
+        >
+          <X />
+        </IconButton>
+        <div className="eyebrow">
+          At {Math.round(at)} ms · {p.bpm} bpm
+        </div>
+        <h1>{names[state.i]}</h1>
+        <p>{descriptions[state.i]}</p>
+        <h2>ECG {electrical && "· " + electrical.id}</h2>
+        <p>
+          {electrical?.text ??
+            (at < clock.beat.events[0].start || at > clock.beat.events[2].end
+              ? "The ventricles have repolarised. The trace returns to baseline."
+              : at < clock.beat.events[1].start
+                ? "The atrial impulse is travelling through the AV conduction system."
+                : "The ventricles are depolarised. The ST segment precedes the T wave.")}
+        </p>
+        <h2>Heart sounds {audible && "· " + audible.id}</h2>
+        <p>
+          {audible?.text ??
+            (p.restricted && state.i === 1
+              ? "The simulated murmur rises and falls during ejection."
+              : "Between the two simulated valve sounds, this part of the cycle is quiet.")}
+        </p>
+        <h2>Aortic valve</h2>
+        <p>
+          {state.open > 0.001
+            ? p.restricted
+              ? "Restricted opening limits the path into the aorta."
+              : "Open. Blood flows from the left ventricle into the aorta."
+            : "Closed. No forward flow through the aortic valve."}
+        </p>
+        <p className="credits">
+          Illustrative ECG and synthetic sounds. Timing is approximate. For
+          teaching only.
+        </p>
+      </dialog>
       <dialog ref={guide} onClose={() => set({ playing: preHelp.playing })}>
         <IconButton title="Close guide" action={() => guide.current?.close()}>
           <X />
@@ -416,6 +646,22 @@ function App() {
           <BookOpen size={16} /> Explorer guide
         </div>
         <h1>Follow one heartbeat</h1>
+        <p>
+          Select <b>Listen</b> for synthesised audio. The gold trace shows the
+          played waveform. The mint ECG illustrates a single lead. Both are
+          simulated. Slow playback extends the sounds while preserving their
+          pitch.
+        </p>
+        <p>
+          Choose ECG to show an illustrative conduction overlay. Gold chamber
+          highlights indicate depolarisation and violet indicates ventricular
+          recovery. The lines are schematic.
+        </p>
+        <p>
+          Tap P, QRS, T, S1 or S2, or drag across either trace to pause. Use{" "}
+          <b>Explain</b> to inspect that moment. Change the loop to replay S1
+          through S2. Backgrounding the app pauses playback.
+        </p>
         <p>
           Choose <b>Cutaway</b> and switch on blood flow. Pause at peak opening,
           then switch between Normal and Restricted to compare the same instant.
@@ -469,8 +715,9 @@ function App() {
             Z-Anatomy
           </a>{" "}
           by Gauthier Kervyn and contributors, based on BodyParts3D by Kousaku
-          Okubo and the Database Center for Life Science (CC BY-SA 2.1 Japan in the original atlas). Extracted, recoloured
-          and animated for Lub Dub. Model under{" "}
+          Okubo and the Database Center for Life Science (CC BY-SA 2.1 Japan in
+          the original atlas). Extracted, recoloured and animated for Lub Dub.
+          Model under{" "}
           <a
             href="https://creativecommons.org/licenses/by-sa/4.0/"
             target="_blank"

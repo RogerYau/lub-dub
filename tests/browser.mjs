@@ -22,15 +22,37 @@ try {
     if (req.url().startsWith("http"))
       errors.push("Offline page requested " + req.url());
   });
+  await p.addInitScript(() => {
+    const live = new Set();
+    window.audioProbe = { peak: 0, starts: 0, stops: 0, live };
+    const start = AudioBufferSourceNode.prototype.start;
+    const stop = AudioBufferSourceNode.prototype.stop;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      const out = start.apply(this, args);
+      live.add(this);
+      window.audioProbe.peak = Math.max(live.size, window.audioProbe.peak);
+      window.audioProbe.starts++;
+      this.addEventListener("ended", () => live.delete(this));
+      return out;
+    };
+    AudioBufferSourceNode.prototype.stop = function (...args) {
+      const out = stop.apply(this, args);
+      live.delete(this);
+      window.audioProbe.stops++;
+      return out;
+    };
+  });
   await p.goto(file);
   await p.waitForSelector("#detail canvas");
   const find = (name) => p.getByRole("button", { name, exact: true });
   const click = (name) => find(name).click();
   const stamp = () => p.getByLabel("Scrub cardiac cycle").inputValue();
   const read = () => p.locator(".tracktop span").innerText();
+  const initial = await stamp();
   await click("Play");
   await p.waitForFunction(
-    () => document.querySelector(".rail input").value !== "204",
+    (value) => document.querySelector(".rail input").value !== value,
+    initial,
   );
   await click("Pause");
   const t = await stamp();
@@ -65,7 +87,66 @@ try {
     (await p.locator(".tracktop small").innerText()).includes("500 ms"),
   );
   await p.getByLabel("Scrub cardiac cycle").press("Home");
+  assert.equal(await read(), "Filling");
+  await click("Inspect P");
+  const pWaveTime = await stamp();
+  assert.equal(
+    await p
+      .getByRole("switch", { name: "Conduction" })
+      .getAttribute("aria-checked"),
+    "true",
+  );
+  await click("Heart sounds");
+  assert.equal(await stamp(), pWaveTime);
+  await click("Inspect QRS");
+  await click("Inspect T");
+  await click("Inspect S1");
   assert.equal(await read(), "Contraction");
+  await click("Inspect S2");
+  assert.equal(await read(), "Relaxation");
+  await p.locator("button.explain").click();
+  assert.ok((await p.locator("dialog[open]").innerText()).includes("S2"));
+  await click("Close explanation");
+  await click("Enable sound");
+  await p.waitForSelector('[aria-label="Mute sound"]');
+  await p.getByLabel("Loop range").selectOption("systole");
+  await p.waitForTimeout(270);
+  await click("Pause");
+  const x = Number(await stamp());
+  assert.ok(x >= 329 && x <= 999);
+  await p.getByLabel("Loop range").selectOption("once");
+  await p.getByLabel("Playback speed").selectOption("2");
+  await click("Play");
+  await find("Play").waitFor();
+  assert.ok(Number(await stamp()) >= 999);
+  await click("Mute sound");
+  await p.getByLabel("Loop range").selectOption("cycle");
+  await click("Normal");
+  await click("Case library");
+  await p.locator(".caseRow").last().click();
+  assert.equal(await find("Restricted").getAttribute("aria-pressed"), "true");
+  await click("Normal");
+  await click("Enable sound");
+  await p.waitForFunction(() => window.audioProbe.live.size === 1);
+  await p.getByLabel("Playback speed").selectOption("1");
+  await click("Restricted");
+  await p.getByLabel("Heart rate").press("Home");
+  await click("Inspect S1");
+  const audio = await p.evaluate(() => [
+    window.audioProbe.peak,
+    window.audioProbe.live.size,
+    window.audioProbe.starts,
+  ]);
+  assert.equal(audio[0], 1);
+  assert.equal(audio[1], 0);
+  assert.ok(audio[2] >= 4);
+  await click("Mute sound");
+  await click("Normal");
+  await p.locator(".chart").click({ position: { x: 35, y: 25 } });
+  assert.ok(Number(await stamp()) < 150);
+  console.log(
+    "ECG landmarks, sound, loop, one-shot, explanation, mode continuity and trace seek passed",
+  );
   await click("Guide");
   await p.keyboard.press("Escape");
   await click("Exterior");
@@ -111,6 +192,13 @@ try {
     console.log(width, height, layout);
     assert.deepEqual(layout, [[], true, true]);
   }
+  await p.setViewportSize({ width: 390, height: 844 });
+  await click("Inspect P");
+  await click("Explain this moment");
+  assert.ok(
+    (await p.locator("dialog[open]").innerText()).includes("atria depolarise"),
+  );
+  await click("Close explanation");
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();
