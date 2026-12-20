@@ -31,6 +31,11 @@ import {
 import "@fontsource-variable/manrope/index.css";
 import "./style.css";
 import {
+  recordIndex,
+  recordPose,
+  recordLength,
+  recordHz,
+  nextAnnotation,
   speeds,
   sinusBeats,
   stripPose,
@@ -67,6 +72,8 @@ import {
   rhythmReading,
 } from "./Rhythm";
 import "./rhythm.css";
+import { Recording } from "./Recording";
+import { leads } from "./ludb";
 const views: View[] = ["Exterior", "Cutaway", "Valve"];
 
 function Logo() {
@@ -110,6 +117,7 @@ function IconButton({
 function App() {
   const [p] = useState<Playback>(() => ({
     t: 0.204,
+    recording: false,
     playing: !matchMedia("(prefers-reduced-motion: reduce)").matches,
     bpm: 72,
     rate: 0.5,
@@ -123,6 +131,38 @@ function App() {
   }));
   const [clock] = useState(() => new CycleClock(p));
   const soundMode = !p.rhythm;
+  const [selected, selectLead] = useState(1);
+  const selectedRef = useRef(1);
+  const previous = useRef({ state: { ...p }, loop: clock.loop });
+  const parked = useRef(recordPose(leads[1].waves[7][1]));
+  function openRecord() {
+    if (p.recording) return;
+    set({ playing: false });
+    previous.current = { state: { ...p }, loop: clock.loop };
+    clock.repeat("once");
+    large(false);
+    set({
+      recording: true,
+      t: parked.current,
+      view: "Cutaway",
+      flow: false,
+      conduction: true,
+      labels: false,
+    });
+  }
+  function leaveRecord() {
+    parked.current = p.t;
+    set({ ...previous.current.state, rate: p.rate, playing: false });
+    clock.repeat(previous.current.loop);
+    refresh();
+  }
+  function switchMode(sound: boolean) {
+    if (p.recording) {
+      leaveRecord();
+      if (sound === !p.rhythm) return;
+    }
+    mode(sound);
+  }
   const saved = useRef({
     rhythm: "sinus" as Rhythm,
     stripT: poseAt(0),
@@ -130,7 +170,7 @@ function App() {
   });
   function mode(sound: boolean, marker?: number) {
     const memory = saved.current;
-    if (sound === soundMode) {
+    if (sound === !p.rhythm) {
       if (marker !== undefined) seek(marker);
       return;
     }
@@ -208,6 +248,14 @@ function App() {
     guide.current?.showModal();
   }
   function next(d: number) {
+    if (p.recording) {
+      seek(
+        recordPose(
+          nextAnnotation(leads[selectedRef.current], recordIndex(p.t), d),
+        ),
+      );
+      return;
+    }
     const strip = clock.strip;
     seek(
       strip
@@ -216,7 +264,16 @@ function App() {
     );
   }
   function toggle() {
-    if (!p.playing && !clock.muted && clock.ctx?.state === "suspended")
+    if (p.recording && !p.playing && recordIndex(p.t) === recordLength - 1) {
+      set({ playing: true, t: recordPose(0) });
+      return;
+    }
+    if (
+      !p.playing &&
+      !p.recording &&
+      !clock.muted &&
+      clock.ctx?.state === "suspended"
+    )
       void clock.ctx.resume();
     set({ playing: !p.playing });
   }
@@ -246,6 +303,7 @@ function App() {
       });
     function key(e: KeyboardEvent) {
       if (
+        document.querySelector("dialog[open]") ||
         guide.current?.open ||
         library.current?.open ||
         detail.current?.open ||
@@ -282,6 +340,7 @@ function App() {
       void start;
     };
   }, []);
+  const index = recordIndex(p.t);
   const strip = clock.strip;
   const duration = strip?.ms ?? clock.beat.ms;
   const at = traceAt(p.t) * duration;
@@ -323,7 +382,11 @@ function App() {
     void clock.sound(true).then(refresh);
   }
   return (
-    <div className={"app" + (bigger ? " immersive" : "")}>
+    <div
+      className={
+        "app" + (bigger ? " immersive" : "") + (p.recording ? " recording" : "")
+      }
+    >
       <header>
         <Logo />
         <span className="divider" />
@@ -340,13 +403,22 @@ function App() {
           <ChevronDown size={14} />
         </button>
         <div className="seg modes">
-          <button onClick={() => mode(true)} aria-pressed={soundMode}>
+          <button
+            onClick={() => switchMode(true)}
+            aria-pressed={soundMode && !p.recording}
+          >
             <AudioLines size={16} />
             Heart sounds
           </button>
-          <button onClick={() => mode(false)} aria-pressed={!soundMode}>
+          <button
+            onClick={() => switchMode(false)}
+            aria-pressed={!soundMode && !p.recording}
+          >
             <Activity size={16} />
             ECG
+          </button>
+          <button aria-pressed={p.recording} onClick={openRecord}>
+            12-lead
           </button>
         </div>
         <button className="guide" aria-label="Guide" onClick={help}>
@@ -391,6 +463,11 @@ function App() {
                   </button>
                 );
               })}
+            {!soundMode && (
+              <button className="compactRecord" onClick={openRecord}>
+                12-lead
+              </button>
+            )}
           </div>
           <div className="tools">
             <IconButton title="Zoom in" action={() => api.current?.zoom(1.18)}>
@@ -460,6 +537,22 @@ function App() {
             </div>
           </div>
         </section>
+        {p.recording && (
+          <Recording
+            index={index}
+            selected={selected}
+            selectLead={(i) => {
+              selectedRef.current = i;
+              selectLead(i);
+            }}
+            seek={(i) => seek(recordPose(i))}
+            back={leaveRecord}
+            reset={() => api.current?.reset()}
+            signal={p.conduction}
+            toggleSignal={() => set({ conduction: !p.conduction })}
+            pause={() => set({ playing: false })}
+          />
+        )}
         <aside className={strip ? "ecgPanel" : ""}>
           {strip && current ? (
             <StripPanel
@@ -541,18 +634,26 @@ function App() {
           </button>
         </aside>
       </main>
-      <Traces
-        clock={clock}
-        seek={seek}
-        mode={mode}
-        soundMode={soundMode}
-        redraw={refresh}
-        explain={explain}
-      />
+      {!p.recording && (
+        <Traces
+          clock={clock}
+          seek={seek}
+          mode={mode}
+          soundMode={soundMode}
+          redraw={refresh}
+          explain={explain}
+        />
+      )}
       <footer aria-label="Cycle playback">
         <div className="transport">
           <IconButton
-            title={strip ? "Previous wave" : "Previous phase"}
+            title={
+              p.recording
+                ? "Previous annotation"
+                : strip
+                  ? "Previous wave"
+                  : "Previous phase"
+            }
             action={() => next(-1)}
           >
             <SkipBack />
@@ -565,85 +666,113 @@ function App() {
             {p.playing ? <Pause /> : <Play />}
           </IconButton>
           <IconButton
-            title={strip ? "Next wave" : "Next phase"}
+            title={
+              p.recording
+                ? "Next annotation"
+                : strip
+                  ? "Next wave"
+                  : "Next phase"
+            }
             action={() => next(1)}
           >
             <SkipForward />
           </IconButton>
         </div>
-        <div className="timeline">
-          <div className="tracktop">
-            <span title={mechanical}>
-              <Activity size={16} />
-              {current?.blocked ? "Blocked P" : names[state.i]}
-            </span>
-            <small>
-              {Math.round(at)} / {Math.round(duration)} ms
-            </small>
-          </div>
-          <div className="rail">
-            {strip ? (
-              strip.slots.map((s) => (
-                <b
-                  key={s.index}
-                  style={{ flex: s.end - s.start }}
-                  className={s === current?.slot ? "on" : ""}
-                />
-              ))
-            ) : (
-              <>
-                <b style={{ flex: 35 }} />
-                <b className="on" style={{ flex: marks[2] * 100 }} />
-                <b style={{ flex: 65 - marks[2] * 100 }} />
-              </>
-            )}
-            <i style={{ left: 100 * traceAt(p.t) + "%" }} />
+        {p.recording ? (
+          <div className="recordTimeline">
+            <span>{(index / recordHz).toFixed(3)} s</span>
             <input
               type="range"
-              aria-label="Scrub cardiac cycle"
+              aria-label="Recording sample"
+              value={index}
+              max={recordLength - 1}
               min={0}
-              max={1000}
-              value={Math.round(traceAt(p.t) * 1000)}
+              step={1}
               aria-valuetext={
-                strip
-                  ? wave.title + " at " + Math.round(at) + " milliseconds"
-                  : names[state.i]
+                "Sample " + index + " at " + index * 2 + " milliseconds"
               }
               onPointerDown={() => set({ playing: false })}
-              onChange={(e) =>
-                set({
-                  playing: false,
-                  t: poseAt(Math.min(0.999999, +e.target.value / 1000)),
-                })
-              }
+              onChange={(e) => seek(recordPose(+e.target.value))}
             />
+            <span>10 s</span>
           </div>
-          <div className="periods">
-            {strip ? (
-              strip.slots.map((s) => (
-                <button
-                  key={s.index}
-                  className={"slotJump" + (!s.q ? " danger" : "")}
-                  aria-label={
-                    "Inspect " + (s.p ? "P wave " : "QRS ") + (s.index + 1)
-                  }
-                  aria-pressed={current?.slot === s}
-                  onClick={() => seek(stripPose(strip, (s.p ?? s.q)!.peak))}
-                  style={{ flex: s.end - s.start }}
-                >
-                  {s.p ? "P" : "R"}
-                  {s.index + 1}
-                </button>
-              ))
-            ) : (
-              <>
-                <button onClick={() => seek(0.934)}>Atrial contraction</button>
-                <button onClick={peak}>Ejection</button>
-                <button onClick={() => seek(0.6)}>Filling</button>
-              </>
-            )}
+        ) : (
+          <div className="timeline">
+            <div className="tracktop">
+              <span title={mechanical}>
+                <Activity size={16} />
+                {current?.blocked ? "Blocked P" : names[state.i]}
+              </span>
+              <small>
+                {Math.round(at)} / {Math.round(duration)} ms
+              </small>
+            </div>
+            <div className="rail">
+              {strip ? (
+                strip.slots.map((s) => (
+                  <b
+                    key={s.index}
+                    style={{ flex: s.end - s.start }}
+                    className={s === current?.slot ? "on" : ""}
+                  />
+                ))
+              ) : (
+                <>
+                  <b style={{ flex: 35 }} />
+                  <b className="on" style={{ flex: marks[2] * 100 }} />
+                  <b style={{ flex: 65 - marks[2] * 100 }} />
+                </>
+              )}
+              <i style={{ left: 100 * traceAt(p.t) + "%" }} />
+              <input
+                type="range"
+                aria-label="Scrub cardiac cycle"
+                min={0}
+                max={1000}
+                value={Math.round(traceAt(p.t) * 1000)}
+                aria-valuetext={
+                  strip
+                    ? wave.title + " at " + Math.round(at) + " milliseconds"
+                    : names[state.i]
+                }
+                onPointerDown={() => set({ playing: false })}
+                onChange={(e) =>
+                  set({
+                    playing: false,
+                    t: poseAt(Math.min(0.999999, +e.target.value / 1000)),
+                  })
+                }
+              />
+            </div>
+            <div className="periods">
+              {strip ? (
+                strip.slots.map((s) => (
+                  <button
+                    key={s.index}
+                    className={"slotJump" + (!s.q ? " danger" : "")}
+                    aria-label={
+                      "Inspect " + (s.p ? "P wave " : "QRS ") + (s.index + 1)
+                    }
+                    aria-pressed={current?.slot === s}
+                    onClick={() => seek(stripPose(strip, (s.p ?? s.q)!.peak))}
+                    style={{ flex: s.end - s.start }}
+                  >
+                    {s.p ? "P" : "R"}
+                    {s.index + 1}
+                  </button>
+                ))
+              ) : (
+                <>
+                  <button onClick={() => seek(0.934)}>
+                    Atrial contraction
+                  </button>
+                  <button onClick={peak}>Ejection</button>
+                  <button onClick={() => seek(0.6)}>Filling</button>
+                </>
+              )}
+            </div>
           </div>
-        </div>
+        )}
         <div className="options">
           <div className="speed">
             <span>Playback</span>
@@ -721,15 +850,31 @@ function App() {
         <IconButton title="Close cases" action={() => library.current?.close()}>
           <X />
         </IconButton>
-        <div className="eyebrow">Simulated examples</div>
+        <div className="eyebrow">Study examples</div>
         <h1>Case library</h1>
-        <h2>Heart sounds</h2>
+        <h2>Recorded ECG</h2>
+        <button
+          className="caseRow recordingRow"
+          aria-pressed={p.recording}
+          onClick={() => {
+            library.current?.close();
+            openRecord();
+          }}
+        >
+          <span>
+            <b>12-lead · Sinus rhythm</b>
+            <small>LUDB 56 · 10 seconds at 500 Hz</small>
+          </span>
+          <ChevronRight size={19} />
+        </button>
+        <h2>Heart sounds · Simulated</h2>
         {cases.map((r) => (
           <button
             key={String(r)}
             className="caseRow"
-            aria-pressed={soundMode && p.lesion === r}
+            aria-pressed={!p.recording && soundMode && p.lesion === r}
             onClick={() => {
+              if (p.recording) leaveRecord();
               condition(r);
               library.current?.close();
             }}
@@ -741,13 +886,14 @@ function App() {
             <ChevronRight size={19} />
           </button>
         ))}
-        <h2>ECG rhythms</h2>
+        <h2>ECG rhythms · Simulated</h2>
         {rhythmIds.map((id) => (
           <button
             key={id}
             className="caseRow"
-            aria-pressed={p.rhythm === id}
+            aria-pressed={!p.recording && p.rhythm === id}
             onClick={() => {
+              if (p.recording) leaveRecord();
               choose(id);
               library.current?.close();
             }}
@@ -760,8 +906,8 @@ function App() {
           </button>
         ))}
         <p className="credits">
-          For education only. Synthetic audio and diagrammatic traces. No
-          patient data or clinical validation.
+          For education only. The LUDB recording has no audio. All heart sounds
+          and model movements are simulated. No clinical validation.
         </p>
       </dialog>
       <dialog ref={detail} className="explanation">
@@ -820,6 +966,12 @@ function App() {
           <BookOpen size={16} /> Explorer guide
         </div>
         <h1>Follow the heartbeat</h1>
+        <p>
+          Choose 12-lead to explore a recorded ECG. Select any lead for a closer
+          view. Use the speed controls or scrub the recording without altering
+          the original sample rate. Select the source under Sinus rhythm for
+          calibration and credits.
+        </p>
         <p>
           Use − and + to change speed in 0.05× steps, or choose a value from
           0.10× to 2×. The heart rate stays independent.

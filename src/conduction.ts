@@ -1,5 +1,10 @@
 import * as T from "three";
-import { type StripState, traceAt, type Beat } from "./cycle";
+import {
+  type StripState,
+  type recordedState,
+  traceAt,
+  type Beat,
+} from "./cycle";
 
 // Stylised routes in the extracted heart's model space. These lines are
 // diagrammatic overlays. Z-Anatomy supplies the chamber meshes only.
@@ -94,14 +99,19 @@ export function conduction(scene: T.Scene, heart: T.Group) {
   }
   stop.position.fromArray(av);
   routes.add(stop);
-  return (show: boolean, t: number, beat: Beat, current?: StripState) => {
+  return (
+    show: boolean,
+    t: number,
+    beat: Beat,
+    current?: StripState | ReturnType<typeof recordedState>,
+  ) => {
     const ms = traceAt(t) * beat.ms;
     const [p, q, r] = beat.events;
     const a = current?.a ?? (ms - p.start) / (p.end - p.start),
       v = current?.v ?? (ms - q.start) / (q.end - q.start),
       recovery = current?.recovery ?? (ms - r.start) / (r.end - r.start);
     routes.visible = show;
-    const af = current && !current.slot.p;
+    const af = current?.af;
     atria.forEach((m, i) => {
       if (show && af) {
         const phase = current.at * 0.032 + i * 2.3;

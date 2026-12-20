@@ -1,0 +1,685 @@
+/* The ECG paper and the model share the same sample. */
+.app.recording:not(.immersive) {
+  grid-template-rows: 62px minmax(0, 1fr) 82px;
+}
+.app.recording:not(.immersive) main {
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 25vw, 400px);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "paper heart" "paper notes";
+  background: var(--panel);
+}
+.recording aside,
+.recording .stage .tools,
+.recording .views,
+.recording .viewbar,
+.recording .rate {
+  display: none;
+}
+.recording .stage {
+  grid-area: heart;
+}
+.recordPanel {
+  grid-area: paper;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) clamp(86px, 14vh, 158px);
+  min-width: 0;
+  min-height: 0;
+  padding: 18px 2vw;
+  gap: 12px;
+  border-right: 1px solid var(--line);
+  background: var(--bg);
+}
+.recordNotes {
+  grid-area: notes;
+  position: relative;
+  min-width: 0;
+}
+.recTop,
+.recBar,
+.recCal,
+.recZoom,
+.recTop button,
+.readout,
+.heartTools,
+.markRow,
+.recordTimeline,
+.leadChoices {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.recTop {
+  gap: 14px;
+}
+.recTop h1 {
+  font-size: clamp(18px, 1.55vw, 25px);
+}
+.source {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--mint);
+}
+.return,
+.heartTools button,
+.recZoom button {
+  border: 1px solid #314357;
+  background: #111e2e;
+  padding: 9px;
+  color: #c4d3e5;
+}
+.recCal {
+  margin-left: auto;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.recCal span,
+.tileHint {
+  font-size: 12px;
+  color: var(--muted);
+}
+.recBar {
+  justify-content: space-between;
+  font-size: 13px;
+  color: #bdd0e3;
+  min-height: 32px;
+}
+.recBar b,
+.readout {
+  font-variant-numeric: tabular-nums;
+}
+.recBar > button {
+  padding: 6px 0;
+  color: var(--mint);
+}
+.recZoom {
+  font-weight: 650;
+}
+.recZoom button {
+  padding: 6px;
+}
+.recZoom button:disabled {
+  opacity: 0.35;
+}
+.leadMatrix {
+  display: grid;
+  grid-template: repeat(3, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr));
+  background: #243242;
+  gap: 1px;
+  border: 1px solid #273947;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.leadMatrix button,
+.bigTrace,
+.recOverview {
+  position: relative;
+  background: #0b1726;
+  color: #d2eff0;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 0;
+  isolation: isolate;
+}
+.leadMatrix button:hover,
+.leadMatrix .picked {
+  background: #0e2b35;
+  color: var(--mint);
+  box-shadow: inset 0 0 0 1px #3da39a99;
+}
+.leadMatrix button:focus-visible {
+  outline-offset: -3px;
+}
+.leadMatrix strong,
+.bigTrace strong,
+.bigTrace small {
+  position: absolute;
+  top: 7px;
+  left: 10px;
+  color: #d4e0ef;
+  font-size: 14px;
+  font-weight: 720;
+  pointer-events: none;
+  z-index: 2;
+  text-shadow: 0 1px 4px #000;
+}
+.leadMatrix .picked strong,
+.bigTrace strong {
+  color: var(--mint);
+}
+.bigTrace small {
+  left: auto;
+  right: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.paperFrame {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.paper {
+  position: relative;
+  width: min(100cqw, calc(100cqh * var(--paper-width) / var(--paper-height)));
+  aspect-ratio: var(--paper-width) / var(--paper-height);
+  background-image:
+    linear-gradient(to right, #b3748830 1px, transparent 1px),
+    linear-gradient(to bottom, #b3748830 1px, transparent 1px),
+    linear-gradient(to right, #bd73891c 1px, transparent 1px),
+    linear-gradient(to bottom, #bd73891c 1px, transparent 1px);
+  background-size:
+    calc(500% / var(--paper-width)) calc(500% / var(--paper-height)),
+    calc(500% / var(--paper-width)) calc(500% / var(--paper-height)),
+    calc(100% / var(--paper-width)) calc(100% / var(--paper-height)),
+    calc(100% / var(--paper-width)) calc(100% / var(--paper-height));
+  background-position: left center;
+}
+.paper svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.paper i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1.5px solid #ffc675;
+  pointer-events: none;
+}
+.paper i:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffc675;
+}
+.paper.canSeek {
+  cursor: crosshair;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+.recOverview,
+.bigTrace {
+  border-radius: 10px;
+  border: 1px solid #293b51;
+  overflow: hidden;
+  color: var(--mint);
+}
+.recOverview .paperFrame {
+  top: 25px;
+}
+.readout {
+  font-size: 12px;
+  justify-content: space-between;
+  color: #bdcada;
+  padding: 6px 12px;
+}
+.readout b {
+  color: var(--mint);
+}
+.readout output {
+  color: #ffce86;
+}
+.recLesson {
+  padding: 18px 20px 24px;
+}
+.recLesson .moment {
+  cursor: default;
+}
+.heartTools {
+  position: absolute;
+  bottom: 100%;
+  width: 100%;
+  padding: 10px 16px;
+  gap: 6px;
+  font-size: 12px;
+  color: #c4d1e1;
+}
+.heartTools span {
+  margin-right: auto;
+}
+.heartTools button {
+  padding: 7px;
+}
+.markRow {
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.markRow button,
+.leadChoices button {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  background: #152233;
+  color: #b0c5dc;
+  font-size: 13px;
+}
+.recording
+  :is(.markRow, .heartTools, .leadChoices)
+  button[aria-pressed="true"] {
+  background: #173c41;
+  color: var(--mint);
+}
+.recordTimeline {
+  flex: 1;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  gap: 14px;
+}
+.recordTimeline input {
+  accent-color: var(--mint);
+  min-width: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.leadStudy {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+}
+.leadChoices {
+  gap: 4px;
+}
+.recording main:has(.widePaper) .stage,
+.recording main:has(.widePaper) .recordNotes {
+  display: none;
+}
+.recordPanel.widePaper {
+  grid-area: 1/1/-1/-1;
+}
+@media (max-width: 1060px) {
+  .recordPanel {
+    gap: 8px;
+    padding: 12px;
+  }
+  .recLesson {
+    padding: 12px;
+  }
+  .recCal,
+  .recBar,
+  .readout {
+    font-size: 12px;
+  }
+  .recTop {
+    gap: 9px;
+  }
+  .recLesson .meaning {
+    font-size: 14px;
+  }
+}
+@media (max-width: 880px) and (orientation: portrait), (max-width: 690px) {
+  .modes button {
+    padding: 7px 6px;
+    font-size: 11px;
+  }
+  .app.recording:not(.immersive) {
+    grid-template-rows: 52px minmax(0, 1fr) 95px;
+  }
+  .app.recording:not(.immersive) main {
+    grid-template-columns: 31% 1fr;
+    grid-template-rows: minmax(0, 1fr) clamp(125px, 18dvh, 190px);
+    grid-template-areas: "paper paper" "heart notes";
+  }
+  .recordPanel {
+    grid-template-rows: auto auto minmax(0, 1fr) clamp(54px, 8vh, 90px);
+    gap: 5px;
+    padding: 7px 10px;
+  }
+  .recording .stage {
+    height: 100%;
+  }
+  .recTop h1 {
+    font-size: 16px;
+  }
+  .source,
+  .recCal,
+  .recCal span,
+  .recBar,
+  .readout {
+    font-size: 11px;
+  }
+  .recTop {
+    gap: 6px;
+  }
+  .source {
+    margin-top: 1px;
+    gap: 3px;
+  }
+  .return {
+    padding: 6px;
+  }
+  .recBar {
+    min-height: 21px;
+  }
+  .recZoom {
+    gap: 5px;
+  }
+  .recZoom button {
+    padding: 3px;
+  }
+  .recOverview .paperFrame {
+    top: 18px;
+  }
+  .readout {
+    padding: 3px 6px;
+  }
+  .recLesson {
+    padding: 6px 8px 5px 0;
+  }
+  .recLesson .moment {
+    padding: 7px 10px;
+    min-height: 0;
+  }
+  .recLesson .meaning {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .recLesson .momentHeader strong {
+    font-size: 13px;
+  }
+  .markRow {
+    margin-bottom: 5px;
+  }
+  .markRow button,
+  .leadChoices button {
+    font-size: 12px;
+    padding: 5px 0;
+  }
+  .heartTools {
+    width: 44%;
+    left: -45%;
+    bottom: 0;
+    padding: 3px;
+    justify-content: center;
+  }
+  .heartTools span {
+    font-size: 10px;
+    text-align: center;
+    margin: 0;
+  }
+  .heartTools button {
+    padding: 4px;
+  }
+  .heartTools button:last-child {
+    display: none;
+  }
+  .recordTimeline {
+    grid-area: 1/1/2/-1;
+    font-size: 12px;
+  }
+  .recording footer {
+    grid-template-rows: auto auto;
+    padding: 4px 4vw 6px;
+  }
+  .leadMatrix strong {
+    top: 3px;
+    left: 5px;
+    font-size: 11px;
+  }
+  .leadChoices {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .leadStudy {
+    gap: 6px;
+  }
+}
+@media (max-width: 590px) and (orientation: portrait) {
+  .leadMatrix {
+    grid-template: repeat(6, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+  }
+  .leadMatrix button {
+    order: var(--order);
+  }
+  .tileHint {
+    display: none;
+  }
+  .leadMatrix strong {
+    font-size: 10px;
+  }
+  .recTop .source {
+    font-size: 10px;
+    gap: 3px;
+  }
+  .recTop .source svg {
+    width: 10px;
+  }
+}
+@media (max-width: 380px) and (orientation: portrait) {
+  header .logo svg {
+    display: none;
+  }
+  header {
+    gap: 5px;
+    padding-inline: 6px;
+  }
+  .modes button {
+    font-size: 10px;
+    padding: 7px 5px;
+  }
+  .app.recording:not(.immersive) {
+    grid-template-rows: 44px minmax(0, 1fr) 79px;
+  }
+  .recordPanel {
+    padding: 4px 6px;
+    gap: 3px;
+  }
+  .recTop h1 {
+    font-size: 13px;
+  }
+  .recTop .source,
+  .recCal,
+  .recCal span,
+  .recBar,
+  .readout {
+    font-size: 10px;
+  }
+  .recTop .source svg {
+    display: none;
+  }
+  .recLesson .meaning {
+    font-size: 11px;
+  }
+  .recLesson .moment {
+    padding: 5px;
+  }
+  .recLesson .momentHeader strong {
+    font-size: 12px;
+  }
+  .recLesson .momentHeader svg {
+    display: none;
+  }
+  .recording footer {
+    padding-block: 2px;
+  }
+}
+@media (min-width: 550px) and (max-height: 540px) {
+  .app.recording:not(.immersive) {
+    grid-template-rows: minmax(0, 1fr) 52px;
+  }
+  .app.recording:not(.immersive) main {
+    grid-template-columns: minmax(0, 1fr) 192px;
+    grid-template-areas: "paper heart" "paper notes";
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .recordPanel {
+    grid-template-rows: auto auto minmax(0, 1fr) 48px;
+    padding: 4px 7px;
+    gap: 2px;
+  }
+  .recTop h1 {
+    font-size: 13px;
+  }
+  .recTop .source,
+  .recCal,
+  .recBar,
+  .recCal span,
+  .readout {
+    font-size: 10px;
+    margin-top: 0;
+  }
+  .recBar {
+    min-height: 19px;
+  }
+  .recZoom button,
+  .return {
+    padding: 3px;
+  }
+  .tileHint {
+    display: none;
+  }
+  .recOverview .paperFrame {
+    top: 15px;
+  }
+  .readout {
+    padding: 2px 5px;
+  }
+  .leadMatrix strong {
+    top: 2px;
+    left: 4px;
+    font-size: 10px;
+  }
+  .heartTools {
+    width: 100%;
+    bottom: 100%;
+    left: 0;
+    padding: 2px;
+    font-size: 10px;
+  }
+  .heartTools button {
+    padding: 3px;
+  }
+  .recLesson {
+    padding: 3px 5px;
+  }
+  .recLesson .moment {
+    min-height: 88px;
+    padding: 5px;
+    gap: 2px;
+  }
+  .recLesson .meaning {
+    font-size: 11px;
+    line-height: 1.3;
+  }
+  .recLesson .momentHeader strong {
+    font-size: 12px;
+  }
+  .recLesson .momentHeader svg {
+    display: none;
+  }
+  .markRow {
+    margin-bottom: 3px;
+  }
+  .markRow button,
+  .leadChoices button {
+    font-size: 10px;
+    padding: 4px 0;
+  }
+  .leadChoices {
+    display: flex;
+    gap: 2px;
+  }
+  .leadStudy {
+    gap: 3px;
+  }
+  .recording footer {
+    display: flex;
+    gap: 12px;
+    padding: 2px 12px;
+  }
+  .recordTimeline {
+    font-size: 11px;
+    gap: 6px;
+  }
+}
+.compactRecord {
+  display: none;
+}
+.paper {
+  background-position: left top;
+}
+.waveFlag {
+  position: absolute;
+  top: -25px;
+  translate: -50% 0;
+  padding: 3px 6px;
+  font-size: 12px;
+  color: #9fd9d6;
+  background: #102637;
+  border-radius: 5px;
+  z-index: 3;
+}
+.waveFlag[aria-pressed="true"] {
+  background: #4b3827;
+  color: #ffcf89;
+}
+@container (max-height:280px) {
+  .waveFlag {
+    top: 2px;
+    font-size: 10px;
+    padding: 1px 3px;
+  }
+}
+@container (max-width:400px) and (max-height:170px) {
+  .waveFlag {
+    display: none;
+  }
+}
+@media (max-width: 450px) {
+  header {
+    gap: 5px;
+    padding-inline: 8px;
+  }
+  header .logo {
+    font-size: 18px;
+    gap: 4px;
+  }
+  header .logo svg {
+    width: 24px;
+  }
+  header .modes button {
+    padding-inline: 5px;
+  }
+}
+@media (min-width: 550px) and (max-height: 540px) {
+  .views .compactRecord {
+    display: flex;
+  }
+  .views:has(.compactRecord) button {
+    font-size: 11px;
+    padding: 4px 6px;
+  }
+}
+@container (max-width:650px) {
+  .waveFlag.QRS {
+    bottom: -25px;
+    top: auto;
+  }
+  .waveFlag {
+    font-size: 10px;
+    padding: 2px 4px;
+  }
+}
+@container (max-height:280px) {
+  .waveFlag.QRS {
+    bottom: 2px;
+    top: auto;
+  }
+}
+.activeWave {
+  position: absolute;
+  inset-block: 0;
+  background: #71efcf15;
+  border-inline: 1px dashed #6af3cf5e;
+  pointer-events: none;
+}

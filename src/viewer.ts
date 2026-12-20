@@ -1,3 +1,4 @@
+import { leads } from "./ludb";
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -5,6 +6,8 @@ import { anatomy, makeFlow } from "./anatomy";
 import { makeValve, makeMitral } from "./valve";
 import { conduction } from "./conduction";
 import {
+  recordIndex,
+  recordedState,
   type Strip,
   stripState,
   type Beat,
@@ -286,6 +289,7 @@ export async function viewer(
       p.conduction,
       p.lesion,
       p.rhythm,
+      p.recording,
       p.mitral,
       p.labels,
     ].join("|");
@@ -293,16 +297,20 @@ export async function viewer(
     old = key;
     dirty = false;
     const strip = getStrip();
-    const current = strip && stripState(strip, traceAt(p.t) * strip.ms);
+    const recorded = p.recording
+      ? recordedState(leads[1], recordIndex(p.t))
+      : undefined;
+    const current =
+      recorded ?? (strip && stripState(strip, traceAt(p.t) * strip.ms));
     const f = current?.frame ?? sample(p.t, p.bpm);
     const time = current ? current.at / 1000 : (p.t * 60) / p.bpm;
     const focus = p.view === "Valve";
     const beat = getBeat();
     const leak = beat.lesion === "mr" ? beat.murmur(traceAt(p.t) * beat.ms) : 0;
-    const restricted = beat.lesion === "as";
+    const restricted = !recorded && beat.lesion === "as";
     contract(f, p.view === "Cutaway", restricted);
     flow(f, p.flow && !focus, restricted, leak);
-    charge(p.conduction, p.t, beat, current);
+    charge(p.conduction && (recorded?.marked ?? true), p.t, beat, current);
     valve.group.visible = !p.mitral;
     mitral.group.visible = p.mitral;
     if (p.mitral) mitral.update(f.inflow, leak, p.flow, time);

@@ -1,4 +1,5 @@
 import {
+  recordSeconds,
   makeStrip,
   type Strip,
   loopRange,
@@ -24,12 +25,14 @@ export class CycleClock {
   private start = 0;
   private anchor = 0;
   private get now() {
-    return this.ctx?.state === "running"
+    return !this.p.recording && this.ctx?.state === "running"
       ? this.ctx.currentTime
       : performance.now() / 1000;
   }
   private get duration() {
-    return this.pcm.length / hz;
+    return this.p.recording
+      ? recordSeconds / this.p.rate
+      : this.pcm.length / hz;
   }
   constructor(readonly p: Playback) {
     this.rebuild();
@@ -55,6 +58,7 @@ export class CycleClock {
     this.anchor = x;
     this.start = this.now;
     if (
+      this.p.recording ||
       !this.ctx ||
       !this.gain ||
       this.muted ||
@@ -91,6 +95,7 @@ export class CycleClock {
   change(next: Partial<Playback>) {
     const p = this.p;
     const redraw =
+      next.recording !== undefined ||
       next.rate !== undefined ||
       next.rhythm !== undefined ||
       next.bpm !== undefined ||
@@ -98,7 +103,7 @@ export class CycleClock {
     const reset = redraw || next.playing !== undefined || next.t !== undefined;
     if (reset && next.t === undefined) this.tick();
     Object.assign(p, next);
-    if (redraw) {
+    if (redraw && !p.recording) {
       this.rebuild();
     }
     if (reset) this.rebase();

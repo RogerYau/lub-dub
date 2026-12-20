@@ -48,6 +48,7 @@ export type Lesion = "normal" | "as" | "mr";
 export interface Playback {
   t: number;
   playing: boolean;
+  recording: boolean;
   bpm: number;
   rate: number;
   flow: boolean;
@@ -372,6 +373,7 @@ export function stripState(strip: Strip, at: number) {
   const avStop = blocked && at >= p!.start;
   return {
     slot,
+    af: strip.rhythm === "af",
     frame,
     blocked,
     waiting,
@@ -385,3 +387,95 @@ export function stripState(strip: Strip, at: number) {
   };
 }
 export type StripState = ReturnType<typeof stripState>;
+
+// LUDB record 56. Keep the original clock and the source sample integer.
+// Wave triples are onset, peak and offset, separately annotated in each lead.
+export const recordHz = 500,
+  recordLength = 5000;
+export const recordSeconds = recordLength / recordHz;
+export interface RecordedLead {
+  label: string;
+  gain: number;
+  baseline: number;
+  adc: number[];
+  waves: number[][];
+}
+export function millivolts(lead: RecordedLead, index: number) {
+  return (lead.adc[index] - lead.baseline) / lead.gain;
+}
+export function recordIndex(t: number) {
+  return Math.min(
+    recordLength - 1,
+    Math.floor(traceAt(t) * recordLength + 1e-8),
+  );
+}
+export function recordPose(index: number) {
+  return poseAt(
+    Math.max(0, Math.min(recordLength - 1, Math.round(index))) / recordLength,
+  );
+}
+export function pageStart(index: number, span: number) {
+  return Math.min(Math.floor(index / span) * span, recordLength - span);
+}
+export function annotation(lead: RecordedLead, index: number) {
+  const i = lead.waves.findIndex(
+    ([start, , end]) => index >= start && index <= end,
+  );
+  return i < 0 ? undefined : ["P", "QRS", "T"][i % 3];
+}
+export function nextAnnotation(lead: RecordedLead, index: number, d: number) {
+  const peaks = lead.waves.map((w) => w[1]);
+  return d > 0
+    ? (peaks.find((x) => x > index) ?? recordLength - 1)
+    : (peaks.reverse().find((x) => x < index) ?? 0);
+}
+// Only ECG is recorded. Drive a schematic pose from the same lead II
+// landmarks for every view. Never extend the beat train into unmarked edges.
+export function recordedState(lead: RecordedLead, index: number) {
+  const w = lead.waves;
+  const marked = index >= w[0][0] && index <= w.at(-1)![2];
+  const phaseOf = ([start, , end]: number[]) =>
+    index < start || index > end ? -1 : (index - start) / (end - start);
+  const rest = { i: 3, u: 1, open: 0, inflow: 0, vent: 0, atrium: 0 };
+  let frame = rest,
+    a = -1,
+    v = -1,
+    recovery = -1,
+    waiting = false;
+  if (marked) {
+    let beat = 0;
+    while (beat + 3 < w.length && index >= w[beat + 3][0]) beat += 3;
+    const [p, q, t] = w.slice(beat, beat + 3);
+    a = phaseOf(p);
+    v = phaseOf(q);
+    recovery = phaseOf(t);
+    waiting = index > p[2] && index < q[0];
+    const activation = index - p[1];
+    const atrium = smooth(activation / 42) * smooth((145 - activation) / 103);
+    const j = index < q[1] ? beat - 3 : beat;
+    if (j >= 0) {
+      const start = w[j + 1][1],
+        end = w[j + 2][2];
+      const next = w[j + 4]?.[1] ?? end + 200;
+      const [, , ejected] = phases(72);
+      const phase =
+        index <= end
+          ? (ejected * (index - start)) / (end - start)
+          : ejected + ((1 - ejected) * (index - end)) / (next - end);
+      frame = sample(phase, 72);
+    }
+    frame = { ...frame, atrium };
+  }
+  return {
+    frame,
+    a,
+    v,
+    recovery,
+    marked,
+    waiting,
+    blocked: false,
+    avStop: false,
+    af: false,
+    at: (1000 * index) / recordHz,
+  };
+}

@@ -2,9 +2,15 @@
 
 Explore heart sounds and ECG rhythms in 3D. Pause an ECG wave or heart sound to see which chambers activate, how the valves move and where blood flows. Compare normal heart sounds, aortic stenosis and mitral regurgitation at the same heart rate.
 
-**Phase 4A–4B · educational prototype.** The ECG and audio are simulated. This tool has no clinical validation. The source is public. A licence for Lub Dub’s original code has not yet been selected. The model and third-party licences are listed below.
+**Phase 4C · educational prototype.** The 12-lead lesson uses a real ECG. The rhythm strips, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. A licence for Lub Dub’s original code has not yet been selected. The model and third-party licences are listed below.
 
-![Lub Dub showing a blocked impulse in Mobitz I](docs/rhythm-strip.png)
+![Lub Dub showing twelve simultaneous ECG leads at the same sample](docs/12-lead.png)
+
+## Explore a recorded ECG
+
+Select **12-lead** to compare the same instant in 12 simultaneous leads. Focus V1, switch to V6 and return to All leads. Scrub the 10-second overview or jump between annotated P, QRS and T peaks. The heart follows lead II and remains illustrative. The recording is silent.
+
+Contains data from [LUDB 1.0.1](https://physionet.org/content/ludb/1.0.1/), record 56, Kalyakulina et al., PhysioNet, available under the [Open Data Commons Attribution License 1.0](https://physionet.org/content/ludb/1.0.1/LICENSE.txt). See [recording provenance, calibration and controls](docs/12-lead.md).
 
 ## Run
 
@@ -12,12 +18,14 @@ Use Node.js 22.18+ and a WebGL 2 browser. From this folder run `npm ci`, then `n
 
 Run `npm test` for the timing checks. After `npm run offline`, run `npm run test:browser` with Google Chrome installed. The browser suite checks the offline build, interactions and viewport bounds. Use `npm run build` for the regular web build with a separately cached model.
 
-## Follow the signals
+## Follow the simulated signals
+
+![Lub Dub showing a blocked impulse in Mobitz I](docs/rhythm-strip.png)
 
 - Select **Listen** to enable synthetic heart sounds. The gold waveform comes from the same samples used by the audio engine. Change the loop from **Full cycle** to **S1 to S2** to repeat that interval, or **Play once** to stop at the end of the trace.
 - Select **P**, **QRS**, **T**, **S1** or **S2** to pause on the event. Scrub anywhere on the traces, then choose **Explain** to inspect the mechanical, electrical and acoustic state. Sinus mode shares the position within the beat. Irregular strips and valve cases retain their own positions.
 - In **ECG**, choose sinus rhythm, Mobitz I or atrial fibrillation. Select a numbered P wave or R peak below the strip and use the waveform buttons to inspect the beat. Turn on **Signal** for illustrative conduction. Select **P4** in Mobitz I to see the blocked impulse, then **Next QRS** to see conduction resume. Read the [ECG lesson notes](docs/ecg-rhythms.md) for clinical references and limitations.
-- Use **−** and **+** beside the speed selector for 0.05× adjustments, or select a speed directly. The 39 choices span 0.10× to 2×. The rate slider changes the simulated rate independently. The examples are single-lead simulations. No calibrated 12-lead or patient recordings are included.
+- Use **−** and **+** beside the speed selector for 0.05× adjustments, or select a speed directly. The 39 choices span 0.10× to 2×. The rate slider changes the simulated rate independently. The recorded lesson keeps the source rate fixed.
 
 ## Try the comparison
 

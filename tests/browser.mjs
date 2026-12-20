@@ -151,7 +151,7 @@ try {
   await p.getByLabel("Loop range").selectOption("cycle");
   await click("Normal");
   await click("Case library");
-  await p.locator(".caseRow").nth(1).click();
+  await p.locator(".caseRow").filter({ hasText: "Aortic stenosis" }).click();
   assert.equal(
     await find("Aortic stenosis").getAttribute("aria-pressed"),
     "true",
@@ -320,6 +320,130 @@ try {
     (await p.locator("dialog[open]").innerText()).includes("atria depolarise"),
   );
   await click("Close explanation");
+  const previousPosition = await stamp();
+  await click("12-lead");
+  const recordSlider = p.getByLabel("Recording sample", { exact: true });
+  const sample = () => recordSlider.inputValue();
+  const origin = await sample();
+  assert.equal(origin, "1665");
+  assert.equal(await p.locator(".leadMatrix button").count(), 12);
+  assert.equal(await p.getByRole("slider", { name: "Heart rate" }).count(), 0);
+  await click("Recording information");
+  assert.match(await p.locator("dialog[open]").innerText(), /ODC Attribution/);
+  await click("Close recording information");
+  await find("Focus lead V2").press("Enter");
+  await click("Zoom in ECG");
+  await click("Expand ECG");
+  for (const label of [
+    "I",
+    "II",
+    "III",
+    "aVR",
+    "aVL",
+    "aVF",
+    "V1",
+    "V2",
+    "V3",
+    "V4",
+    "V5",
+    "V6",
+  ]) {
+    await click("Show lead " + label);
+    assert.equal(await sample(), origin);
+  }
+  await p.getByLabel("Playback speed").selectOption("1.55");
+  await click("Zoom out ECG");
+  await p.keyboard.press("Escape");
+  await click("All leads");
+  assert.equal(await sample(), origin);
+  assert.equal(
+    await p.evaluate(() => document.activeElement.getAttribute("aria-label")),
+    "Focus lead V6",
+  );
+  await recordSlider.press("ArrowRight");
+  assert.equal(await sample(), "1666");
+  await click("Nearest QRS in lead V6");
+  assert.equal(await sample(), "1665");
+  await click("Next annotation");
+  assert.ok(+(await sample()) > 1665);
+  await click("Previous annotation");
+  assert.equal(await sample(), origin);
+  await click("Play");
+  await p.waitForFunction(
+    () => Number(document.querySelector(".readout output").innerText) > 1700,
+  );
+  await click("Pause");
+  assert.equal(await p.evaluate(() => window.audioProbe.live.size), 0);
+  await recordSlider.press("End");
+  assert.equal(await sample(), "4999");
+  await recordSlider.press("ArrowLeft");
+  await click("Play");
+  await find("Play").waitFor();
+  assert.equal(await sample(), "4999");
+  await recordSlider.press("Home");
+  assert.match(await p.locator(".recLesson").innerText(), /Unmarked interval/);
+  await click("Next annotation");
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 768],
+    [820, 1180],
+    [390, 844],
+    [375, 667],
+    [320, 568],
+    [568, 320],
+    [667, 375],
+    [844, 390],
+  ]) {
+    await p.setViewportSize({ width, height });
+    for (const focus of [false, true]) {
+      if (focus) await click("Focus lead V1");
+      await p.waitForTimeout(140);
+      const outside = await p.evaluate(() => {
+        const issues = [];
+        for (const el of document.querySelectorAll(
+          "button,input,select,canvas,.recLesson,.recordPanel,.paper",
+        )) {
+          const r = el.getBoundingClientRect();
+          if (!r.width || !r.height) continue;
+          if (
+            r.x < -1 ||
+            r.y < -1 ||
+            r.right > innerWidth + 1 ||
+            r.bottom > innerHeight + 1
+          )
+            issues.push(el.outerHTML.slice(0, 74));
+          if (el.matches(".paper")) {
+            const units =
+              getComputedStyle(el).getPropertyValue("--paper-width");
+            if (Math.abs(r.width / units - r.height / 20) > 0.02)
+              issues.push("grid distorted");
+          }
+        }
+        for (const a of document.querySelectorAll(".waveFlag"))
+          for (const b of document.querySelectorAll(".waveFlag")) {
+            if (a === b) continue;
+            const x = a.getBoundingClientRect(),
+              y = b.getBoundingClientRect();
+            if (
+              x.left < y.right &&
+              x.right > y.left &&
+              x.top < y.bottom &&
+              x.bottom > y.top
+            )
+              issues.push("overlapping waves");
+          }
+        return issues;
+      });
+      if (outside.length) console.log(width, height, focus, outside);
+      assert.deepEqual(outside, []);
+      if (focus) await click("All leads");
+    }
+  }
+  await click("Back to simulator");
+  assert.equal(await stamp(), previousPosition);
+  console.log(
+    "Recorded ECG navigation, calibration, silence, end stop and 9 layouts passed",
+  );
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();
