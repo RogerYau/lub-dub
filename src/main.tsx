@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Activity,
+  GraduationCap,
+  Undo2,
   BookOpen,
   Box,
   ChevronDown,
@@ -39,11 +41,13 @@ import {
   speeds,
   sinusBeats,
   stripPose,
+  studyWave,
   stripState,
   stepStrip,
   type Rhythm,
   adjacent,
   loopRange,
+  studyPose,
   descriptions,
   names,
   phases,
@@ -74,6 +78,8 @@ import {
 import "./rhythm.css";
 import { Recording } from "./Recording";
 import { leads } from "./ludb";
+import { Practice } from "./Practice";
+import type { Question } from "./questions";
 const views: View[] = ["Exterior", "Cutaway", "Valve"];
 
 function Logo() {
@@ -216,8 +222,16 @@ function App() {
       t: poseAt(0),
     });
     const strip = clock.strip!;
-    const focus = strip.slots[rhythm === "mobitz" ? 3 : 0];
-    if (!p.playing) seek(stripPose(strip, (focus.p ?? focus.q)!.peak));
+    if (!p.playing)
+      seek(
+        strip.fixed
+          ? studyWave(strip)
+          : stripPose(
+              strip,
+              (strip.slots[rhythm === "mobitz" ? 3 : 0].p ?? strip.slots[0].q)!
+                .peak,
+            ),
+      );
   }
   const library = useRef<HTMLDialogElement>(null);
   const detail = useRef<HTMLDialogElement>(null);
@@ -237,6 +251,28 @@ function App() {
   const main = useRef<HTMLDivElement>(null),
     small = useRef<HTMLDivElement>(null),
     api = useRef<CameraApi | null>(null);
+  const quiz = useRef<HTMLDialogElement>(null);
+  const [returning, resumeQuiz] = useState(false);
+  function practice() {
+    set({ playing: false });
+    quiz.current?.showModal();
+  }
+  function inspect(q: Question) {
+    if (p.recording) leaveRecord();
+    large(false);
+    set({ playing: false, view: "Cutaway" });
+    clock.repeat("cycle");
+    if (q.topic === "sounds") {
+      condition(q.example as Lesion);
+      set({ flow: true, conduction: false, t: studyPose(clock.beat) });
+    } else {
+      choose(q.example as Rhythm);
+      set({ flow: false, t: studyWave(clock.strip!) });
+    }
+    api.current?.reset();
+  }
+  const practiceLabel = returning ? "Return to quiz" : "Practice";
+  const QuizIcon = returning ? Undo2 : GraduationCap;
   const guide = useRef<HTMLDialogElement>(null);
   const [status, load] = useState("Preparing anatomy…");
   const [full, changeFull] = useState(false);
@@ -353,8 +389,9 @@ function App() {
     set({ view: v });
   }
   function peak() {
-    set({ t: (marks[1] + marks[2]) / 2, playing: false });
+    set({ t: studyPose(clock.beat), playing: false });
   }
+  const ar = p.lesion === "ar";
   const lesson = lessons[p.lesion];
   const valveName = p.mitral ? "Mitral valve" : "Aortic valve";
   const mechanical = current?.blocked
@@ -375,9 +412,8 @@ function App() {
     set({
       playing: false,
       t: poseAt(loopRange(clock.beat, "systole")[0]),
-      rate: 1,
     });
-    clock.repeat("systole");
+    clock.repeat(ar ? "cycle" : "systole");
     set({ playing: true });
     void clock.sound(true).then(refresh);
   }
@@ -396,6 +432,7 @@ function App() {
           onClick={() => {
             set({ playing: false });
             library.current?.showModal();
+            if (library.current) library.current.scrollTop = 0;
           }}
         >
           <BookOpen size={17} />
@@ -421,6 +458,15 @@ function App() {
             12-lead
           </button>
         </div>
+        <button
+          className="practiceBtn"
+          title={practiceLabel}
+          aria-label={practiceLabel}
+          onClick={practice}
+        >
+          <QuizIcon size={18} />
+          <span>{practiceLabel}</span>
+        </button>
         <button className="guide" aria-label="Guide" onClick={help}>
           <CircleHelp size={17} /> <span>Guide</span>
         </button>
@@ -446,6 +492,14 @@ function App() {
               p.view + " 3D model. Use the view buttons to change the angle."
             }
           />
+          <button
+            className="compactQuiz"
+            title={practiceLabel}
+            aria-label={practiceLabel}
+            onClick={practice}
+          >
+            <QuizIcon size={17} />
+          </button>
           {status && <div className="load">{status}</div>}
           <div className="seg views">
             {views
@@ -560,6 +614,13 @@ function App() {
               current={current}
               seek={seek}
               choose={choose}
+              more={() => {
+                set({ playing: false });
+                library.current?.showModal();
+                library.current
+                  ?.querySelector("#rhythmList")
+                  ?.scrollIntoView({ block: "start" });
+              }}
               explain={explain}
               playing={p.playing}
             />
@@ -589,20 +650,24 @@ function App() {
                 </div>
                 <div className="quick">
                   <button
-                    title="Pause at mid-ejection"
-                    aria-label="Pause at mid-ejection"
+                    title={
+                      ar ? "Pause in early diastole" : "Pause at mid-ejection"
+                    }
+                    aria-label={
+                      ar ? "Pause in early diastole" : "Pause at mid-ejection"
+                    }
                     onClick={peak}
                   >
                     <Scan size={15} />
-                    Ejection
+                    {ar ? "Diastole" : "Ejection"}
                   </button>
                   <button
-                    title="Loop S1 to S2 at normal speed"
-                    aria-label="Loop S1 to S2 at normal speed"
+                    title={ar ? "Loop full cycle" : "Loop S1 to S2"}
+                    aria-label={ar ? "Loop full cycle" : "Loop S1 to S2"}
                     onClick={loopSounds}
                   >
                     <AudioLines size={15} />
-                    S1–S2 · 1×
+                    {ar ? "Full cycle" : "Loop S1–S2"}
                   </button>
                 </div>
               </div>
@@ -817,16 +882,18 @@ function App() {
           </div>
           <label className="rate">
             <span>
-              {p.rhythm === "mobitz"
-                ? "Atrial rate"
-                : p.rhythm === "af"
-                  ? "Mean rate"
-                  : "Heart rate"}
+              {strip?.fixed
+                ? "Fixed rate"
+                : p.rhythm === "mobitz"
+                  ? "Atrial rate"
+                  : p.rhythm === "af"
+                    ? "Mean rate"
+                    : "Heart rate"}
             </span>
             <div>
               <Heart size={17} />
               <strong>
-                {p.bpm} <small>bpm</small>
+                {strip?.bpm ?? p.bpm} <small>bpm</small>
               </strong>
               <input
                 aria-label={
@@ -837,15 +904,23 @@ function App() {
                       : "Heart rate"
                 }
                 type="range"
-                min={50}
-                max={120}
-                value={p.bpm}
+                disabled={strip?.fixed}
+                min={Math.min(50, strip?.bpm ?? 50)}
+                max={Math.max(120, strip?.bpm ?? 120)}
+                value={strip?.bpm ?? p.bpm}
                 onChange={(e) => set({ bpm: +e.target.value })}
               />
             </div>
           </label>
         </div>
       </footer>
+      <Practice
+        dialog={quiz}
+        inspect={inspect}
+        returning={resumeQuiz}
+        initialRate={p.rate}
+        volume={clock.volume}
+      />
       <dialog ref={library} className="libraryDialog">
         <IconButton title="Close cases" action={() => library.current?.close()}>
           <X />
@@ -886,7 +961,7 @@ function App() {
             <ChevronRight size={19} />
           </button>
         ))}
-        <h2>ECG rhythms · Simulated</h2>
+        <h2 id="rhythmList">ECG rhythms · Simulated</h2>
         {rhythmIds.map((id) => (
           <button
             key={id}
@@ -924,7 +999,7 @@ function App() {
             : p.rhythm === "af"
               ? "Mean rate "
               : ""}
-          {p.bpm} bpm
+          {strip?.bpm ?? p.bpm} bpm
         </div>
         <h1>{current?.blocked ? "Blocked impulse" : names[state.i]}</h1>
         <p>{mechanical}</p>
@@ -948,13 +1023,15 @@ function App() {
                   ? p.lesion === "as"
                     ? "Restricted opening limits the path into the aorta."
                     : "Open. Blood flows from the left ventricle into the aorta."
-                  : "Closed. No forward flow through the aortic valve."}
+                  : ar && state.i >= 2
+                    ? "The aortic valve has an incomplete seal. Pink arrows show reverse flow into the left ventricle."
+                    : "Closed. No forward flow through the aortic valve."}
             </p>
             <ListeningNotes beat={clock.beat} at={at} />
           </>
         )}
         <p className="credits">
-          Illustrative ECG and synthetic sounds. Timing is approximate. For
+          Illustrative ECG and simulated sounds. Timing is approximate. For
           teaching only.
         </p>
       </dialog>
@@ -973,14 +1050,21 @@ function App() {
           calibration and credits.
         </p>
         <p>
-          Use − and + to change speed in 0.05× steps, or choose a value from
-          0.10× to 2×. The heart rate stays independent.
+          Open Practice with the graduation cap. Check an answer, then select
+          Inspect in lesson to compare a separate example. Use the return arrow
+          to resume your round. Only scores and missed questions are saved in
+          this browser.
         </p>
         <p>
-          In ECG, select Sinus, Mobitz I or AF. Choose a numbered impulse below
-          the timeline, then P, QRS or T to pause on a wave. The skip controls
-          step through waves. The sound trace follows conducted beats. Press
-          Explain to compare intervals.
+          Use − and + to change speed in 0.05× steps, or choose a value from
+          0.10× to 1×. The heart rate stays independent.
+        </p>
+        <p>
+          In ECG, use ••• to open the list of all six rhythms. Flutter, SVT and
+          complete heart block use fixed ventricular rates. Choose a numbered
+          impulse below the timeline, then P, QRS or T to pause on a wave. The
+          skip controls step through waves. The sound trace follows conducted
+          beats. Press Explain to compare intervals.
         </p>
         <p>
           Mobitz I uses the atrial rate. A red cross marks the blocked impulse.
@@ -990,10 +1074,26 @@ function App() {
           comparisons.
         </p>
         <p>
-          Select <b>Listen</b> for synthesised audio. The gold trace shows the
-          played waveform. The mint ECG illustrates a single lead. Both are
-          simulated. Slow playback extends the sounds while preserving their
-          pitch.
+          Select <b>Listen</b> for audio. The gold trace shows the played
+          waveform. The mint ECG illustrates a single lead. Both are simulated.
+          Slower speeds space out the heart sounds and extend the murmur without
+          lowering the pitch. S1 and S2 use filtered clips from{" "}
+          <a
+            href="https://physionet.org/content/ephnogram/1.0.0/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            PhysioNet EPHNOGRAM
+          </a>{" "}
+          by Kazemnejad, Gordany and Sameni, licensed under{" "}
+          <a
+            href="https://physionet.org/content/ephnogram/1.0.0/LICENSE.txt"
+            target="_blank"
+            rel="noreferrer"
+          >
+            ODC-By 1.0
+          </a>
+          . Murmurs are generated. Headphones help with softer sounds.
         </p>
         <p>
           Choose ECG to show an illustrative conduction overlay. Gold chamber
@@ -1008,9 +1108,10 @@ function App() {
         <p>
           Turn on <b>Blood flow</b> in Cutaway and pause at Ejection. Compare
           Normal with aortic stenosis (AS) or mitral regurgitation (MR). Pink
-          arrows show backward flow in MR. Tap the valve image to enlarge it.
-          Returning to Normal keeps the same valve in view. <b>S1–S2 · 1×</b>{" "}
-          loops systole at normal speed with sound on.
+          arrows show backward flow in MR and aortic regurgitation (AR). Tap the
+          valve image to enlarge it. Returning to Normal keeps the same valve in
+          view. Loop S1–S2 replays systole at your selected speed. For AR, loop
+          the full cycle to hear diastole.
         </p>
         <p>
           <b>Move</b> · Drag to rotate, scroll or pinch to zoom, and right-drag

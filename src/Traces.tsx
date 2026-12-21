@@ -285,7 +285,9 @@ export function Traces({
             }}
           >
             <option value="cycle">{strip ? "Full strip" : "Full cycle"}</option>
-            {!strip && <option value="systole">S1 to S2</option>}
+            {!strip && beat.lesion !== "ar" && (
+              <option value="systole">S1 to S2</option>
+            )}
             <option value="once">Play once</option>
           </select>
         </label>

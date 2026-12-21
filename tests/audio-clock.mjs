@@ -36,9 +36,9 @@ try {
     ? [
         ["Mobitz I", "0.15"],
         ["Sinus rhythm", "0.65"],
-        ["Atrial fibrillation", "1.35"],
+        ["Atrial fibrillation", "0.85"],
       ]
-    : ["0.5", "1", "2"].map((rate) => ["", rate]);
+    : ["0.25", "0.5", "1"].map((rate) => ["", rate]);
   for (const [rhythm, rate] of runs) {
     if (rhythm)
       await p.getByRole("button", { name: rhythm, exact: true }).click();

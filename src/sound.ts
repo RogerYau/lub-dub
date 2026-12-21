@@ -1,51 +1,75 @@
 import type { Beat, Strip } from "./cycle";
+import { pairs } from "./tones.ts";
 
-// Render at the requested duration instead of resampling a recording. Slower
-// playback stretches the envelopes and spacing, but preserves oscillator pitch.
 export const hz = 24000;
-export function synthesise(beat: Beat | Strip, rate: number) {
+
+// Two cascaded bandpass sections shape broadband turbulence. The response
+// varies between the softer ejection sound and the brighter blowing jets.
+function resonator(f: number, quality: number) {
+  const w = (2 * Math.PI * f) / hz,
+    alpha = Math.sin(w) / (2 * quality);
+  const b = alpha / (1 + alpha),
+    c = (2 * Math.cos(w)) / (1 + alpha),
+    d = (1 - alpha) / (1 + alpha);
+  let x1 = 0,
+    x2 = 0,
+    y1 = 0,
+    y2 = 0;
+  return (x: number) => {
+    const y = b * (x - x2) + c * y1 - d * y2;
+    x2 = x1;
+    x1 = x;
+    y2 = y1;
+    y1 = y;
+    return y;
+  };
+}
+
+// Slow playback spaces the impulses out. Keep the sampled transients at
+// their native pitch rather than stretching a "lub" into a sustained note.
+export function synthesise(beat: Beat | Strip, rate: number, voice = 0) {
   const pcm = new Float32Array(Math.round((beat.ms * hz) / (rate * 1000)));
-  const tau = Math.PI * 2;
-  let seed = 13227,
-    low = 0,
-    high = 0;
   const index = (ms: number) => Math.ceil((ms / beat.ms) * pcm.length);
   for (const e of beat.events) {
     if (e.chamber !== "valves") continue;
-    const stop = Math.min(pcm.length, index(e.end));
-    for (let i = index(e.start); i < stop; i++) {
-      const ms = (i / pcm.length) * beat.ms;
-      if (ms < e.start || ms > e.end) continue;
-      const u = (ms - e.start) / (e.end - e.start);
-      const s = (ms - e.start) / rate / 1000;
-      const f = e.id === "S1" ? 58 : 82;
-      const env = (1 - Math.exp(-26 * u)) * Math.exp(-4 * u) * (1 - u ** 4);
-      const second = Math.max(0, u - 0.22);
-      pcm[i] +=
-        env *
-          (0.77 * Math.sin(tau * s * f) +
-            0.36 * Math.sin(tau * s * f * 1.89) +
-            0.17 * Math.sin(tau * s * f * 2.55)) +
-        (1 - Math.exp(-32 * second)) *
-          Math.exp(-5 * second) *
-          (1 - u ** 4) *
-          0.35 *
-          Math.sin(tau * s * f * 1.36);
+    const first = e.id === "S1";
+    const src = pairs[voice][first ? 0 : 1];
+    const length = src.length * 3;
+    const start = Math.max(
+      index(e.start),
+      index(e.peak) - Math.round(length * (first ? 0.41 : 0.32)),
+    );
+    const count = Math.min(length, index(e.end) - start);
+    for (let j = 0; j < count; j++) {
+      const i = Math.floor(j / 3),
+        frac = (j % 3) / 3;
+      const v = src[i] * (1 - frac) + (src[i + 1] ?? 0) * frac;
+      const tail = Math.min(1, (count - 1 - j) / 110);
+      pcm[start + j] = v * tail * (first ? 0.76 : 0.72);
     }
   }
   if (!("murmur" in beat) || beat.lesion === "normal") return pcm;
-  for (let i = index(beat.close); i < index(beat.s2); i++) {
-    const ms = (i / pcm.length) * beat.ms;
-    const amplitude = beat.murmur(ms);
-    if (amplitude > 0) {
-      seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
-      const n = seed / 2147483648;
-      // A brighter, more even blowing sound for mitral regurgitation.
-      const blowing = beat.lesion === "mr";
-      low += (blowing ? 0.18 : 0.115) * (n - low);
-      high += (blowing ? 0.06 : 0.029) * (n - high);
-      pcm[i] += (low - high) * amplitude * (blowing ? 0.68 : 1.05);
-    }
+  let seed = 134279 + voice * 80653;
+  const as = beat.lesion === "as",
+    ar = beat.lesion === "ar";
+  const pitch = [1, 0.91, 1.09][voice];
+  const low = resonator((as ? 133 : ar ? 320 : 230) * pitch, as ? 1.3 : 0.8);
+  const high = resonator((as ? 218 : ar ? 430 : 345) * pitch, 0.85);
+  const texture = resonator(71, 1.25);
+  // Render cyclically from the murmur onset so an AR tail wraps seamlessly
+  // through time zero. The waveform display uses these exact PCM samples.
+  const start = index(ar ? beat.s2 : beat.close);
+  for (let j = 0; j < pcm.length; j++) {
+    const i = (start + j) % pcm.length;
+    const amplitude = beat.murmur((i / pcm.length) * beat.ms);
+    if (amplitude <= 0) continue;
+    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+    const n = seed / 2147483648;
+    const noise =
+      high(low(n)) * (as ? 3.5 : 1.75) + (as ? 0.9 : 0.15) * texture(n);
+    const mixed =
+      pcm[i] + amplitude * (as ? 0.42 : 0.34) * Math.tanh(noise * 1.8);
+    pcm[i] = Math.max(-0.98, Math.min(0.98, mixed));
   }
   return pcm;
 }

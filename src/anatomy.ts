@@ -64,9 +64,11 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
   g.morphAttributes.position = [new T.BufferAttribute(dst, 3)];
   g.morphTargetsRelative = true;
   mesh.updateMorphTargets();
-  return (f: Frame, restricted: boolean) => {
+  return (f: Frame, restricted: boolean, ar: number) => {
     mesh.morphTargetInfluences![0] = hinge
-      ? f.open * (restricted && !pulm ? 0.37 : 1)
+      ? pulm
+        ? f.open
+        : f.open * (restricted ? 0.37 : 1) + 0.23 * ar
       : av
         ? f.inflow
         : atrium
@@ -76,7 +78,7 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
 }
 
 export function anatomy(group: T.Group) {
-  const update: ((frame: Frame, r: boolean) => void)[] = [];
+  const update: ((frame: Frame, r: boolean, ar: number) => void)[] = [];
   // Section plane passes through both ventricular cavities, looking from the front.
   const plane = new T.Plane(new V(0, 0, -1), 0.07);
   const clipped: T.MeshStandardMaterial[] = [];
@@ -104,7 +106,7 @@ export function anatomy(group: T.Group) {
     update.push(morph(obj, name, kind));
   });
   let cutaway = false;
-  return (s: Frame, cut: boolean, r: boolean) => {
+  return (s: Frame, cut: boolean, r: boolean, ar: number) => {
     if (cut !== cutaway) {
       for (const mat of clipped) {
         mat.clippingPlanes = cut ? [plane] : null;
@@ -113,13 +115,14 @@ export function anatomy(group: T.Group) {
       external.forEach((mesh) => (mesh.visible = !cut));
       cutaway = cut;
     }
-    update.forEach((fn) => fn(s, r));
+    update.forEach((fn) => fn(s, r, ar));
   };
 }
 
 // Direction markers on centre lines. Paths are illustrative, not streamlines from CFD.
 export function makeFlow(scene: T.Scene) {
-  const items: ((s: Frame, r: boolean, leak: number) => void)[] = [];
+  const items: ((s: Frame, r: boolean, leak: number, ar: number) => void)[] =
+    [];
   const group = new T.Group();
   scene.add(group);
   function route(
@@ -127,7 +130,7 @@ export function makeFlow(scene: T.Scene) {
     colour: string,
     eject: boolean,
     left: boolean,
-    reverse = false,
+    reverse: boolean | "aortic" = false,
   ) {
     const curve = new T.CatmullRomCurve3(points.map((p) => new V(...p)));
     const guide = new T.Mesh(
@@ -155,8 +158,9 @@ export function makeFlow(scene: T.Scene) {
     const dummy = new T.Object3D(),
       up = new V(0, 1, 0),
       dir = new V();
-    items.push((s, r, leak) => {
-      const op = reverse ? leak : eject ? s.open : s.inflow;
+    items.push((s, r, leak, ar) => {
+      const op =
+        reverse === "aortic" ? ar : reverse ? leak : eject ? s.open : s.inflow;
       arrows.visible = guide.visible = op > 0.03;
       guide.material.opacity = op * 0.7;
       if (!arrows.visible) return;
@@ -249,8 +253,22 @@ export function makeFlow(scene: T.Scene) {
     true,
     true,
   );
-  return (s: Frame, visible: boolean, r: boolean, leak: number) => {
+  route(
+    [
+      [-0.24, 1.04, 0.03],
+      [-0.255, 0.69, 0.14],
+      [-0.126, 0.23, -0.04],
+      [0.07, -0.07, -0.04],
+      [0.34, -0.42, 0.005],
+      [0.53, -0.67, 0.08],
+    ],
+    "#ff83b7",
+    false,
+    true,
+    "aortic",
+  );
+  return (s: Frame, visible: boolean, r: boolean, leak: number, ar: number) => {
     group.visible = visible;
-    if (visible) items.forEach((fn) => fn(s, r, leak));
+    if (visible) items.forEach((fn) => fn(s, r, leak, ar));
   };
 }

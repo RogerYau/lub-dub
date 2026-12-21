@@ -81,7 +81,7 @@ for (const bpm of [50, 72, 90, 120]) {
 test("Speed increments and silence across a blocked P wave", () => {
   const strip = makeStrip(72, "mobitz");
   assert.equal(speeds[0], 0.1);
-  assert.equal(speeds.at(-1), 2);
+  assert.equal(speeds.at(-1), 1);
   for (const [i, rate] of speeds.entries()) {
     assert.equal(rate, (i + 2) / 20);
     const pcm = synthesise(strip, rate);

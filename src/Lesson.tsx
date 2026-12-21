@@ -28,6 +28,15 @@ export const lessons = {
     site: "Listen in the second right intercostal space at the sternal edge. The sound often travels to the carotids.",
     clue: "Listen for a peak in mid-ejection. The murmur fades just before S2 in this example.",
   },
+  ar: {
+    title: "Aortic regurgitation",
+    short: "AR",
+    summary:
+      "After S2, blood flows back from the aorta into the left ventricle. Listen for a high, blowing sound that fades as the ventricle fills.",
+    timing: "An early diastolic decrescendo murmur.",
+    site: "Listen along the left sternal edge with the patient leaning forward in end-expiration.",
+    clue: "Find S2 first. The murmur is loudest just after it and fades towards the next S1.",
+  },
   mr: {
     title: "Mitral regurgitation",
     short: "MR",
@@ -45,7 +54,9 @@ export function soundAt(beat: Beat, at: number, audible?: CycleEvent) {
   const noise =
     beat.lesion === "as"
       ? "Turbulent flow through the narrowed aortic valve produces an ejection murmur."
-      : "Blood leaking into the left atrium produces a blowing murmur.";
+      : beat.lesion === "ar"
+        ? "Aortic blood returns to the left ventricle through the leaking valve."
+        : "Blood leaking into the left atrium produces a blowing murmur.";
   return (
     [audible?.text, murmur && noise].filter(Boolean).join(" ") ||
     "No sound is playing at this point in the simulated beat."
@@ -117,11 +128,12 @@ export function Moment({
 
 export function ListeningNotes({ beat, at }: { beat: Beat; at: number }) {
   const lesson = lessons[beat.lesion];
-  const cursor = (200 * (at - beat.close)) / (beat.s2 - beat.close);
+  const ar = beat.lesion === "ar";
+  const from = ar ? beat.s2 : beat.close;
+  const span = ar ? beat.ms - beat.s2 + beat.close : beat.s2 - beat.close;
+  const cursor = (200 * ((at - from + beat.ms) % beat.ms)) / span;
   const points = Array.from({ length: 101 }, (_, i) => {
-    const amplitude = beat.murmur(
-      beat.close + ((beat.s2 - beat.close) * i) / 100,
-    );
+    const amplitude = beat.murmur((from + (span * i) / 100) % beat.ms);
     return [i * 2, amplitude * 15];
   });
   const outline = [
@@ -132,7 +144,7 @@ export function ListeningNotes({ beat, at }: { beat: Beat; at: number }) {
     <section className="listeningNotes">
       <h2>{lesson.title}</h2>
       <div className="shape" aria-hidden="true">
-        S1
+        {ar ? "S2" : "S1"}
         <svg viewBox="-3 0 206 40" preserveAspectRatio="none">
           <path
             d="M0 20 H200 M0 1 V39 M200 4 V36"
@@ -151,7 +163,7 @@ export function ListeningNotes({ beat, at }: { beat: Beat; at: number }) {
             />
           )}
         </svg>
-        S2
+        {ar ? "S1" : "S2"}
       </div>
       <p>
         {lesson.timing} {lesson.site}
@@ -163,7 +175,9 @@ export function ListeningNotes({ beat, at }: { beat: Beat; at: number }) {
         href={
           beat.lesion === "normal"
             ? "https://www.ncbi.nlm.nih.gov/books/NBK333/"
-            : "https://www.ncbi.nlm.nih.gov/books/NBK345/"
+            : ar
+              ? "https://www.ncbi.nlm.nih.gov/books/NBK346/"
+              : "https://www.ncbi.nlm.nih.gov/books/NBK345/"
         }
         target="_blank"
         rel="noreferrer"
@@ -171,7 +185,9 @@ export function ListeningNotes({ beat, at }: { beat: Beat; at: number }) {
         Clinical Methods ·{" "}
         {beat.lesion === "normal"
           ? "The first heart sound"
-          : "Systolic murmurs"}
+          : ar
+            ? "Diastolic murmurs"
+            : "Systolic murmurs"}
       </a>
     </section>
   );

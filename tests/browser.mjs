@@ -143,7 +143,7 @@ try {
   const x = Number(await stamp());
   assert.ok(x >= 329 && x <= 999);
   await p.getByLabel("Loop range").selectOption("once");
-  await p.getByLabel("Playback speed").selectOption("2");
+  await p.getByLabel("Playback speed").selectOption("1");
   await click("Play");
   await find("Play").waitFor();
   assert.ok(Number(await stamp()) >= 999);
@@ -179,7 +179,7 @@ try {
     "ECG landmarks, sound, loop, one-shot, explanation, mode continuity and trace seek passed",
   );
   await click("Mitral regurgitation");
-  await click("Loop S1 to S2 at normal speed");
+  await click("Loop S1 to S2");
   assert.equal(await p.getByLabel("Loop range").inputValue(), "systole");
   assert.equal(await p.getByLabel("Playback speed").inputValue(), "1");
   await click("Pause");
@@ -217,7 +217,7 @@ try {
   assert.match(await p.locator(".focusInfo").innerText(), /RR/);
   await click("Inspect QRS 3");
   await click("Enable sound");
-  await p.getByLabel("Playback speed").selectOption("1.35");
+  await p.getByLabel("Playback speed").selectOption("0.85");
   await click("Mobitz I");
   await click("Inspect P wave 4");
   assert.equal(await stamp(), blocked);
@@ -351,7 +351,7 @@ try {
     await click("Show lead " + label);
     assert.equal(await sample(), origin);
   }
-  await p.getByLabel("Playback speed").selectOption("1.55");
+  await p.getByLabel("Playback speed").selectOption("0.75");
   await click("Zoom out ECG");
   await p.keyboard.press("Escape");
   await click("All leads");

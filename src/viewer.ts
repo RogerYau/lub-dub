@@ -307,14 +307,18 @@ export async function viewer(
     const focus = p.view === "Valve";
     const beat = getBeat();
     const leak = beat.lesion === "mr" ? beat.murmur(traceAt(p.t) * beat.ms) : 0;
+    const ar =
+      !recorded && beat.lesion === "ar"
+        ? beat.murmur(traceAt(p.t) * beat.ms)
+        : 0;
     const restricted = !recorded && beat.lesion === "as";
-    contract(f, p.view === "Cutaway", restricted);
-    flow(f, p.flow && !focus, restricted, leak);
+    contract(f, p.view === "Cutaway", restricted, ar);
+    flow(f, p.flow && !focus, restricted, leak, ar);
     charge(p.conduction && (recorded?.marked ?? true), p.t, beat, current);
     valve.group.visible = !p.mitral;
     mitral.group.visible = p.mitral;
     if (p.mitral) mitral.update(f.inflow, leak, p.flow, time);
-    else valve.update(f.open, restricted, p.flow, time);
+    else valve.update(f.open, restricted, p.flow, time, ar);
     main.r.render(focus ? valveScene : heart, camera);
     if (detail.clientWidth) {
       const mc = mini.camera;

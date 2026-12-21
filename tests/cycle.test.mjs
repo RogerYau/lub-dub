@@ -51,7 +51,7 @@ for (const bpm of [50, 72, 90, 120]) {
   });
   test("synthesised samples at " + bpm + " across playback speeds", () => {
     const beat = normalBeat(bpm);
-    for (const rate of [0.25, 0.5, 1, 1.5, 2]) {
+    for (const rate of [0.1, 0.25, 0.5, 0.75, 1]) {
       const pcm = synthesise(beat, rate);
       assert.equal(pcm.length, Math.round((beat.ms * hz) / (rate * 1000)));
       const as = normalBeat(bpm, "as"),

@@ -412,19 +412,21 @@ export function makeValve() {
     restricted: boolean,
     flow: boolean,
     time: number,
+    leak = 0,
   ) {
     open = THREE.MathUtils.clamp(open, 0, 1);
     // In stenosis the cusp excursion is limited by stiffening, leaving a
-    // small central aperture. Both variants still achieve full closure.
-    const opening = open * (restricted ? 0.37 : 1);
+    // small central aperture. Regurgitation leaves a central gap.
+    const opening = open * (restricted ? 0.37 : 1) + 0.23 * leak;
     cusps.forEach((cusp, index) => {
       const excursion = restricted ? [0.94, 1.06, 1][index] : 1;
       cusp.update(opening * excursion, restricted);
     });
 
-    particles.visible = flow && open > 0.08;
+    particles.visible = flow && open + leak > 0.08;
     if (particles.visible) {
-      flowMaterial.opacity = open * (restricted ? 0.52 : 0.38);
+      flowMaterial.color.set(leak > 0 ? "#ff83b7" : "#ffcf75");
+      flowMaterial.opacity = leak * 0.85 + open * (restricted ? 0.52 : 0.38);
       for (let i = 0; i < particleCount; i++) {
         const phase = THREE.MathUtils.euclideanModulo(
           time * (restricted ? 2.3 : 1.3) + i / particleCount,
@@ -436,7 +438,7 @@ export function makeValve() {
         position.set(
           radius * Math.cos(angle),
           radius * Math.sin(angle),
-          -0.17 + 0.34 * phase,
+          -0.17 + 0.34 * (leak > 0 ? 1 - phase : phase),
         );
         scale.setScalar(fade * (0.7 + (0.35 * i) / particleCount));
         scale.z *= 1.7;

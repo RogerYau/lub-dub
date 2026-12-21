@@ -1,0 +1,468 @@
+.practiceBtn,
+.compactQuiz {
+  color: var(--mint);
+  font-size: 14px;
+  background: #122b32;
+  padding: 8px 12px;
+  margin-left: auto;
+}
+.practiceBtn + .guide {
+  margin-left: 0;
+}
+.compactQuiz {
+  display: none;
+}
+.seg.cases .moreStrips {
+  flex: 0 0 32px;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+@media (max-width: 1120px) {
+  header {
+    gap: 10px;
+  }
+  .practiceBtn + .guide span {
+    display: none;
+  }
+}
+@media (max-width: 950px) {
+  header .practiceBtn span {
+    display: none;
+  }
+  .practiceBtn {
+    padding: 7px;
+    margin-left: 0;
+  }
+  header .modes {
+    position: static;
+    transform: none;
+    margin: auto;
+  }
+  header .divider,
+  header .library span,
+  header .library svg:last-child {
+    display: none;
+  }
+  header .guide {
+    padding: 5px;
+  }
+}
+@media (max-width: 770px) {
+  header {
+    gap: 5px;
+    padding-inline: 8px;
+  }
+  header .modes button {
+    padding-inline: 6px;
+  }
+  header > .icon {
+    display: none;
+  }
+  header .logo {
+    font-size: 19px;
+  }
+}
+@media (max-width: 475px) {
+  header .logo svg {
+    display: none;
+  }
+  header .modes button {
+    font-size: 11px;
+    padding-inline: 5px;
+  }
+  .practiceBtn {
+    padding: 6px;
+  }
+}
+@media (max-width: 388px) {
+  header .logo {
+    font-size: 0;
+    gap: 0;
+  }
+  header .logo svg {
+    display: block;
+    width: 22px;
+  }
+  header .library.page {
+    padding: 2px;
+  }
+  header .modes button {
+    font-size: 10px;
+    padding-inline: 4px;
+  }
+  header {
+    gap: 3px;
+    padding-inline: 4px;
+  }
+}
+@media (max-height: 540px) and (min-width: 550px) {
+  .compactQuiz {
+    display: flex;
+    position: absolute;
+    left: 6px;
+    top: 7px;
+    padding: 6px;
+    z-index: 3;
+  }
+}
+.practice {
+  width: min(660px, 95vw);
+  padding: 0;
+  max-height: 94dvh;
+  overscroll-behavior: contain;
+  background: var(--panel);
+  border-color: #304052;
+  --gutter: clamp(16px, 4.5vw, 30px);
+}
+.practice::backdrop {
+  background: #060d16;
+  backdrop-filter: none;
+}
+.practice button {
+  font-size: 14px;
+  min-height: 38px;
+  padding-inline: 10px;
+}
+.practice h1 {
+  font-size: clamp(20px, 3.6vw, 26px);
+  letter-spacing: -0.032em;
+  outline: none;
+  line-height: 1.3;
+}
+.practice p {
+  font-size: 15px;
+  line-height: 1.55;
+  margin-top: 9px;
+  color: #c1cfde;
+}
+.practice small,
+.practice .qNote {
+  font-size: 13px;
+  color: #aabad0;
+}
+.qBar,
+.qBar span,
+.qBottom,
+.qActions,
+.qAudio,
+.feedback strong,
+.topics section div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.qBar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  justify-content: space-between;
+  padding: 9px calc(var(--gutter) - 10px);
+  border-bottom: 1px solid var(--line);
+  background: #101c2a;
+  color: #aebed1;
+  font-size: 14px;
+}
+.qBar span {
+  color: var(--mint);
+  font-weight: 700;
+  margin-left: 10px;
+}
+.qBar strong {
+  font-weight: 650;
+  color: var(--text);
+}
+.qContent {
+  padding: var(--gutter);
+}
+.topics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 22px 0 16px;
+}
+.topics section {
+  background: #111f2e;
+  border-radius: 12px;
+  border: 1px solid #2a394d;
+}
+.topics section > button {
+  width: 100%;
+  padding: 22px 15px;
+  font-size: 17px;
+  text-align: left;
+  gap: 13px;
+}
+.topics svg,
+.qEnd > svg {
+  color: var(--mint);
+}
+.topics span {
+  flex: 1;
+}
+.topics small {
+  font-weight: 500;
+  display: block;
+  margin-top: 3px;
+}
+.topics section div {
+  flex-wrap: wrap;
+  border-top: 1px solid #283747;
+  font-size: 13px;
+  padding: 12px 15px;
+  color: #c1cfde;
+}
+.topics section div button {
+  color: var(--mint);
+  padding: 0 4px;
+  font-size: 13px;
+}
+.qBottom {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.qBottom button {
+  color: #c8d3e2;
+  font-size: 13px;
+}
+.qProgress {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 18px;
+}
+.qProgress i {
+  flex: 1;
+  height: 4px;
+  border-radius: 20px;
+  background: #263649;
+}
+.qProgress .past {
+  background: var(--mint);
+}
+.qStep {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--mint);
+  margin-bottom: 7px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.qAudio,
+.qECG {
+  margin: 18px 0;
+}
+.qAudio {
+  background: #09111c;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.qAudio span {
+  color: #aabad0;
+  font-size: 13px;
+}
+.qAudio button {
+  color: #ffcd7d;
+  border: 1px solid #624d30;
+  background: #332a20;
+  padding-inline: 15px;
+}
+.qAudio select {
+  margin-left: auto;
+  background: #192534;
+  border-radius: 8px;
+  border: 1px solid #344659;
+  padding: 8px 10px;
+  font-size: 14px;
+}
+.qPaper {
+  position: relative;
+  color: var(--mint);
+  background-color: #081420;
+  background-image:
+    linear-gradient(to right, #253549 1px, transparent 1px),
+    linear-gradient(#253549 1px, transparent 1px);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 5px;
+}
+.qPaper svg {
+  width: 100%;
+  height: 116px;
+  display: block;
+}
+.qPaper i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: #ffd179;
+}
+.practice fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  min-width: 0;
+}
+.practice label {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  padding: 12px;
+  background: #142132;
+  border: 1px solid #304155;
+  border-radius: 10px;
+  line-height: 1.4;
+  font-size: 14px;
+  font-weight: 600;
+}
+.practice input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.practice label span {
+  color: #b3c5da;
+  background: #213147;
+  flex: 0 0 26px;
+  text-align: center;
+  border-radius: 6px;
+  padding: 4px;
+  font-size: 13px;
+}
+.practice label:hover {
+  border-color: #527084;
+}
+.practice label:has(:checked) {
+  background: #133336;
+  border-color: var(--mint);
+}
+.practice label:has(:checked) span,
+.practice .primary {
+  background: var(--mint);
+  color: #08211e;
+}
+.practice label:has(:focus-visible) {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+.qActions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+.qActions button {
+  border: 1px solid #36495c;
+  min-height: 42px;
+  padding: 9px 14px;
+}
+.qActions .primary {
+  border-color: transparent;
+}
+.qActions .primary:hover {
+  background: #9ef9e9;
+}
+.qActions .primary:disabled {
+  color: #94a6b9;
+  cursor: default;
+  background: #273848;
+}
+.qActions .clear,
+.feedback.incorrect strong {
+  color: #ffa59f;
+}
+.feedback {
+  background: #10232d;
+  border-radius: 12px;
+  padding: 17px;
+  border-left: 3px solid var(--mint);
+}
+.feedback.incorrect {
+  background: #1e212e;
+  border-color: #ffa59f;
+}
+.feedback strong {
+  color: var(--mint);
+  font-size: 14px;
+}
+.feedback h2 {
+  margin: 6px 0 3px;
+  font-size: 20px;
+}
+.feedback p {
+  font-size: 14px;
+}
+.qEnd {
+  text-align: center;
+  padding: 15px 0;
+}
+.qEnd h1 {
+  margin-top: 12px;
+}
+.qEnd .qActions {
+  justify-content: center;
+}
+@media (max-width: 570px) {
+  .topics,
+  .practice fieldset {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .topics section > button {
+    padding: 13px;
+  }
+  .topics section div {
+    padding: 8px 13px;
+  }
+  .qAudio span {
+    display: none;
+  }
+  .qAudio {
+    padding: 10px;
+  }
+  .practice label {
+    padding: 8px;
+  }
+  .qActions {
+    gap: 6px;
+  }
+  .qActions button {
+    padding: 8px;
+    font-size: 13px;
+    gap: 5px;
+    flex: 1;
+  }
+  .qBar {
+    gap: 2px;
+  }
+  .qBar strong {
+    font-size: 13px;
+  }
+  .qPaper svg {
+    height: 90px;
+  }
+}
+@media (max-height: 540px) {
+  .qBar {
+    position: static;
+    padding-block: 2px;
+  }
+  .qContent {
+    padding-block: 14px;
+  }
+  .qPaper svg {
+    height: 85px;
+  }
+  .practice {
+    max-height: 96dvh;
+  }
+}
+/* Keep the simulator mounted for the return trip, but exclude all lesson
+   text and controls from the accessible and visual quiz surface. */
+.app:has(> .practice[open]) > :not(.practice) {
+  visibility: hidden !important;
+}

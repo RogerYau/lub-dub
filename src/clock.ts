@@ -43,7 +43,8 @@ export class CycleClock {
     this.strip = rhythm ? makeStrip(bpm, rhythm) : undefined;
     this.beat = this.strip?.base ?? normalBeat(bpm, lesion);
     this.pcm = synthesise(this.strip ?? this.beat, rate);
-    if (this.strip && this.loop === "systole") this.loop = "cycle";
+    if ((this.strip || lesion === "ar") && this.loop === "systole")
+      this.loop = "cycle";
   }
   private rebase() {
     this.source?.stop();

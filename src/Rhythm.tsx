@@ -30,6 +30,33 @@ export const rhythms = {
     source:
       "https://www.msdmanuals.com/professional/multimedia/image/classic-mobitz-type-i-second-degree-atrioventricular-block",
   },
+  flutter: {
+    title: "Atrial flutter",
+    short: "Flutter",
+    guide:
+      "Look for regular sawtooth waves. Here, four atrial cycles occur for each ventricular beat.",
+    clue: "Follow the repeating sawtooth baseline. The atria activate at 300 bpm with 4:1 conduction, giving a ventricular rate of 75 bpm.",
+    source:
+      "https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/atrial-flutter",
+  },
+  svt: {
+    title: "Regular narrow SVT",
+    short: "SVT",
+    guide:
+      "The narrow QRS complexes are rapid and regular. Separate P waves are hard to see in this example.",
+    clue: "This regular narrow-complex supraventricular tachycardia has no clear preceding P waves. The strip alone cannot establish the exact circuit.",
+    source:
+      "https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/reentrant-paroxysmal-supraventricular-tachycardias-svt",
+  },
+  complete: {
+    title: "Complete heart block",
+    short: "3° AV",
+    guide:
+      "The P waves and slow QRS complexes follow separate rhythms. Watch how their relative positions change.",
+    clue: "Atria and ventricles beat independently. The atrial rhythm is faster than the regular ventricular escape rhythm. There is no consistent PR interval.",
+    source:
+      "https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/atrioventricular-block",
+  },
   af: {
     title: "Atrial fibrillation",
     short: "AF",
@@ -51,6 +78,28 @@ export function interval(s: Slot) {
 export function rhythmReading(strip: Strip, current: StripState) {
   const { slot, event, blocked, waiting, frame, at } = current;
   const af = strip.rhythm === "af";
+  if (strip.fixed) {
+    if (event?.id === "T") return { title: "T wave", text: event.text };
+    if (strip.rhythm === "complete")
+      return event?.id === "P"
+        ? {
+            title: "Independent P wave",
+            text: "This atrial impulse cannot reach the ventricles. The slower escape rhythm continues independently.",
+          }
+        : {
+            title: event?.id === "QRS" ? "Escape beat" : "AV dissociation",
+            text: rhythms.complete.guide,
+          };
+    if (strip.rhythm === "flutter")
+      return {
+        title: event?.id === "QRS" ? "Conducted beat" : "Flutter waves",
+        text: rhythms.flutter.guide,
+      };
+    return {
+      title: event?.id === "QRS" ? "Narrow QRS" : "Rapid rhythm",
+      text: rhythms.svt.guide,
+    };
+  }
   if (blocked)
     return {
       title: "Blocked P wave",
@@ -119,6 +168,9 @@ type FocusProps = {
 };
 function Focus({ strip, current, seek }: FocusProps) {
   const s = current.slot;
+  const independent = strip.independent.filter(
+    (e) => e.peak >= s.start && e.peak < s.end,
+  );
   const shape = useMemo(
     () => signalPoints(strip, s.start, s.end, 480),
     [strip, s],
@@ -155,15 +207,21 @@ function Focus({ strip, current, seek }: FocusProps) {
           />
         </svg>
         <i className="cursor" style={{ left: pct(current.at) }} />
-        {[s.p, s.q, s.t].map(
+        {[s.p, s.q, s.t, ...independent].map(
           (e) =>
             e && (
               <button
-                key={e.id}
+                key={e.peak}
                 style={{ left: pct(e.peak) }}
                 className="landmark"
                 onClick={() => seek(stripPose(strip, e.peak))}
-                aria-label={"Focus " + e.id}
+                aria-label={
+                  "Focus " +
+                  e.id +
+                  (independent.includes(e)
+                    ? " " + (strip.independent.indexOf(e) + 1)
+                    : "")
+                }
               >
                 {e.id}
               </button>
@@ -180,10 +238,12 @@ export function StripPanel({
   current,
   seek,
   choose,
+  more,
   playing,
   explain,
 }: FocusProps & {
   choose: (r: Rhythm) => void;
+  more: () => void;
   playing: boolean;
   explain: () => void;
 }) {
@@ -203,8 +263,11 @@ export function StripPanel({
         <h1>{lesson.title}</h1>
       </div>
       <div className="switchCase">
-        <div className="seg cases">
-          {rhythmIds.map((id) => (
+        <div className="seg cases rhythmCases">
+          {(strip.fixed
+            ? (["flutter", "svt", "complete"] as Rhythm[])
+            : (["sinus", "mobitz", "af"] as Rhythm[])
+          ).map((id) => (
             <button
               key={id}
               aria-label={rhythms[id].title}
@@ -214,8 +277,28 @@ export function StripPanel({
               {rhythms[id].short}
             </button>
           ))}
+          <button
+            className="moreStrips"
+            aria-label="More rhythms"
+            onClick={more}
+            title="All ECG rhythms"
+          >
+            •••
+          </button>
         </div>
         <div className="quick waveJumps">
+          {rhythm === "complete" && (
+            <button
+              onClick={() =>
+                jump(
+                  strip.independent.find((e) => e.peak > current.at + 1) ??
+                    strip.independent[0],
+                )
+              }
+            >
+              Next P
+            </button>
+          )}
           {waves.map((e) => (
             <button
               key={e.id}
@@ -298,11 +381,17 @@ export function StripDetails({
         {strip.rhythm === "mobitz" && "A cross marks an impulse without a QRS."}
       </p>
       <p>
-        {blocked
-          ? "The red cross on the signal overlay marks the site of block in this example. No S1 or S2 is generated by this P wave."
-          : strip.rhythm === "af"
-            ? "Amber atrial shading represents disorganised electrical activity. The ventricles fill passively."
-            : "Follow the gold activation through the atria, AV node and ventricles. Violet marks ventricular recovery."}
+        {strip.fixed
+          ? strip.rhythm === "complete"
+            ? "A red cross marks the block. Gold ventricular activation comes from the escape rhythm."
+            : strip.rhythm === "flutter"
+              ? "Repeating gold activation represents atrial flutter schematically. The circuit is simplified."
+              : "The overlay shows ventricular activation and recovery. Atrial timing is omitted in this example."
+          : blocked
+            ? "The red cross on the signal overlay marks the site of block in this example. No S1 or S2 is generated by this P wave."
+            : strip.rhythm === "af"
+              ? "Amber atrial shading represents disorganised electrical activity. The ventricles fill passively."
+              : "Follow the gold activation through the atria, AV node and ventricles. Violet marks ventricular recovery."}
       </p>
       <p>
         <a target="_blank" rel="noreferrer" href={lesson.source}>

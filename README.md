@@ -1,8 +1,22 @@
 # Lub Dub
 
-Explore heart sounds and ECG rhythms in 3D. Pause an ECG wave or heart sound to see which chambers activate, how the valves move and where blood flows. Compare normal heart sounds, aortic stenosis and mitral regurgitation at the same heart rate.
+Explore heart sounds and ECG rhythms in 3D. Pause an ECG wave or heart sound to see which chambers activate, how the valves move and where blood flows. Compare normal heart sounds, aortic stenosis, mitral regurgitation and aortic regurgitation at the same heart rate.
 
-**Phase 4C · educational prototype.** The 12-lead lesson uses a real ECG. The rhythm strips, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. A licence for Lub Dub’s original code has not yet been selected. The model and third-party licences are listed below.
+**Phase 5 · educational prototype.** The 12-lead lesson uses a real ECG. The rhythm strips, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. A licence for Lub Dub’s original code has not yet been selected. The model and third-party licences are listed below.
+
+![Aortic regurgitation during early diastole](docs/heart-explorer.png)
+
+## Practice
+
+Open **Practice** using the graduation cap. Each round starts with identification and ends with a short case and a mechanism question. Choose from six heart sound questions or eight ECG questions. The quiz hides the explorer and its labels until you check an answer. Select **Inspect in lesson** to compare a separate example at the key moment, then **Return to quiz** to resume the same question.
+
+![Answer feedback after choosing atrial fibrillation on a flutter strip](docs/practice.png)
+
+Each question has two assessment variants. A retry alternates the example and shuffles the choices. Questions, explanations and alternative diagnoses are in [questions.ts](src/questions.ts). These examples need independent clinical review before teaching use.
+
+The browser stores per-question attempts, correct counts, last outcome and last variant under `lubdub.practice.v1`. Scores and missed questions persist locally when storage is available. A reload ends the current round. Reset clears only the practice key. No accounts, uploads or server-side history are involved.
+
+S1 and S2 use filtered recordings from [EPHNOGRAM 1.0.0](https://physionet.org/content/ephnogram/1.0.0/), Kazemnejad, Gordany and Sameni, PhysioNet, under [ODC-By 1.0](https://physionet.org/content/ephnogram/1.0.0/LICENSE.txt). The murmurs are generated. See [audio provenance and processing](docs/audio.md).
 
 ![Lub Dub showing twelve simultaneous ECG leads at the same sample](docs/12-lead.png)
 
@@ -22,31 +36,29 @@ Run `npm test` for the timing checks. After `npm run offline`, run `npm run test
 
 ![Lub Dub showing a blocked impulse in Mobitz I](docs/rhythm-strip.png)
 
-- Select **Listen** to enable synthetic heart sounds. The gold waveform comes from the same samples used by the audio engine. Change the loop from **Full cycle** to **S1 to S2** to repeat that interval, or **Play once** to stop at the end of the trace.
+- Select **Listen** to enable simulated heart sounds. The gold waveform comes from the same samples used by the audio engine. Change the loop from **Full cycle** to **S1 to S2** to repeat that interval, or **Play once** to stop at the end of the trace.
 - Select **P**, **QRS**, **T**, **S1** or **S2** to pause on the event. Scrub anywhere on the traces, then choose **Explain** to inspect the mechanical, electrical and acoustic state. Sinus mode shares the position within the beat. Irregular strips and valve cases retain their own positions.
-- In **ECG**, choose sinus rhythm, Mobitz I or atrial fibrillation. Select a numbered P wave or R peak below the strip and use the waveform buttons to inspect the beat. Turn on **Signal** for illustrative conduction. Select **P4** in Mobitz I to see the blocked impulse, then **Next QRS** to see conduction resume. Read the [ECG lesson notes](docs/ecg-rhythms.md) for clinical references and limitations.
-- Use **−** and **+** beside the speed selector for 0.05× adjustments, or select a speed directly. The 39 choices span 0.10× to 2×. The rate slider changes the simulated rate independently. The recorded lesson keeps the source rate fixed.
+- In **ECG**, choose sinus rhythm, Mobitz I or atrial fibrillation. Open **•••** for the full list, including atrial flutter, regular narrow-complex SVT and complete heart block. These last three have fixed ventricular rates. Select a numbered P wave or R peak below the strip and use the waveform buttons to inspect the beat. Turn on **Signal** for illustrative conduction. Select **P4** in Mobitz I to see the blocked impulse, then **Next QRS** to see conduction resume. Read the [ECG lesson notes](docs/ecg-rhythms.md) for clinical references and limitations.
+- Use **−** and **+** beside the speed selector for 0.05× adjustments, or select a speed directly. The 19 choices span 0.10× to 1×. The rate slider changes the simulated rate independently. The recorded lesson keeps the source rate fixed.
 
 ## Try the comparison
 
-![Compare the valve motion, sound and ECG at mid-ejection](docs/heart-explorer.png)
-
 1. The app opens in Cutaway. The explanation panel gives a listening guide during playback. Pause or scrub to see the event at the cursor, then select the panel for the full explanation, murmur shape, listening site and exam clue.
-2. Select **S1–S2 · 1×** to hear systole on repeat at normal speed. Switch between Normal, AS (aortic stenosis) and MR (mitral regurgitation). Select **Full cycle** from the loop menu to restore the entire beat.
-3. Pause at **Ejection** and enable **Blood flow**. Gold shows oxygenated flow, blue shows deoxygenated flow and pink shows mitral backflow. Tap the valve image to enlarge it. Returning to Normal retains the same valve, camera and phase.
-4. Change heart rate (50–120 bpm) independently of playback speed (0.10–2×). Drag to rotate, pinch or scroll to zoom, and use two fingers or a right drag to pan. The guide lists keyboard controls.
+2. Select **Loop S1–S2** to hear systole on repeat at the selected speed. Switch between Normal, AS (aortic stenosis) and MR (mitral regurgitation). Select **Full cycle** from the loop menu to restore the entire beat. AR (aortic regurgitation) automatically selects the full cycle when leaving the systolic loop. Select **Diastole** to see reverse flow through the aortic valve.
+3. Pause at **Ejection** and enable **Blood flow**. Gold shows oxygenated flow, blue shows deoxygenated flow and pink shows backflow. Tap the valve image to enlarge it. Returning to Normal retains the same valve, camera and phase.
+4. Change heart rate (50–120 bpm) independently of playback speed (0.10–1×). Drag to rotate, pinch or scroll to zoom, and use two fingers or a right drag to pan. The guide lists keyboard controls.
 
 See the [lesson notes](docs/heart-sounds.md) for the simulated timings, sources and open review questions.
 
 ## Synchronisation tests
 
-Run `npm run test:clock` after generating the offline build. The Chrome test compares the cursor with the scheduled Web Audio source at 72 bpm for 60 seconds each at 0.5×, 1× and 2×. It reports the median offset and the difference between median offsets at the beginning and end of each run. A fixed latency can exist even when drift is close to zero. This test does not measure latency from physical speakers, headphones or displays.
+Run `npm run test:clock` after generating the offline build. The Chrome test compares the cursor with the scheduled Web Audio source at 72 bpm for 60 seconds each at 0.25×, 0.5× and 1×. It reports the median offset and the difference between median offsets at the beginning and end of each run. A fixed latency can exist even when drift is close to zero. This test does not measure latency from physical speakers, headphones or displays.
 
 ## Design and limitations
 
-- `src/clock.ts` anchors playback to the Web Audio clock after sound is enabled. The muted initial view uses monotonic time. Seeking or pausing stops the scheduled source. Switching speed regenerates the synthetic buffer at the new duration while retaining the oscillator frequencies. Backgrounding the app pauses playback.
+- `src/clock.ts` anchors playback to the Web Audio clock after sound is enabled. The muted initial view uses monotonic time. Seeking or pausing stops the scheduled source. Switching speed regenerates the synthetic buffer at the new duration while preserving sample pitch. Backgrounding the app pauses playback.
 - `src/cycle.ts` stores events in milliseconds with separate atrial and ventricular timings. The traces start in late filling so P, QRS and T fit in one view. The anatomy uses the start of ventricular contraction as its origin. Conversion helpers connect the two. The chart scales to fit a beat or a strip and is unsuitable for clinical measurements.
-- `src/sound.ts` generates illustrative S1 and S2 and different noise envelopes for the two murmurs. The ECG is deliberately shared across the three cases so the valve comparison isolates the mechanical and acoustic changes.
+- `src/sound.ts` mixes recorded S1 and S2 excerpts with three generated murmur envelopes. The ECG is deliberately shared across the four cases so the valve comparison isolates the mechanical and acoustic changes.
 
 - `src/cycle.ts` maps a normalised cycle to illustrative motion weights, with independent atrial and ventricular motion. It is not a pressure, volume or electrophysiology solver. The initial rate is 72 bpm and playback defaults to half speed. Reduced motion starts paused.
 - `src/viewer.ts` manages two WebGL surfaces, the camera and projected landmarks. `src/anatomy.ts` applies relative morph targets, an anterior section plane and directional markers. A section can expose uncapped edges. Labels are teaching landmarks and can overlap or be occluded at unusual angles.
