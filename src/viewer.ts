@@ -191,8 +191,6 @@ export async function viewer(
   host: HTMLElement,
   detail: HTMLElement,
   p: Playback,
-  refresh: () => void,
-  tick: () => void,
   getBeat: () => Beat,
   getStrip: () => Strip | undefined,
 ): Promise<CameraApi> {
@@ -225,7 +223,6 @@ export async function viewer(
   let prev: View | undefined,
     dirty = true,
     old = "",
-    lastUI = 0,
     req = 0,
     w = 0,
     h = 0;
@@ -267,18 +264,11 @@ export async function viewer(
   controls.addEventListener("change", () => {
     dirty = true;
   });
-  function frame(now: number) {
+  function frame() {
     req = requestAnimationFrame(frame);
     if (p.view !== prev) {
       prev = p.view;
       reset();
-    }
-    if (p.playing) {
-      tick();
-      if (now - lastUI > 22 || !p.playing) {
-        refresh();
-        lastUI = now;
-      }
     }
     controls.update();
     const key = [

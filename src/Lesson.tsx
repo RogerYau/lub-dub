@@ -6,13 +6,11 @@ import {
   type Beat,
   type Frame,
   type CycleEvent,
-  type Lesion,
 } from "./cycle";
 
 export const lessons = {
   normal: {
     title: "Normal cycle",
-    short: "Normal",
     summary:
       "S1 marks the start of ventricular contraction. S2 marks the end of ejection. Listen for the quiet gap.",
     timing: "Two distinct sounds, with no murmur between them.",
@@ -21,7 +19,6 @@ export const lessons = {
   },
   as: {
     title: "Aortic stenosis",
-    short: "AS",
     summary:
       "After S1, blood crosses a narrowed aortic valve. The murmur grows louder, then fades before S2.",
     timing: "A harsh crescendo–decrescendo murmur during ejection.",
@@ -30,7 +27,6 @@ export const lessons = {
   },
   ar: {
     title: "Aortic regurgitation",
-    short: "AR",
     summary:
       "After S2, blood flows back from the aorta into the left ventricle. Listen for a high, blowing sound that fades as the ventricle fills.",
     timing: "An early diastolic decrescendo murmur.",
@@ -39,7 +35,6 @@ export const lessons = {
   },
   mr: {
     title: "Mitral regurgitation",
-    short: "MR",
     summary:
       "Blood leaks back into the left atrium through a gap in the mitral valve. Listen for a steady murmur from S1 to S2.",
     timing: "A blowing pansystolic murmur extending from S1 to S2.",
@@ -47,7 +42,6 @@ export const lessons = {
     clue: "Follow the sound across systole. Its intensity stays fairly even in this example.",
   },
 };
-export const cases = Object.keys(lessons) as Lesion[];
 
 export function soundAt(beat: Beat, at: number, audible?: CycleEvent) {
   const murmur = beat.murmur(at) > 0;
@@ -100,12 +94,7 @@ export function Moment({
           ? lesson.summary
           : mechanics(frame.i, beat.lesion)));
   return (
-    <button
-      className="moment"
-      onClick={explain}
-      aria-label="Open full explanation"
-      aria-describedby="moment-summary"
-    >
+    <button className="moment" onClick={explain} aria-haspopup="dialog">
       <span className="momentHeader">
         <BookOpen size={16} />
         <strong>{caption}</strong>

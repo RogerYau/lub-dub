@@ -17,6 +17,10 @@ try {
   const btn = (name) =>
     p.getByRole("button", { name, exact: typeof name === "string" });
   const click = (name) => btn(name).click();
+  const choose = async (name) => {
+    await p.locator(".casePicker").click();
+    await p.locator(".caseRow").getByText(name, { exact: true }).click();
+  };
   const q = p.locator(".practice");
   const history = () =>
     p.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "{}"), storageKey);
@@ -36,25 +40,23 @@ try {
   await p.goto(pathToFileURL("dist/Lub-Dub.html").href);
   await p.waitForSelector("#detail canvas");
   await p.getByLabel("Playback speed").selectOption("0.35");
-  await click("Loop S1 to S2");
+  await click("Loop S1–S2");
   assert.equal(await p.getByLabel("Playback speed").inputValue(), "0.35");
-  await click("Aortic regurgitation");
+  await choose("Aortic regurgitation");
   await click("Pause in early diastole");
   assert.equal(await p.getByLabel("Loop range").inputValue(), "cycle");
-  await click("Open full explanation");
+  await p.locator("button.moment").click();
   assert.match(await p.locator(".explanation").innerText(), /incomplete seal/);
   await p.keyboard.press("Escape");
   await click("ECG");
-  await click("More rhythms");
-  await click(/^Atrial flutter Look/);
   for (const rhythm of [
     "Atrial flutter",
     "Regular narrow SVT",
     "Complete heart block",
   ]) {
-    await click(rhythm);
+    await choose(rhythm);
     assert.ok(await p.locator(".rate input").isDisabled());
-    await click("Open full explanation");
+    await p.locator("button.moment").click();
     assert.ok((await p.locator(".stripDetails").innerText()).includes(rhythm));
     await p.keyboard.press("Escape");
   }

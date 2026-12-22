@@ -189,6 +189,9 @@ export function Practice({
     try {
       fail(false);
       const audio = (ctx.current ??= new AudioContext());
+      audio.onstatechange = () => {
+        if (audio.state !== "running" && source.current) stop();
+      };
       const node = audio.createBufferSource();
       const beat = normalBeat(bpm, q.example as Lesion);
       const samples = synthesise(beat, speed, round.variant);

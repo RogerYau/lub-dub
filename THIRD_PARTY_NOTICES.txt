@@ -261,3 +261,13 @@ https://doi.org/10.13026/tjtq-5911
 https://physionet.org/content/ephnogram/1.0.0/
 https://physionet.org/content/ephnogram/1.0.0/LICENSE.txt
 https://opendatacommons.org/licenses/by/1-0/
+
+Heart geometry and its adaptation in public/heart.glb
+Z-Anatomy by Gauthier Kervyn and contributors, based on BodyParts3D by
+Kousaku Okubo and the Database Center for Life Science. Lub Dub isolates
+the heart, trims vessels, adds thickness, reduces geometry, changes
+materials and adds motion and overlays. Adapted model under CC BY-SA 4.0.
+https://github.com/Z-Anatomy/Models-of-human-anatomy/tree/bb293be456f6d2245191f37752d14ec76894740d
+https://creativecommons.org/licenses/by-sa/4.0/
+BodyParts3D licence in the original atlas
+https://creativecommons.org/licenses/by-sa/2.1/jp/

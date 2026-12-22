@@ -2,9 +2,19 @@
 
 Explore heart sounds and ECG rhythms in 3D. Pause an ECG wave or heart sound to see which chambers activate, how the valves move and where blood flows. Compare normal heart sounds, aortic stenosis, mitral regurgitation and aortic regurgitation at the same heart rate.
 
-**Phase 5 · educational prototype.** The 12-lead lesson uses a real ECG. The rhythm strips, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. A licence for Lub Dub’s original code has not yet been selected. The model and third-party licences are listed below.
+**Phase 6 · local educational prototype.** The 12-lead lesson uses a real ECG. The rhythm strips, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. A licence for Lub Dub’s original code has not yet been selected. The model and third-party licences are listed below.
 
-![Aortic regurgitation during early diastole](docs/heart-explorer.png)
+![Aortic stenosis at mid-ejection](docs/heart-explorer.png)
+
+## Choose a case
+
+Open the case name in the side panel or select **Cases**. The library groups four heart sounds, six ECG rhythms and one recorded 12-lead example. Each entry has a short clue. The small simulated traces show the characteristic shape. The check marks the current selection.
+
+![Choosing an ECG rhythm](docs/case-library.png)
+
+Use the previous and next case arrows to compare examples. With the case name focused, Left and Right do the same. In the library, use Up and Down to move through a group, Enter to select or Escape to cancel. Playback pauses while the library is open. Returning to a simulation resumes a previously playing simulation.
+
+Use the sliders icon beside the case count for **Playback settings**. Try 0.25× to read explanations, or adjust the speed in 0.05× steps. The same panel controls rate in single beats per minute, volume and the loop. The timeline controls still work independently.
 
 ## Practice
 
@@ -28,7 +38,7 @@ Contains data from [LUDB 1.0.1](https://physionet.org/content/ludb/1.0.1/), reco
 
 ## Run
 
-Use Node.js 22.18+ and a WebGL 2 browser. From this folder run `npm ci`, then `npm run dev`. Open the URL printed by Vite. To make an offline copy run `npm run offline` and open `dist/Lub-Dub.html` in Chrome or another modern desktop browser. The standalone file includes the model, font, code and styling. No login, analytics, network fetches or API keys are required to run it.
+Use Node.js 22.18+ and a current browser. WebGL 2 enables the 3D model. A synchronised 2D chamber diagram takes over if 3D fails. From this folder run `npm ci`, then `npm run dev`. Open the URL printed by Vite. To make an offline copy run `npm run offline` and open `dist/Lub-Dub.html` in Chrome or another modern desktop browser. The standalone file includes the model, font, code and styling. No login, analytics, network fetches or API keys are required to run it.
 
 Run `npm test` for the timing checks. After `npm run offline`, run `npm run test:browser` with Google Chrome installed. The browser suite checks the offline build, interactions and viewport bounds. Use `npm run build` for the regular web build with a separately cached model.
 
@@ -38,7 +48,7 @@ Run `npm test` for the timing checks. After `npm run offline`, run `npm run test
 
 - Select **Listen** to enable simulated heart sounds. The gold waveform comes from the same samples used by the audio engine. Change the loop from **Full cycle** to **S1 to S2** to repeat that interval, or **Play once** to stop at the end of the trace.
 - Select **P**, **QRS**, **T**, **S1** or **S2** to pause on the event. Scrub anywhere on the traces, then choose **Explain** to inspect the mechanical, electrical and acoustic state. Sinus mode shares the position within the beat. Irregular strips and valve cases retain their own positions.
-- In **ECG**, choose sinus rhythm, Mobitz I or atrial fibrillation. Open **•••** for the full list, including atrial flutter, regular narrow-complex SVT and complete heart block. These last three have fixed ventricular rates. Select a numbered P wave or R peak below the strip and use the waveform buttons to inspect the beat. Turn on **Signal** for illustrative conduction. Select **P4** in Mobitz I to see the blocked impulse, then **Next QRS** to see conduction resume. Read the [ECG lesson notes](docs/ecg-rhythms.md) for clinical references and limitations.
+- In **ECG**, choose sinus rhythm, Mobitz I or atrial fibrillation. Open the rhythm name for the full list, including atrial flutter, regular narrow-complex SVT and complete heart block. These last three have fixed ventricular rates. Select a numbered P wave or R peak below the strip and use the waveform buttons to inspect the beat. Turn on **Signal** for illustrative conduction. Select **P4** in Mobitz I to see the blocked impulse, then **Next QRS** to see conduction resume. Read the [ECG lesson notes](docs/ecg-rhythms.md) for clinical references and limitations.
 - Use **−** and **+** beside the speed selector for 0.05× adjustments, or select a speed directly. The 19 choices span 0.10× to 1×. The rate slider changes the simulated rate independently. The recorded lesson keeps the source rate fixed.
 
 ## Try the comparison
@@ -50,17 +60,22 @@ Run `npm test` for the timing checks. After `npm run offline`, run `npm run test
 
 See the [lesson notes](docs/heart-sounds.md) for the simulated timings, sources and open review questions.
 
+## Verify and contribute
+
+See the [verification record](docs/verification.md), [contribution guide](CONTRIBUTING.md) and [local rehearsal and optional deployment instructions](docs/deployment.md). The prototype is local. No publishing workflow runs on a commit.
+
 ## Synchronisation tests
 
 Run `npm run test:clock` after generating the offline build. The Chrome test compares the cursor with the scheduled Web Audio source at 72 bpm for 60 seconds each at 0.25×, 0.5× and 1×. It reports the median offset and the difference between median offsets at the beginning and end of each run. A fixed latency can exist even when drift is close to zero. This test does not measure latency from physical speakers, headphones or displays.
 
 ## Design and limitations
 
-- `src/clock.ts` anchors playback to the Web Audio clock after sound is enabled. The muted initial view uses monotonic time. Seeking or pausing stops the scheduled source. Switching speed regenerates the synthetic buffer at the new duration while preserving sample pitch. Backgrounding the app pauses playback.
+- `src/clock.ts` anchors playback to the Web Audio clock after sound is enabled. The muted initial view uses monotonic time. Seeking or pausing stops the scheduled source. Switching speed regenerates the synthetic buffer at the new duration while preserving sample pitch. Backgrounding the app or suspending an active audio context pauses playback.
 - `src/cycle.ts` stores events in milliseconds with separate atrial and ventricular timings. The traces start in late filling so P, QRS and T fit in one view. The anatomy uses the start of ventricular contraction as its origin. Conversion helpers connect the two. The chart scales to fit a beat or a strip and is unsuitable for clinical measurements.
 - `src/sound.ts` mixes recorded S1 and S2 excerpts with three generated murmur envelopes. The ECG is deliberately shared across the four cases so the valve comparison isolates the mechanical and acoustic changes.
 
 - `src/cycle.ts` maps a normalised cycle to illustrative motion weights, with independent atrial and ventricular motion. It is not a pressure, volume or electrophysiology solver. The initial rate is 72 bpm and playback defaults to half speed. Reduced motion starts paused.
+- `src/main.tsx` drives time independently of rendering. `src/Controls.tsx` shares a case picker and settings across the simulations. `src/Diagram.tsx` reads the same state if anatomy loading or WebGL fails.
 - `src/viewer.ts` manages two WebGL surfaces, the camera and projected landmarks. `src/anatomy.ts` applies relative morph targets, an anterior section plane and directional markers. A section can expose uncapped edges. Labels are teaching landmarks and can overlap or be occluded at unusual angles.
 - The source includes three aortic and three pulmonary leaflets, but only three atrioventricular leaflet meshes in total. The mitral and tricuspid valves are incomplete. Chamber deformation and leaflet travel are approximations.
 - `src/valve.ts` generates separate three-cusp aortic and two-leaflet mitral study models with fixed attachment curves. Restriction changes excursion and texture, with no severity scale or measured pressure gradient. It is not a patient-specific zoom of the asset.

@@ -46,10 +46,14 @@ try {
   await p.waitForSelector("#detail canvas");
   const find = (name) => p.getByRole("button", { name, exact: true });
   const click = (name) => find(name).click();
+  const choose = async (name) => {
+    await p.locator(".casePicker").click();
+    await p.locator(".caseRow").getByText(name, { exact: true }).click();
+  };
   const stamp = () => p.getByLabel("Scrub cardiac cycle").inputValue();
   const read = () => p.locator(".tracktop span").innerText();
   assert.equal(await find("Cutaway").getAttribute("aria-pressed"), "true");
-  assert.ok(await find("Open full explanation").isVisible());
+  assert.ok(await p.locator("button.moment").isVisible());
   await click("Exterior");
   await click("Cutaway");
   const initial = await stamp();
@@ -65,26 +69,26 @@ try {
   await click("Pause at mid-ejection");
   assert.equal(await read(), "Ejection");
   const peak = await stamp();
-  await click("Aortic stenosis");
+  await choose("Aortic stenosis");
   assert.equal(await stamp(), peak);
   assert.match(await p.locator(".meaning").innerText(), /narrowed/);
-  await click("Open full explanation");
+  await p.locator("button.moment").click();
   assert.match(await p.locator("dialog[open]").innerText(), /carotids/);
   await click("Close explanation");
-  await click("Mitral regurgitation");
+  await choose("Mitral regurgitation");
   assert.equal(await stamp(), peak);
   await click("Mitral valve");
-  await click("Normal");
+  await choose("Normal cycle");
   assert.equal(await find("Mitral valve").getAttribute("aria-pressed"), "true");
-  await click("Mitral regurgitation");
+  await choose("Mitral regurgitation");
   await click("Inspect S1");
   assert.match(await p.locator(".meaning").innerText(), /gap/);
-  await click("Open full explanation");
+  await p.locator("button.moment").click();
   assert.match(await p.locator("dialog[open]").innerText(), /axilla/);
   await click("Close explanation");
   await click("Cutaway");
   await click("Pause at mid-ejection");
-  await click("Aortic stenosis");
+  await choose("Aortic stenosis");
   await click("Next phase");
   assert.equal(await read(), "Relaxation");
   await click("Previous phase");
@@ -135,7 +139,7 @@ try {
   await p.locator("button.explain").click();
   assert.ok((await p.locator("dialog[open]").innerText()).includes("S2"));
   await click("Close explanation");
-  await click("Enable sound");
+  await click("Listen · Enable sound");
   await p.waitForSelector('[aria-label="Mute sound"]');
   await p.getByLabel("Loop range").selectOption("systole");
   await p.waitForTimeout(270);
@@ -149,18 +153,18 @@ try {
   assert.ok(Number(await stamp()) >= 999);
   await click("Mute sound");
   await p.getByLabel("Loop range").selectOption("cycle");
-  await click("Normal");
-  await click("Case library");
+  await choose("Normal cycle");
+  await click("Cases");
   await p.locator(".caseRow").filter({ hasText: "Aortic stenosis" }).click();
   assert.equal(
-    await find("Aortic stenosis").getAttribute("aria-pressed"),
-    "true",
+    await p.locator(".casePicker span").innerText(),
+    "Aortic stenosis",
   );
-  await click("Normal");
-  await click("Enable sound");
+  await choose("Normal cycle");
+  await click("Listen · Enable sound");
   await p.waitForFunction(() => window.audioProbe.live.size === 1);
   await p.getByLabel("Playback speed").selectOption("1");
-  await click("Aortic stenosis");
+  await choose("Aortic stenosis");
   await p.getByLabel("Heart rate").press("Home");
   await click("Inspect S1");
   const audio = await p.evaluate(() => [
@@ -172,14 +176,14 @@ try {
   assert.equal(audio[1], 0);
   assert.ok(audio[2] >= 4);
   await click("Mute sound");
-  await click("Normal");
+  await choose("Normal cycle");
   await p.locator(".chart").click({ position: { x: 35, y: 25 } });
   assert.ok(Number(await stamp()) < 150);
   console.log(
     "ECG landmarks, sound, loop, one-shot, explanation, mode continuity and trace seek passed",
   );
-  await click("Mitral regurgitation");
-  await click("Loop S1 to S2");
+  await choose("Mitral regurgitation");
+  await click("Loop S1–S2");
   assert.equal(await p.getByLabel("Loop range").inputValue(), "systole");
   assert.equal(await p.getByLabel("Playback speed").inputValue(), "1");
   await click("Pause");
@@ -189,7 +193,7 @@ try {
   await click("Speed up");
   assert.equal(await p.getByLabel("Playback speed").inputValue(), "1");
   await click("ECG");
-  await click("Mobitz I");
+  await choose("Mobitz I");
   assert.match(await p.locator(".meaning").innerText(), /No QRS/);
   const blocked = await stamp();
   await p.getByLabel("Playback speed").selectOption("0.1");
@@ -197,7 +201,7 @@ try {
   assert.ok(await find("Slow down").isDisabled());
   await click("Speed up");
   assert.equal(await p.getByLabel("Playback speed").inputValue(), "0.15");
-  await click("Open full explanation");
+  await p.locator("button.moment").click();
   assert.match(await p.locator("dialog[open]").innerText(), /Wenckebach/);
   await click("Close explanation");
   await click("Next QRS");
@@ -212,14 +216,14 @@ try {
   await click("Heart sounds");
   await click("ECG");
   assert.equal(await stamp(), blocked);
-  await click("Atrial fibrillation");
+  await choose("Atrial fibrillation");
   assert.equal(await find("Inspect P").count(), 0);
   assert.match(await p.locator(".focusInfo").innerText(), /RR/);
-  await click("Inspect QRS 3");
-  await click("Enable sound");
+  await click("Inspect R3 · QRS");
+  await click("Listen · Enable sound");
   await p.getByLabel("Playback speed").selectOption("0.85");
-  await click("Mobitz I");
-  await click("Inspect P wave 4");
+  await choose("Mobitz I");
+  await click("Inspect P4 · P wave");
   assert.equal(await stamp(), blocked);
   assert.deepEqual(
     await p.evaluate(() => [
@@ -239,7 +243,7 @@ try {
   for (const mode of ["sounds", "ECG"]) {
     if (mode === "ECG") {
       await click("Focus ECG");
-      await click("Mobitz I");
+      await choose("Mobitz I");
     }
     for (const [width, height] of [
       [1440, 900],
@@ -255,8 +259,8 @@ try {
       await p.setViewportSize({ width, height });
       await p.waitForTimeout(180);
       if (mode === "sounds") await click("Pause at mid-ejection");
-      else await click("Inspect P wave 4");
-      assert.ok(await find("Open full explanation").isVisible());
+      else await click("Inspect P4 · P wave");
+      assert.ok(await p.locator("button.moment").isVisible());
       const layout = await p.evaluate(() => {
         const inc = (el) => {
           const r = el.getBoundingClientRect();
@@ -312,7 +316,7 @@ try {
     }
   }
   await p.setViewportSize({ width: 390, height: 844 });
-  await click("Sinus rhythm");
+  await choose("Sinus rhythm");
   await click("Inspect P");
   assert.match(await p.locator(".meaning").innerText(), /atria depolarise/);
   await click("Explain this moment");
@@ -328,7 +332,7 @@ try {
   assert.equal(origin, "1665");
   assert.equal(await p.locator(".leadMatrix button").count(), 12);
   assert.equal(await p.getByRole("slider", { name: "Heart rate" }).count(), 0);
-  await click("Recording information");
+  await click("LUDB 56 · Recorded ECG · Recording information");
   assert.match(await p.locator("dialog[open]").innerText(), /ODC Attribution/);
   await click("Close recording information");
   await find("Focus lead V2").press("Enter");

@@ -547,26 +547,6 @@ svg.lead {
   font-size: 14px;
   padding: 7px 9px;
 }
-.caseRow {
-  width: 100%;
-  text-align: left;
-  justify-content: space-between;
-  border: 1px solid var(--line);
-  padding: 15px 16px;
-  margin-top: 15px;
-}
-.caseRow small {
-  display: block;
-  font-size: 13px;
-  font-weight: 500;
-  color: #c6d6e8;
-  margin-top: 5px;
-}
-.caseRow[aria-pressed="true"] {
-  border-color: #287667;
-  background: #173439;
-  color: var(--mint);
-}
 @media (max-width: 880px) and (orientation: portrait), (max-width: 690px) {
   .library.page {
     display: flex;

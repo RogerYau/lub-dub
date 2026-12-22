@@ -24,10 +24,7 @@ const html = source
   );
 if (!code || html.match(/(?:href|src)="\.\/assets\//))
   throw Error("Expected a single CSS and JS bundle");
-const credits = fs
-  .readFileSync("THIRD_PARTY_NOTICES.txt", "utf8")
-  .replaceAll("-->", "-- >");
-fs.writeFileSync(
-  process.argv[2] || "dist/Lub-Dub.html",
-  html + "\n<!--\n" + credits + "\n-->",
-);
+// Third-party notices ship in the Guide in both builds.
+if (!code.includes("EPHNOGRAM") || !code.includes("Manrope Project Authors"))
+  throw Error("Missing third-party notices");
+fs.writeFileSync(process.argv[2] || "dist/Lub-Dub.html", html);

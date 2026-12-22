@@ -6,7 +6,6 @@ import {
   names,
   type Strip,
   type StripState,
-  type Rhythm,
   type Slot,
   type CycleEvent,
 } from "./cycle";
@@ -14,7 +13,6 @@ import {
 export const rhythms = {
   sinus: {
     title: "Sinus rhythm",
-    short: "Sinus",
     guide:
       "Each P wave leads to a QRS complex. Compare the PR intervals across the strip to see the steady delay.",
     clue: "Look for one P wave before every QRS and a consistent PR interval.",
@@ -23,7 +21,6 @@ export const rhythms = {
   },
   mobitz: {
     title: "Mobitz I",
-    short: "Mobitz I",
     guide:
       "The PR interval grows longer until a P wave has no QRS. Select a red P to see where conduction stops.",
     clue: "Wenckebach groups repeat here. The first PR interval after the pause is the shortest.",
@@ -32,7 +29,6 @@ export const rhythms = {
   },
   flutter: {
     title: "Atrial flutter",
-    short: "Flutter",
     guide:
       "Look for regular sawtooth waves. Here, four atrial cycles occur for each ventricular beat.",
     clue: "Follow the repeating sawtooth baseline. The atria activate at 300 bpm with 4:1 conduction, giving a ventricular rate of 75 bpm.",
@@ -41,7 +37,6 @@ export const rhythms = {
   },
   svt: {
     title: "Regular narrow SVT",
-    short: "SVT",
     guide:
       "The narrow QRS complexes are rapid and regular. Separate P waves are hard to see in this example.",
     clue: "This regular narrow-complex supraventricular tachycardia has no clear preceding P waves. The strip alone cannot establish the exact circuit.",
@@ -50,7 +45,6 @@ export const rhythms = {
   },
   complete: {
     title: "Complete heart block",
-    short: "3° AV",
     guide:
       "The P waves and slow QRS complexes follow separate rhythms. Watch how their relative positions change.",
     clue: "Atria and ventricles beat independently. The atrial rhythm is faster than the regular ventricular escape rhythm. There is no consistent PR interval.",
@@ -59,7 +53,6 @@ export const rhythms = {
   },
   af: {
     title: "Atrial fibrillation",
-    short: "AF",
     guide:
       "Look for uneven spacing between QRS complexes and no distinct P waves. Compare successive RR intervals.",
     clue: "A disorganised atrial signal reaches the ventricles irregularly. Look for irregular RR intervals without repeating P waves.",
@@ -67,7 +60,6 @@ export const rhythms = {
       "https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/atrial-fibrillation",
   },
 };
-export const rhythmIds = Object.keys(rhythms) as Rhythm[];
 export function interval(s: Slot) {
   return s.pr !== undefined
     ? "PR " + Math.round(s.pr) + " ms"
@@ -237,13 +229,9 @@ export function StripPanel({
   strip,
   current,
   seek,
-  choose,
-  more,
   playing,
   explain,
 }: FocusProps & {
-  choose: (r: Rhythm) => void;
-  more: () => void;
   playing: boolean;
   explain: () => void;
 }) {
@@ -255,37 +243,7 @@ export function StripPanel({
   const waves = [slot.p, slot.q, slot.t].filter((e): e is CycleEvent => !!e);
   return (
     <>
-      <div className="intro">
-        <div className="eyebrow">
-          <span />
-          Rhythm strip · Simulated
-        </div>
-        <h1>{lesson.title}</h1>
-      </div>
       <div className="switchCase">
-        <div className="seg cases rhythmCases">
-          {(strip.fixed
-            ? (["flutter", "svt", "complete"] as Rhythm[])
-            : (["sinus", "mobitz", "af"] as Rhythm[])
-          ).map((id) => (
-            <button
-              key={id}
-              aria-label={rhythms[id].title}
-              aria-pressed={id === rhythm}
-              onClick={() => choose(id)}
-            >
-              {rhythms[id].short}
-            </button>
-          ))}
-          <button
-            className="moreStrips"
-            aria-label="More rhythms"
-            onClick={more}
-            title="All ECG rhythms"
-          >
-            •••
-          </button>
-        </div>
         <div className="quick waveJumps">
           {rhythm === "complete" && (
             <button
@@ -328,8 +286,7 @@ export function StripPanel({
       </div>
       <button
         className={"moment" + (blocked && !playing ? " blocked" : "")}
-        aria-label="Open full explanation"
-        aria-describedby="strip-summary"
+        aria-haspopup="dialog"
         onClick={explain}
       >
         <span className="momentHeader">

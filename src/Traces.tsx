@@ -106,7 +106,7 @@ export function Traces({
           ECG
         </button>
         <button
-          aria-label="Focus sounds"
+          aria-label="Focus sound"
           aria-pressed={soundMode}
           title="Focus on heart sounds"
           onClick={() => mode(true)}
@@ -149,7 +149,12 @@ export function Traces({
               <button
                 className="metric"
                 title={interval(s)}
-                aria-label={interval(s) + " at position " + (s.index + 1)}
+                aria-label={
+                  (s.q ? "" : "P × · ") +
+                  interval(s) +
+                  " at position " +
+                  (s.index + 1)
+                }
                 onPointerDown={(ev) => ev.stopPropagation()}
                 onClick={() => seek(stripPose(strip, (s.p ?? s.q)!.peak))}
               >
@@ -232,7 +237,13 @@ export function Traces({
       <div className="extras">
         <div className="listening">
           <button
-            aria-label={clock.muted ? "Enable sound" : "Mute sound"}
+            aria-label={
+              clock.failed
+                ? "Retry sound"
+                : clock.muted
+                  ? "Listen · Enable sound"
+                  : "Mute sound"
+            }
             title={clock.muted ? "Enable sound" : "Mute sound"}
             className="sound"
             aria-pressed={!clock.muted}

@@ -1,0 +1,174 @@
+import {
+  recordedState,
+  recordIndex,
+  type Beat,
+  type Frame,
+  type Playback,
+  type StripState,
+} from "./cycle";
+import { leads } from "./ludb";
+
+// The four chambers share the 3D viewer’s contraction and activation state.
+export function Diagram({
+  p,
+  state,
+  current,
+  beat,
+  at,
+}: {
+  p: Playback;
+  state: Frame;
+  current?: StripState;
+  beat: Beat;
+  at: number;
+}) {
+  const signal = p.recording
+    ? recordedState(leads[1], recordIndex(p.t))
+    : current;
+  const f = signal?.frame ?? state;
+  const active = p.conduction && signal;
+  const atria = active && (signal.a >= 0 || signal.af);
+  const ventricles = active && signal.v >= 0;
+  const recovery = active && signal.recovery >= 0;
+  const leak = p.recording ? 0 : beat.murmur(at);
+  const ar = beat.lesion === "ar" ? leak : 0;
+  const mr = beat.lesion === "mr" ? leak : 0;
+  const narrow = !p.recording && beat.lesion === "as";
+  const arrow = (
+    x: number,
+    y: number,
+    d: number,
+    opacity: number,
+    color: string,
+  ) =>
+    p.flow &&
+    !p.recording &&
+    opacity > 0.03 && (
+      <path
+        transform={`translate(${x} ${y}) scale(1 ${d})`}
+        stroke={color}
+        opacity={Math.min(1, opacity * 1.6)}
+        strokeWidth="4"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M0 -21V20 M-8 12L0 21L8 12"
+      />
+    );
+  const label =
+    active && signal.avStop
+      ? "AV block"
+      : atria
+        ? "Atrial activity"
+        : ventricles
+          ? "Ventricular activation"
+          : recovery
+            ? "Ventricular recovery"
+            : ar > 0
+              ? "Aortic leak"
+              : mr > 0
+                ? "Mitral leak"
+                : narrow
+                  ? "Aortic stenosis"
+                  : "";
+  return (
+    <div
+      className="diagram"
+      role="img"
+      aria-label={"2D chamber diagram. " + label}
+    >
+      <svg viewBox="0 0 360 294" aria-hidden>
+        <g strokeWidth="13" strokeLinecap="round" stroke="#99656b" fill="none">
+          <path d="M205 189V69Q205 26 233 26H256" />
+          <path stroke="#607da4" d="M155 189V69Q155 26 127 26H104" />
+        </g>
+        {[false, true].map((left) => {
+          const x = left ? 247 : 113;
+          const stroke = left ? "#ff8b89" : "#89b9ef",
+            fill = left ? "#762e42" : "#284c78";
+          const out = left ? 205 : 155;
+          const opening = left
+            ? f.open * (narrow ? 0.36 : 1) + ar * 0.26
+            : f.open;
+          const gap = f.inflow * 16 + (left ? mr * 6 : 0);
+          return (
+            <g key={x}>
+              <g fill={fill} stroke={stroke} strokeWidth="3">
+                <ellipse
+                  cx={x}
+                  cy="91"
+                  rx={49 - f.atrium * 6}
+                  ry={41 - f.atrium * 4}
+                  stroke={atria ? "#ffd274" : stroke}
+                />
+                <path
+                  transform={`translate(${x} 199) scale(${1 - f.vent * 0.16} ${1 - f.vent * 0.19})`}
+                  d="M-58 -3 Q-58 -55 0 -55 Q58 -55 58 -3 Q58 65 0 65 Q-58 65 -58 -3Z"
+                  stroke={
+                    ventricles ? "#ffd274" : recovery ? "#caa7ff" : stroke
+                  }
+                  strokeWidth={ventricles || recovery ? 6 : 3}
+                />
+              </g>
+              <g
+                fill="none"
+                stroke="#ffe0a0"
+                strokeWidth="5"
+                strokeLinecap="round"
+              >
+                <path
+                  d={`M${x - 23} 137 L${x - gap} ${137 + gap} M${x + 23} 137 L${x + gap} ${137 + gap}`}
+                />
+                <path
+                  d={`M${out - 12} 128 l${12 - opening * 11} ${-opening * 11} M${out + 12} 128 l${opening * 11 - 12} ${-opening * 11}`}
+                />
+              </g>
+              {arrow(x, 139, 1, f.inflow, left ? "#ffcc7b" : "#89e3ff")}
+              {arrow(out, 129, -1, f.open, left ? "#ffcc7b" : "#89e3ff")}
+              {p.labels && (
+                <g
+                  textAnchor="middle"
+                  fill="#fff"
+                  fontSize="14"
+                  fontWeight="650"
+                >
+                  <text x={x} y="87">
+                    {left ? "Left" : "Right"}
+                    <tspan x={x} dy="16">
+                      atrium
+                    </tspan>
+                  </text>
+                  <text x={x} y="201">
+                    {left ? "Left" : "Right"}
+                    <tspan x={x} dy="16">
+                      ventricle
+                    </tspan>
+                  </text>
+                </g>
+              )}
+            </g>
+          );
+        })}
+        {arrow(205, 129, 1, ar, "#ff83b7")}
+        {arrow(247, 139, -1, mr, "#ff83b7")}
+        {active && signal.avStop && (
+          <path
+            strokeWidth="5"
+            stroke="#ff8488"
+            d="M170 125l20 20m0 -20l-20 20"
+          />
+        )}
+        <text
+          x="180"
+          y="286"
+          textAnchor="middle"
+          fill="#aee7e3"
+          fontSize="15"
+          fontWeight="700"
+        >
+          {label}
+        </text>
+      </svg>
+    </div>
+  );
+}

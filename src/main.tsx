@@ -1,3 +1,4 @@
+import notices from "../THIRD_PARTY_NOTICES.txt?raw";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -61,25 +62,27 @@ import {
   type Playback,
   type View,
 } from "./cycle";
+import { Diagram } from "./Diagram";
 import { viewer, type CameraApi } from "./viewer";
 
 import { CycleClock } from "./clock";
 import { Traces } from "./Traces";
 import "./monitor.css";
-import { Moment, ListeningNotes, lessons, cases, soundAt } from "./Lesson";
+import { Moment, ListeningNotes, soundAt } from "./Lesson";
 import "./lesson.css";
-import {
-  rhythms,
-  rhythmIds,
-  StripPanel,
-  StripDetails,
-  rhythmReading,
-} from "./Rhythm";
+import { StripPanel, StripDetails, rhythmReading } from "./Rhythm";
 import "./rhythm.css";
 import { Recording } from "./Recording";
 import { leads } from "./ludb";
 import { Practice } from "./Practice";
 import type { Question } from "./questions";
+import {
+  CaseHead,
+  CaseLibrary,
+  Settings,
+  isSound,
+  type Selection,
+} from "./Controls";
 const views: View[] = ["Exterior", "Cutaway", "Valve"];
 
 function Logo() {
@@ -233,7 +236,33 @@ function App() {
             ),
       );
   }
-  const library = useRef<HTMLDialogElement>(null);
+  const [panel, showPanel] = useState<"library" | "settings" | null>(null);
+  const resume = useRef(false);
+  function openLibrary() {
+    resume.current = p.playing;
+    set({ playing: false });
+    showPanel("library");
+  }
+  function dismiss() {
+    if (panel === "library" && resume.current && !document.hidden)
+      set({ playing: true });
+    showPanel(null);
+  }
+  function selectExample(id: Selection) {
+    const wasPlaying = panel === "library" ? resume.current : p.playing;
+    const same = id === (p.recording ? "record" : (p.rhythm ?? p.lesion));
+    if (!same) {
+      if (id === "record") openRecord();
+      else {
+        const keepPlaying = wasPlaying && !p.recording;
+        if (p.recording) leaveRecord();
+        if (isSound(id)) condition(id);
+        else choose(id);
+        if (keepPlaying !== p.playing) set({ playing: keepPlaying });
+      }
+    } else if (panel === "library" && wasPlaying) set({ playing: true });
+    showPanel(null);
+  }
   const detail = useRef<HTMLDialogElement>(null);
   function seek(t: number) {
     set({ playing: false, t });
@@ -274,6 +303,7 @@ function App() {
   const practiceLabel = returning ? "Return to quiz" : "Practice";
   const QuizIcon = returning ? Undo2 : GraduationCap;
   const guide = useRef<HTMLDialogElement>(null);
+  const [fallback, setFallback] = useState(false);
   const [status, load] = useState("Preparing anatomy…");
   const [full, changeFull] = useState(false);
   const [bigger, large] = useState(false);
@@ -308,19 +338,34 @@ function App() {
       !p.playing &&
       !p.recording &&
       !clock.muted &&
-      clock.ctx?.state === "suspended"
+      clock.ctx &&
+      clock.ctx.state !== "running"
     )
-      void clock.ctx.resume();
+      void clock.sound(true).then(refresh);
     set({ playing: !p.playing });
   }
   useEffect(() => {
     let stopped = false;
+    const host = main.current!,
+      detailHost = small.current!;
+    const fallbackView = () => {
+      if (stopped) return;
+      api.current?.dispose();
+      api.current = null;
+      host.replaceChildren();
+      detailHost.replaceChildren();
+      load("");
+      large(false);
+      setFallback(true);
+      set({ view: "Cutaway" });
+    };
+    host.addEventListener("webglcontextlost", fallbackView, true);
+    detailHost.addEventListener("webglcontextlost", fallbackView, true);
     const start = viewer(
       main.current!,
       small.current!,
       p,
-      refresh,
-      () => clock.tick(),
+
       () => clock.beat,
       () => clock.strip,
     )
@@ -333,15 +378,13 @@ function App() {
         load("");
       })
       .catch((err) => {
-        console.error(err);
-        load("Could not start 3D. Check WebGL and reload.");
-        set({ playing: false });
+        console.warn("Using the 2D diagram", err);
+        fallbackView();
       });
     function key(e: KeyboardEvent) {
       if (
         document.querySelector("dialog[open]") ||
         guide.current?.open ||
-        library.current?.open ||
         detail.current?.open ||
         e.altKey ||
         e.metaKey ||
@@ -360,7 +403,11 @@ function App() {
       if (e.key.toLowerCase() === "r") api.current?.reset();
     }
     const hidden = () => {
-      if (document.hidden && p.playing) set({ playing: false });
+      if (document.hidden) {
+        resume.current = false;
+        preHelp.playing = false;
+        if (p.playing) set({ playing: false });
+      }
     };
     document.addEventListener("visibilitychange", hidden);
     const fullscreen = () => changeFull(!!document.fullscreenElement);
@@ -368,6 +415,8 @@ function App() {
     document.addEventListener("fullscreenchange", fullscreen);
     return () => {
       stopped = true;
+      host.removeEventListener("webglcontextlost", fallbackView, true);
+      detailHost.removeEventListener("webglcontextlost", fallbackView, true);
       clock.dispose();
       document.removeEventListener("visibilitychange", hidden);
       api.current?.dispose();
@@ -376,6 +425,22 @@ function App() {
       void start;
     };
   }, []);
+  // Playback continues even if the asset is loading or WebGL is unavailable.
+  useEffect(() => {
+    if (!p.playing) return;
+    let last = 0,
+      id = 0;
+    function frame(now: number) {
+      clock.tick();
+      if (now - last > 22 || !p.playing) {
+        refresh();
+        last = now;
+      }
+      if (p.playing) id = requestAnimationFrame(frame);
+    }
+    id = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(id);
+  }, [p.playing, clock]);
   const index = recordIndex(p.t);
   const strip = clock.strip;
   const duration = strip?.ms ?? clock.beat.ms;
@@ -392,7 +457,7 @@ function App() {
     set({ t: studyPose(clock.beat), playing: false });
   }
   const ar = p.lesion === "ar";
-  const lesson = lessons[p.lesion];
+
   const valveName = p.mitral ? "Mitral valve" : "Aortic valve";
   const mechanical = current?.blocked
     ? "The ventricles continue filling while this atrial impulse is blocked."
@@ -420,7 +485,10 @@ function App() {
   return (
     <div
       className={
-        "app" + (bigger ? " immersive" : "") + (p.recording ? " recording" : "")
+        "app" +
+        (fallback ? " fallback" : "") +
+        (bigger ? " immersive" : "") +
+        (p.recording ? " recording" : "")
       }
     >
       <header>
@@ -428,12 +496,9 @@ function App() {
         <span className="divider" />
         <button
           className="page library"
-          aria-label="Case library"
-          onClick={() => {
-            set({ playing: false });
-            library.current?.showModal();
-            if (library.current) library.current.scrollTop = 0;
-          }}
+          aria-label="Cases"
+          onClick={openLibrary}
+          aria-haspopup="dialog"
         >
           <BookOpen size={17} />
           <span>Cases</span>
@@ -500,6 +565,23 @@ function App() {
           >
             <QuizIcon size={17} />
           </button>
+          {fallback && (
+            <>
+              <div className="diagramTag">2D diagram</div>
+              <Diagram
+                p={p}
+                state={state}
+                current={current}
+                beat={clock.beat}
+                at={at}
+              />
+              {!soundMode && !p.recording && (
+                <button className="alternateRecord" onClick={openRecord}>
+                  12-lead
+                </button>
+              )}
+            </>
+          )}
           {status && <div className="load">{status}</div>}
           <div className="seg views">
             {views
@@ -601,53 +683,30 @@ function App() {
             }}
             seek={(i) => seek(recordPose(i))}
             back={leaveRecord}
-            reset={() => api.current?.reset()}
+            reset={fallback ? undefined : () => api.current?.reset()}
             signal={p.conduction}
             toggleSignal={() => set({ conduction: !p.conduction })}
             pause={() => set({ playing: false })}
           />
         )}
         <aside className={strip ? "ecgPanel" : ""}>
+          <CaseHead
+            current={p.rhythm ?? p.lesion}
+            open={openLibrary}
+            select={selectExample}
+            settings={() => showPanel("settings")}
+          />
           {strip && current ? (
             <StripPanel
               strip={strip}
               current={current}
               seek={seek}
-              choose={choose}
-              more={() => {
-                set({ playing: false });
-                library.current?.showModal();
-                library.current
-                  ?.querySelector("#rhythmList")
-                  ?.scrollIntoView({ block: "start" });
-              }}
               explain={explain}
               playing={p.playing}
             />
           ) : (
             <>
-              <div className="intro">
-                <div className="eyebrow">
-                  <span /> {valveName} · Simulated
-                </div>
-                <h1>{lesson.title}</h1>
-              </div>
               <div className="switchCase">
-                <div className="seg cases">
-                  {cases.map((id) => (
-                    <button
-                      key={id}
-                      title={lessons[id].title}
-                      aria-label={
-                        id === "normal" ? "Normal" : lessons[id].title
-                      }
-                      aria-pressed={p.lesion === id}
-                      onClick={() => condition(id)}
-                    >
-                      {lessons[id].short}
-                    </button>
-                  ))}
-                </div>
                 <div className="quick">
                   <button
                     title={
@@ -662,8 +721,8 @@ function App() {
                     {ar ? "Diastole" : "Ejection"}
                   </button>
                   <button
-                    title={ar ? "Loop full cycle" : "Loop S1 to S2"}
-                    aria-label={ar ? "Loop full cycle" : "Loop S1 to S2"}
+                    title={ar ? "Full cycle" : "Loop S1–S2"}
+                    aria-label={ar ? "Full cycle" : "Loop S1–S2"}
                     onClick={loopSounds}
                   >
                     <AudioLines size={15} />
@@ -816,7 +875,10 @@ function App() {
                     key={s.index}
                     className={"slotJump" + (!s.q ? " danger" : "")}
                     aria-label={
-                      "Inspect " + (s.p ? "P wave " : "QRS ") + (s.index + 1)
+                      "Inspect " +
+                      (s.p ? "P" : "R") +
+                      (s.index + 1) +
+                      (s.p ? " · P wave" : " · QRS")
                     }
                     aria-pressed={current?.slot === s}
                     onClick={() => seek(stripPose(strip, (s.p ?? s.q)!.peak))}
@@ -831,7 +893,9 @@ function App() {
                   <button onClick={() => seek(0.934)}>
                     Atrial contraction
                   </button>
-                  <button onClick={peak}>Ejection</button>
+                  <button onClick={() => seek((marks[1] + marks[2]) / 2)}>
+                    Ejection
+                  </button>
                   <button onClick={() => seek(0.6)}>Filling</button>
                 </>
               )}
@@ -921,71 +985,21 @@ function App() {
         initialRate={p.rate}
         volume={clock.volume}
       />
-      <dialog ref={library} className="libraryDialog">
-        <IconButton title="Close cases" action={() => library.current?.close()}>
-          <X />
-        </IconButton>
-        <div className="eyebrow">Study examples</div>
-        <h1>Case library</h1>
-        <h2>Recorded ECG</h2>
-        <button
-          className="caseRow recordingRow"
-          aria-pressed={p.recording}
-          onClick={() => {
-            library.current?.close();
-            openRecord();
-          }}
-        >
-          <span>
-            <b>12-lead · Sinus rhythm</b>
-            <small>LUDB 56 · 10 seconds at 500 Hz</small>
-          </span>
-          <ChevronRight size={19} />
-        </button>
-        <h2>Heart sounds · Simulated</h2>
-        {cases.map((r) => (
-          <button
-            key={String(r)}
-            className="caseRow"
-            aria-pressed={!p.recording && soundMode && p.lesion === r}
-            onClick={() => {
-              if (p.recording) leaveRecord();
-              condition(r);
-              library.current?.close();
-            }}
-          >
-            <span>
-              <b>{lessons[r].title}</b>
-              <small>{lessons[r].timing}</small>
-            </span>
-            <ChevronRight size={19} />
-          </button>
-        ))}
-        <h2 id="rhythmList">ECG rhythms · Simulated</h2>
-        {rhythmIds.map((id) => (
-          <button
-            key={id}
-            className="caseRow"
-            aria-pressed={!p.recording && p.rhythm === id}
-            onClick={() => {
-              if (p.recording) leaveRecord();
-              choose(id);
-              library.current?.close();
-            }}
-          >
-            <span>
-              <b>{rhythms[id].title}</b>
-              <small>{rhythms[id].guide}</small>
-            </span>
-            <ChevronRight size={19} />
-          </button>
-        ))}
-        <p className="credits">
-          For education only. The LUDB recording has no audio. All heart sounds
-          and model movements are simulated. No clinical validation.
-        </p>
-      </dialog>
-      <dialog ref={detail} className="explanation">
+      {panel === "library" && (
+        <CaseLibrary
+          current={p.recording ? "record" : (p.rhythm ?? p.lesion)}
+          select={selectExample}
+          close={dismiss}
+        />
+      )}
+      {panel === "settings" && (
+        <Settings clock={clock} set={set} close={dismiss} />
+      )}
+      <dialog
+        ref={detail}
+        className="explanation"
+        aria-label="Full explanation"
+      >
         <IconButton
           title="Close explanation"
           action={() => detail.current?.close()}
@@ -1035,7 +1049,11 @@ function App() {
           teaching only.
         </p>
       </dialog>
-      <dialog ref={guide} onClose={() => set({ playing: preHelp.playing })}>
+      <dialog
+        ref={guide}
+        aria-label="Explorer guide"
+        onClose={() => set({ playing: preHelp.playing })}
+      >
         <IconButton title="Close guide" action={() => guide.current?.close()}>
           <X />
         </IconButton>
@@ -1043,6 +1061,10 @@ function App() {
           <BookOpen size={16} /> Explorer guide
         </div>
         <h1>Follow the heartbeat</h1>
+        <p>
+          Educational prototype · Simulations and illustrative motion have not
+          been clinically reviewed.
+        </p>
         <p>
           Choose 12-lead to explore a recorded ECG. Select any lead for a closer
           view. Use the speed controls or scrub the recording without altering
@@ -1060,11 +1082,13 @@ function App() {
           0.10× to 1×. The heart rate stays independent.
         </p>
         <p>
-          In ECG, use ••• to open the list of all six rhythms. Flutter, SVT and
-          complete heart block use fixed ventricular rates. Choose a numbered
-          impulse below the timeline, then P, QRS or T to pause on a wave. The
-          skip controls step through waves. The sound trace follows conducted
-          beats. Press Explain to compare intervals.
+          Select the case name to choose a heart sound or ECG rhythm. Use the
+          arrows beside the count to compare adjacent cases. The sliders button
+          opens playback settings. Flutter, SVT and complete heart block use
+          fixed ventricular rates. Choose a numbered impulse below the timeline,
+          then P, QRS or T to pause on a wave. The skip controls step through
+          waves. The sound trace follows conducted beats. Press Explain to
+          compare intervals.
         </p>
         <p>
           Mobitz I uses the atrial rate. A red cross marks the blocked impulse.
@@ -1112,6 +1136,10 @@ function App() {
           valve image to enlarge it. Returning to Normal keeps the same valve in
           view. Loop S1–S2 replays systole at your selected speed. For AR, loop
           the full cycle to hear diastole.
+        </p>
+        <p>
+          If the 3D model cannot load, a simplified 2D diagram shows the same
+          cycle. Enable blood flow to see arrows across the valves.
         </p>
         <p>
           <b>Move</b> · Drag to rotate, scroll or pinch to zoom, and right-drag
@@ -1173,6 +1201,10 @@ function App() {
           </a>
           .
         </p>
+        <details className="notices">
+          <summary>Credits and third-party licences</summary>
+          <pre>{notices}</pre>
+        </details>
       </dialog>
     </div>
   );

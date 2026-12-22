@@ -25,7 +25,9 @@ export class CycleClock {
   private start = 0;
   private anchor = 0;
   private get now() {
-    return !this.p.recording && this.ctx?.state === "running"
+    return !this.p.recording &&
+      this.ctx &&
+      (this.source || this.ctx.state === "running")
       ? this.ctx.currentTime
       : performance.now() / 1000;
   }
@@ -133,7 +135,15 @@ export class CycleClock {
         this.gain = this.ctx.createGain();
         this.gain.gain.value = this.volume;
         this.gain.connect(this.ctx.destination);
-        this.ctx.onstatechange = () => this.rebase();
+        this.ctx.onstatechange = () => {
+          // A phone call or suspended audio context should not leave the
+          // anatomy running on the wall clock while its audio is frozen.
+          if (this.source && this.ctx?.state !== "running") {
+            this.tick();
+            this.p.playing = false;
+          }
+          this.rebase();
+        };
       }
       this.rebase();
       if (this.ctx.state !== "running") await this.ctx.resume();

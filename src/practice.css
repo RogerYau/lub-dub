@@ -12,11 +12,6 @@
 .compactQuiz {
   display: none;
 }
-.seg.cases .moreStrips {
-  flex: 0 0 32px;
-  font-size: 12px;
-  letter-spacing: 1px;
-}
 @media (max-width: 1120px) {
   header {
     gap: 10px;

@@ -155,7 +155,7 @@ interface Props {
   selectLead: (i: number) => void;
   seek: (i: number) => void;
   back: () => void;
-  reset: () => void;
+  reset?: () => void;
   signal: boolean;
   toggleSignal: () => void;
   pause: () => void;
@@ -193,7 +193,7 @@ export function Recording({
   }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || details.current?.open) return;
+      if (e.key !== "Escape" || document.querySelector("dialog[open]")) return;
       if (large) enlarge(false);
       else if (focus) showGrid();
       else back();
@@ -219,7 +219,7 @@ export function Recording({
           <div>
             <h1>Sinus rhythm</h1>
             <button
-              aria-label="Recording information"
+              aria-label="LUDB 56 · Recorded ECG · Recording information"
               className="source"
               onClick={() => {
                 pause();
@@ -350,9 +350,11 @@ export function Recording({
           >
             <Zap size={15} />
           </button>
-          <button onClick={reset} aria-label="Reset recorded heart">
-            <RotateCcw size={15} />
-          </button>
+          {reset && (
+            <button onClick={reset} aria-label="Reset recorded heart">
+              <RotateCcw size={15} />
+            </button>
+          )}
         </div>
         <div className="recLesson">
           <div className="markRow">

@@ -1,0 +1,40 @@
+# Phase 6 verification · local prototype 0.7.0
+
+22 December 2026 · Educational prototype. Clinical and learner review are pending. The app is local and GitHub Pages remains off.
+
+## Engineering checks
+
+| Check | Result |
+| --- | --- |
+| Clean setup | Node 22.18, npm ci, production build and standalone export passed in an isolated copy. The standalone file matched the working build byte for byte. |
+| Timing and progress | All 30 Node tests passed. They cover event ordering, rates, dropped beats, sample mapping, audio buffers, scoring and local history. |
+| Standalone Chrome | Playback, seeking, valve comparison, all leads, practice, retry, reset and blocked storage passed. Nine viewport sizes per explorer mode included phone portrait, phone landscape, tablet and desktop layouts. |
+| Local production site | The relative CSS, JavaScript and model paths loaded at /lub-dub/. Chrome 159, Playwright Firefox 162 and WebKit 27.2 ran keyboard lesson flows, dialog return, audio suspension and resumption, lead focus and settings. |
+| Degraded graphics | All three engines ran touch emulation with WebGL disabled at 390 × 844 and 844 × 390. A separate Chrome check forced a live graphics context loss. The 2D view retained timing, labels, blood flow and the explanation. |
+| Accessibility | Keyboard checks covered selecting cases, speed, rate, the blocked impulse, switching leads and dismissing dialogs. axe-core 4.14.1 WCAG A and AA checks through 2.1 reported no violations on the eight sampled views after label fixes. These were the default screen, settings, case library, blocked impulse, explanation, 12-lead matrix, practice home and an ECG question. This sample does not establish conformance. |
+| Synchronisation | At 72 bpm in headless Chrome the median cursor offset was about 16 ms. Change in median offset was below 1 ms over 60 seconds each at 0.25×, 0.5× and 1×. Short Mobitz I, sinus and AF strip runs also stayed below 1 ms of drift. This measures the scheduled source clock. Physical audio and display latency remain unmeasured. |
+
+Run `npm test`, `npm run offline`, `npm run test:browser`, `npm run test:clock` and `npm run test:clock -- --strips`. To repeat the multi-engine checks, install Playwright's Firefox and WebKit with `npx playwright-core install firefox webkit` and use the [local rehearsal](deployment.md). Set `LUB_DUB_URL=http://127.0.0.1:4188/lub-dub/` when running `npm run test:engines`. These checks use fresh browser contexts. No score history is transmitted.
+
+## Review register
+
+| Cases | Available evidence | Outstanding review |
+| --- | --- | --- |
+| normal, as, mr, ar | [Timing, listening clues](heart-sounds.md) and [sample origins](audio.md) | Verify S1/S2 picks, murmur timing and tone, valve motion, flow, listening sites and explanations. |
+| sinus, mobitz, af, flutter, svt, complete | [Mechanisms and sources](ecg-rhythms.md) | Verify strip shapes, relative timing, fixed rates, escape activity and teaching overlays. |
+| ludb-56 | [Source, calibration and sample checks](12-lead.md) | Verify lead navigation with a learner and illustrative motion against lead II with a clinician. |
+| All 14 practice questions | [Options and reasoning](../src/questions.ts) and independent assessment variants | Review prompts, alternatives and ambiguity. Observe learners attempting the questions without hints. |
+
+The [README](../README.md) records the atlas revision, transformations and model terms. [Third-party notices](../THIRD_PARTY_NOTICES.txt) cover the model, dependencies, font, EPHNOGRAM and LUDB. The same text is available through Guide in the site and standalone builds. The original code licence remains undecided. No new external teaching assets were added in this phase.
+
+## Outstanding checks before a public release
+
+- Test on physical iPhone Safari, Android Chrome, desktop Safari and a tablet. Rotate during playback and inspect controls with touch, keyboard and screen readers. Record device, software version, frame rate, speaker and headphone quality, interruptions, background recovery and any missed taps. WebKit automation is separate from testing Safari.
+- Observe learners finding S1 and S2, comparing two murmurs, identifying the blocked P wave and focusing a lead. Record unaided completion, hesitations and incorrect interpretations. Recheck after changes.
+- Obtain independent clinical review for each row above. Record reviewer, date, case version, requested corrections and outcome.
+- The production JavaScript bundle is about 1.13 MB before compression. Vite reports a size warning. Profile load and rendering on lower-powered devices before deciding how to split the web build while keeping standalone export functional.
+- If publication is approved later, follow [deployment instructions](deployment.md) and test the live URL. No public deployment was performed.
+
+## Demonstration route
+
+Start with the normal pair of heart sounds. Select aortic stenosis, enable flow, pause at ejection and loop S1–S2 at 0.5×. Open the playback settings, switch to ECG and select Mobitz I. Compare the blocked impulse with the next QRS. Expand V1 in the recorded ECG and move to V6. Finish with an ECG practice question, inspect the explanation, return to practice and retry a missed example.

@@ -28,7 +28,7 @@ try {
   );
   await p.waitForSelector("#detail canvas");
   if (strips) await p.getByRole("button", { name: "Focus ECG" }).click();
-  await p.getByRole("button", { name: "Enable sound" }).click();
+  await p.getByRole("button", { name: "Listen · Enable sound" }).click();
   await p.waitForFunction(
     () => window.playback?.source.context.state === "running",
   );
@@ -40,8 +40,10 @@ try {
       ]
     : ["0.25", "0.5", "1"].map((rate) => ["", rate]);
   for (const [rhythm, rate] of runs) {
-    if (rhythm)
-      await p.getByRole("button", { name: rhythm, exact: true }).click();
+    if (rhythm) {
+      await p.locator(".casePicker").click();
+      await p.locator(".caseRow").getByText(rhythm, { exact: true }).click();
+    }
     await p.getByLabel("Playback speed").selectOption(rate);
     const r = await p.evaluate(
       async (seconds) => {
