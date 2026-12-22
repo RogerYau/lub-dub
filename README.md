@@ -2,7 +2,7 @@
 
 Explore heart sounds and ECG rhythms in 3D. Pause an ECG wave or heart sound to see which chambers activate, how the valves move and where blood flows. Compare normal heart sounds, aortic stenosis, mitral regurgitation, aortic regurgitation and mitral stenosis at the same heart rate.
 
-**Phase 8C · local educational prototype.** The 12-lead lesson uses a real ECG. The rhythm strips, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. A licence for Lub Dub’s original code has not yet been selected. The model and third-party licences are listed below.
+**Phase 9 · local educational prototype.** The recorded 12-lead lesson uses a real ECG. The rhythm strips, additional 12-lead views, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. A licence for Lub Dub’s original code has not yet been selected. The model and third-party licences are listed below.
 
 ![Aortic stenosis at mid-ejection](docs/heart-explorer.png)
 
@@ -58,6 +58,21 @@ The notes cover all 34 current examples. Their content remains stable throughout
 
 ![Anterior STEMI study example in V3](docs/phase8c-anterior.png)
 
+## New in Phase 9
+
+- Open **Stethoscope** in Heart sounds. Select the listening position on the anterior chest and compare the illustrative intensity and waveform. Try inspiration, sustained isometric handgrip or the strain phase of Valsalva. The affected cases include clinical explanations of the expected change. Reset listening restores the original teaching mix.
+- Open **Physiology** to explore the normal cardiac cycle with an interactive Wiggers diagram. The relative pressure, ventricular volume, ECG and heart sounds share the same cursor. Select valve landmarks to inspect each phase.
+- In the Physiology panel, **Compare sounds** displays normal and the selected sound case at matched heart rate, speed and scale. The listener chooses one audio source at a time with the shared playback controls.
+- In anterior STEMI, inferior STEMI and acute pericarditis, select **12-lead** to view all twelve simultaneous schematic leads for the current case. Select a lead name to return to its focused rhythm strip, scrub any panel, or choose **Recorded 12-lead** to open the existing sinus recording.
+
+![Anterior STEMI in the simulated 12-lead teaching view](docs/phase9-12lead.png)
+
+![Virtual stethoscope and manoeuvres](docs/phase9-stethoscope.png)
+
+![Normal Wiggers diagram at aortic opening](docs/phase9-wiggers.png)
+
+These teaching features use qualitative relative sound gains and schematic physiology. The manoeuvres do not change cardiac motion or split intervals. The simulated ECGs have representative regional morphology and mathematically related limb leads. They are neither calibrated clinical recordings nor diagnostic tools. See [interactive physiology](docs/physiology.md).
+
 ## Practice
 
 Open **Practice** using the graduation cap. Each round starts with identification and continues with clinical cases and mechanism questions. Choose from 26 heart sound questions or 34 ECG questions. The quiz hides the explorer and its labels until you check an answer. Select **Inspect in lesson** to compare a separate example at the key moment, then **Return to quiz** to resume the same question.
@@ -74,7 +89,7 @@ S1 and S2 use filtered recordings from [EPHNOGRAM 1.0.0](https://physionet.org/c
 
 ## Explore a recorded ECG
 
-Select **12-lead** to compare the same instant in 12 simultaneous leads. Focus V1, switch to V6 and return to All leads. Scrub the 10-second overview or jump between annotated P, QRS and T peaks. The heart follows lead II and remains illustrative. The recording is silent.
+Select the recorded sinus example from Cases, or choose **Recorded 12-lead** within the simulated multi-lead view, to compare the same instant in 12 recorded simultaneous leads. In other explorer cases **12-lead** opens this recorded example directly. Focus V1, switch to V6 and return to All leads. Scrub the 10-second overview or jump between annotated P, QRS and T peaks. The heart follows lead II and remains illustrative. The recording is silent.
 
 Contains data from [LUDB 1.0.1](https://physionet.org/content/ludb/1.0.1/), record 56, Kalyakulina et al., PhysioNet, available under the [Open Data Commons Attribution License 1.0](https://physionet.org/content/ludb/1.0.1/LICENSE.txt). See [recording provenance, calibration and controls](docs/12-lead.md).
 

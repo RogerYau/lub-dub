@@ -34,6 +34,7 @@ import {
 import "@fontsource-variable/manrope/index.css";
 import "./style.css";
 import {
+  ecgLeads,
   recordIndex,
   recordPose,
   recordLength,
@@ -74,9 +75,11 @@ import { Moment, ListeningNotes, soundAt } from "./Lesson";
 import "./lesson.css";
 import { StripPanel, StripDetails, rhythmReading } from "./Rhythm";
 import "./rhythm.css";
-import { Recording } from "./Recording";
+import { LeadComparison, Recording } from "./Recording";
 import { leads } from "./ludb";
 import { Practice } from "./Practice";
+import { Auscultation } from "./Auscultation";
+import { PhysiologyPanel } from "./Physiology";
 import type { Question } from "./questions";
 import {
   CaseHead,
@@ -152,7 +155,15 @@ function App() {
   const selectedRef = useRef(1);
   const previous = useRef({ state: { ...p }, loop: clock.loop });
   const parked = useRef(recordPose(leads[1].waves[7][1]));
+  const [multiLead, setMultiLead] = useState(false);
+  const canCompareLeads = !!p.rhythm && ecgLeads(p.rhythm).length > 1;
+  const comparingLeads = multiLead && canCompareLeads && !p.recording;
+  function openLeadView() {
+    if (canCompareLeads && !p.recording) setMultiLead(true);
+    else openRecord();
+  }
   function openRecord() {
+    setMultiLead(false);
     if (p.recording) return;
     set({ playing: false });
     previous.current = { state: { ...p }, loop: clock.loop };
@@ -174,6 +185,7 @@ function App() {
     refresh();
   }
   function switchMode(sound: boolean) {
+    setMultiLead(false);
     if (p.recording) {
       leaveRecord();
       if (sound === !p.rhythm) return;
@@ -257,6 +269,7 @@ function App() {
     showPanel(null);
   }
   function selectExample(id: Selection) {
+    setMultiLead(false);
     const wasPlaying = panel === "library" ? resume.current : p.playing;
     const same = id === (p.recording ? "record" : (p.rhythm ?? p.lesion));
     if (!same) {
@@ -310,6 +323,7 @@ function App() {
     quiz.current?.showModal();
   }
   function inspect(q: Question) {
+    setMultiLead(false);
     if (p.recording) leaveRecord();
     large(false);
     set({ playing: false, view: "Cutaway" });
@@ -620,12 +634,15 @@ function App() {
           </button>
           <button
             onClick={() => switchMode(false)}
-            aria-pressed={!soundMode && !p.recording}
+            aria-pressed={!soundMode && !p.recording && !comparingLeads}
           >
             <Activity size={16} />
             ECG
           </button>
-          <button aria-pressed={p.recording} onClick={openRecord}>
+          <button
+            aria-pressed={p.recording || comparingLeads}
+            onClick={openLeadView}
+          >
             12-lead
           </button>
         </div>
@@ -682,7 +699,7 @@ function App() {
                 at={at}
               />
               {!soundMode && !p.recording && (
-                <button className="alternateRecord" onClick={openRecord}>
+                <button className="alternateRecord" onClick={openLeadView}>
                   12-lead
                 </button>
               )}
@@ -708,11 +725,17 @@ function App() {
                 );
               })}
             {!soundMode && (
-              <button className="compactRecord" onClick={openRecord}>
+              <button className="compactRecord" onClick={openLeadView}>
                 12-lead
               </button>
             )}
           </div>
+          {soundMode && !p.recording && (
+            <div className="studyTools" aria-label="Interactive study tools">
+              <Auscultation clock={clock} refresh={refresh} />
+              <PhysiologyPanel clock={clock} seek={seek} refresh={refresh} />
+            </div>
+          )}
           <div className="tools">
             <IconButton title="Zoom in" action={() => api.current?.zoom(1.18)}>
               <Plus />
@@ -808,7 +831,11 @@ function App() {
         )}
         <aside
           className={
-            strip ? "ecgPanel" : continuous || rub ? "noValvePreview" : ""
+            strip
+              ? "ecgPanel" + (comparingLeads ? " comparePanel" : "")
+              : continuous || rub
+                ? "noValvePreview"
+                : ""
           }
         >
           <CaseHead
@@ -818,7 +845,19 @@ function App() {
             settings={() => showPanel("settings")}
             teaching={<TeachingButton open={openTeaching} />}
           />
-          {strip && current ? (
+          {comparingLeads && strip && current ? (
+            <LeadComparison
+              strip={strip}
+              current={current}
+              seek={seek}
+              back={() => setMultiLead(false)}
+              openRecord={openRecord}
+              chooseLead={(lead) => {
+                clock.selectLead(lead);
+                refresh();
+              }}
+            />
+          ) : strip && current ? (
             <StripPanel
               strip={strip}
               current={current}
@@ -1255,10 +1294,17 @@ function App() {
           been clinically reviewed.
         </p>
         <p>
-          Choose 12-lead to explore a recorded ECG. Select any lead for a closer
-          view. Use the speed controls or scrub the recording without altering
-          the original sample rate. Select the source under Sinus rhythm for
-          calibration and credits.
+          Choose 12-lead to compare available simulated leads for morphology
+          cases or explore the recorded ECG. Select any recorded lead for a
+          closer view. Use the speed controls or scrub the recording without
+          altering the original sample rate. Select the source under Sinus
+          rhythm for calibration and credits.
+        </p>
+        <p>
+          In Heart sounds, open Stethoscope to compare auscultation sites and
+          the effect of selected manoeuvres. Open Physiology to explore a
+          schematic normal cardiac cycle and compare normal and case sound
+          waveforms at the same rate. Both use the shared playback clock.
         </p>
         <p>
           Open Practice with the graduation cap. Check an answer, then select

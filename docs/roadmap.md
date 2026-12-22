@@ -28,12 +28,14 @@ Clinical references for the above curriculum: [cardiac auscultation](https://www
 - For VT/VF, first allow electrical activity without effective ventricular ejection. VF requires a waveform that need not generate regular ventricular beats or valve events. Review whether the 3D view should be paused or replaced with a dedicated schematic for these cases. Bundle branch block and regional ST changes benefit from actual multi-lead examples.
 - Use the existing recorded ECG importer (`tools/import_ludb.py`, `src/ludb.ts`) as a starting point for the multi-lead library. Preserve recorded data and calibration, keep source-specific import logic and keep recorded traces independent of simulated valve motion.
 
-## Phase 9 · Interactive physiology
+## Phase 9 · Interactive physiology — implemented in 0.12.0
 
-- Add an anatomical stethoscope overlay for aortic, pulmonic, tricuspid and mitral listening areas, with radiation where relevant. Start with teaching landmarks and position-specific illustrative mixing. The current mono signal contains no actual location-dependent acoustics.
-- Implement a few qualitative manoeuvre comparisons (inspiration, handgrip, Valsalva or standing, selected for reviewed examples). Explain the expected change, identify the phase of a manoeuvre where applicable, and keep effects on timing and loudness consistent. Clinical reference: [auscultation and manoeuvres](https://www.msdmanuals.com/professional/cardiovascular-disorders/approach-to-the-cardiac-patient/cardiac-auscultation).
-- Add an original illustrative Wiggers diagram for normal sinus rhythm, showing pressure and ventricular volume alongside ECG, valve events and heart sounds. Derive event positions from the shared clock, use schematic relative scales, and defer numerical haemodynamics until there is a separate validated model.
-- Add side-by-side normal/case comparisons with aligned cycle landmarks, matched scale and independent audio selection. Extend these to manoeuvres as the teaching content is reviewed.
+- Schematic chest stethoscope for five listening positions, including Erb's point. Relative gains and listening clues illustrate the expected differences, with a live phonocardiogram and radiation notes for relevant cases.
+- Qualitative inspiration, sustained handgrip and Valsalva strain comparisons for selected murmurs. The teaching effect is a change in relative sound intensity. Timing and mechanics use the existing clock. Clinical reference: [auscultation and manoeuvres](https://www.msdmanuals.com/professional/cardiovascular-disorders/approach-to-the-cardiac-patient/cardiac-auscultation).
+- Normal left-heart Wiggers diagram showing schematic pressure and ventricular volume, ECG, valve events and heart sounds. Landmark jumps and live phase explanations use the shared clock.
+- Side-by-side normal/case sound comparisons with aligned cycle landmarks, matched scale and exclusive audio source selection. Both examples use the selected listening settings.
+- Full standard schematic 12-lead views for anterior STEMI, inferior STEMI and acute pericarditis. Focus an individual lead without changing the rhythm or playhead. The separate recorded example remains available.
+- Independent clinical review remains pending. Quantitative haemodynamics and respiratory timing changes remain outside the current simulation.
 
 ## Phase 10 · Exams and deliberate practice
 

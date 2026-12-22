@@ -4,11 +4,17 @@
 
 ## Compare two leads
 
-Select **12-lead**. The example opens at lead II’s third annotated QRS peak, sample 1665 (3.330 seconds). Select V1 and then V6. Observe the voltage at the same source sample. Zoom changes the time window. Choose **All leads** to return to the matrix. On a keyboard, Tab to a lead, press Enter to enlarge it and press Escape to return. Expand ECG hides the model for more space. The app’s fullscreen control is available where supported.
+Select the recorded sinus example from Cases or choose **Recorded 12-lead** in a simulated multi-lead lesson. In cases without a simulated 12-lead view, **12-lead** opens the recording directly. The example opens at lead II’s third annotated QRS peak, sample 1665 (3.330 seconds). Select V1 and then V6. Observe the voltage at the same source sample. Zoom changes the time window. Choose **All leads** to return to the matrix. On a keyboard, Tab to a lead, press Enter to enlarge it and press Escape to return. Expand ECG hides the model for more space. The app’s fullscreen control is available where supported.
 
 All panels use the same 2.5-second window in the matrix. The panel order resembles a clinical printout, but successive columns do not represent successive times. The gold lines mark the same instant in all 12 channels. The overview always shows the selected lead for all 10 seconds. Scrub it or drag the enlarged trace. With the timeline focused, left and right move one sample. Previous and next jump between annotated peaks.
 
 The wave buttons jump to the nearest annotated peak of that type in the selected lead. Individual leads can have different annotations. Focus view shades the annotated extent of the wave at the cursor. The anatomical overlay always uses lead II to keep one stable reference. The model rests outside its annotated range. Neither anatomical motion nor conduction paths are observations from the source. The example contains no heart sounds. It plays once and stops.
+
+## Simulated 12-lead views
+
+Anterior STEMI, inferior STEMI and acute pericarditis now have synchronized schematic 12-lead views in their own lessons. Select **12-lead** from one of these rhythm lessons to compare the same beat at the same position in the twelve standard leads. The traces have a common schematic scale and the limb leads obey the standard linear relationships. Their waveforms illustrate regional ST elevation and reciprocal depression, or the widespread changes and PR depression in the pericarditis example. Select a lead name to focus its rhythm strip, or scrub any trace to move the shared cursor. The simulation does not estimate diagnostic voltage thresholds or patient-specific injury.
+
+The recorded example remains a separate lesson with original measured signals and calibration. See [ECG lessons](ecg-rhythms.md) for the simulated morphology and sources.
 
 ## Source and calibration
 

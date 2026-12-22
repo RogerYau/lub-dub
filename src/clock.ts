@@ -12,6 +12,7 @@ import {
   type Repeat,
 } from "./cycle";
 import { hz, synthesise } from "./sound";
+import { defaultListening, type Listening } from "./listening";
 
 export class CycleClock {
   ctx?: AudioContext;
@@ -20,6 +21,9 @@ export class CycleClock {
   beat = normalBeat(72);
   strip?: Strip;
   pcm!: Float32Array;
+  listening: Listening = defaultListening;
+  private normalComparison = false;
+  private comparisonPcm?: Float32Array;
   muted = true;
   volume = 0.52;
   loop: Repeat = "cycle";
@@ -53,7 +57,15 @@ export class CycleClock {
         )
       : undefined;
     this.beat = this.strip?.base ?? normalBeat(bpm, lesion);
-    this.pcm = synthesise(this.strip ?? this.beat, rate);
+    this.pcm = synthesise(
+      this.strip ?? this.beat,
+      rate,
+      0,
+      this.strip ? defaultListening : this.listening,
+    );
+    this.comparisonPcm = this.normalComparison
+      ? synthesise(normalBeat(bpm), rate, 0, this.listening)
+      : undefined;
     if ((this.strip || !supportsSystoleLoop(lesion)) && this.loop === "systole")
       this.loop = "cycle";
   }
@@ -81,7 +93,7 @@ export class CycleClock {
       return;
     const ctx = this.ctx;
     const buf = ctx.createBuffer(1, this.pcm.length, hz);
-    buf.getChannelData(0).set(this.pcm);
+    buf.getChannelData(0).set(this.comparisonPcm ?? this.pcm);
     const s = ctx.createBufferSource();
     s.buffer = buf;
     s.loop = this.loop !== "once";
@@ -115,11 +127,31 @@ export class CycleClock {
       next.lesion !== undefined;
     const reset = redraw || next.playing !== undefined || next.t !== undefined;
     if (reset && next.t === undefined) this.tick();
+    if (
+      next.lesion !== undefined ||
+      next.rhythm !== undefined ||
+      next.recording !== undefined
+    )
+      this.normalComparison = false;
     Object.assign(p, next);
     if (redraw && !p.recording) {
       this.rebuild();
     }
     if (reset) this.rebase();
+  }
+  setListening(listening: Listening) {
+    this.tick();
+    this.listening = listening;
+    if (!this.p.recording) this.rebuild();
+    this.rebase();
+  }
+  selectComparisonAudio(normal: boolean) {
+    this.tick();
+    this.normalComparison = normal && !this.strip && !this.p.recording;
+    this.comparisonPcm = this.normalComparison
+      ? synthesise(normalBeat(this.p.bpm), this.p.rate, 0, this.listening)
+      : undefined;
+    this.rebase();
   }
   selectLead(lead: string) {
     if (this.strip) this.strip = withLead(this.strip, lead);

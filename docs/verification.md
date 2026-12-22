@@ -2,6 +2,12 @@
 
 22 December 2026 · Educational prototype. Clinical and learner review are pending. The app is local and GitHub Pages remains off.
 
+## Phase 9 update · 0.12.0
+
+- Anterior STEMI, inferior STEMI and acute pericarditis retain the selected case and playback position when opening their 12-lead schematic. All standard leads share a cycle and the limb lead identities are numerically tested. The separate recorded example is still available.
+- Added virtual auscultation, qualitative manoeuvre effects, Wiggers diagram and normal/case sound comparison. Timing, pressure relationships and volume plateaus were tested at multiple rates. Audio switching uses one source, follows the shared clock, and restores the primary case on close.
+- All 63 Node tests, the production build and standalone Chrome suite passed. Browser checks cover individual lead focus, recorded ECG navigation, portrait and landscape layouts, the stethoscope's listening mix and timing, phase landmark selection, and exclusive normal/case playback. Clinical review, physical-device testing and listening validation remain pending.
+
 ## Phase 8C update · 0.11.0
 
 - Added five heart sound cases and five ECG morphology cases, bringing the totals to 34 study examples and 60 practice questions. Splitting uses individual A2 and P2 markers, MVP includes a generated click and late murmur, and PDA follows a schematic continuous shunt. The friction rub uses generated audio.

@@ -1,0 +1,120 @@
+.physDialog {
+  width: min(94vw, 820px);
+  max-height: 92dvh;
+  padding: 18px;
+  background: #112232;
+  color: #dce8f4;
+  border: 1px solid #426075;
+  border-radius: 12px;
+  overflow: auto;
+}
+.physDialog::backdrop {
+  background: #07101cc9;
+}
+.physDialog header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.physDialog h2 {
+  font-size: 19px;
+  margin: 0;
+}
+.physDialog h3 {
+  font-size: 14px;
+  margin: 8px 0 4px;
+}
+.physDialog p {
+  color: #b6cadd;
+  font-size: 13px;
+  margin: 8px 0;
+  line-height: 1.55;
+}
+.physDialog a {
+  color: var(--mint);
+}
+.physActions,
+.physLandmarks,
+.physLegend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin: 10px 0;
+}
+.physDialog button {
+  min-height: 32px;
+  border: 1px solid #426075;
+  padding: 5px 9px;
+  background: #192b3d;
+  color: #dfedf5;
+  font-size: 12px;
+}
+.physDialog button[aria-pressed="true"] {
+  background: #234f52;
+  border-color: var(--mint);
+  color: var(--mint);
+}
+.physDialog button:disabled {
+  opacity: 0.45;
+}
+.physLegend {
+  font-size: 12px;
+}
+.physAorta {
+  color: #e9bb78;
+}
+.physVentricle {
+  color: #ef858a;
+}
+.physAtrium {
+  color: #82d4d0;
+}
+.physDialog svg {
+  display: block;
+  width: 100%;
+  background: #0b1825;
+  border: 1px solid #354659;
+  border-radius: 6px;
+}
+.physSeek {
+  font-size: 12px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.physSeek input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--mint);
+}
+.physCompare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 580px) {
+  .physCompare {
+    grid-template-columns: 1fr;
+  }
+  .physDialog {
+    padding: 12px;
+  }
+}
+.app .physDialog header {
+  display: flex;
+  position: static;
+  min-height: 0;
+  height: auto;
+}
+
+.physLive {
+  min-height: 48px;
+  padding: 8px 10px;
+  background: #122e39;
+  border-radius: 6px;
+  border: 1px solid #31515e;
+}
+.physLive strong {
+  color: var(--mint);
+}

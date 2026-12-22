@@ -21,6 +21,12 @@ import {
 } from "lucide-react";
 import {
   annotation,
+  standardLeads,
+  withLead,
+  stripPose,
+  teachingLandmarks,
+  type Strip,
+  type StripState,
   millivolts,
   pageStart,
   recordHz,
@@ -30,6 +36,7 @@ import {
 } from "./cycle";
 import { leads } from "./ludb";
 import "./recording.css";
+import { signalPoints } from "./Rhythm";
 
 const waves = ["P", "QRS", "T"];
 const messages = {
@@ -470,5 +477,96 @@ export function Recording({
         </p>
       </dialog>
     </>
+  );
+}
+
+export function LeadComparison({
+  strip,
+  current,
+  seek,
+  back,
+  openRecord,
+  chooseLead,
+}: {
+  strip: Strip;
+  current: StripState;
+  seek: (t: number) => void;
+  back: () => void;
+  openRecord: () => void;
+  chooseLead: (lead: string) => void;
+}) {
+  const { start, end } = current.slot;
+  const labels = standardLeads;
+  const position = ((current.at - start) / (end - start)) * 100;
+  const traces = useMemo(
+    () =>
+      labels.map((label) =>
+        signalPoints(withLead(strip, label), start, end, 480),
+      ),
+    [strip, labels, start, end],
+  );
+  return (
+    <section
+      className="simLeadComparison"
+      aria-label="Simulated simultaneous leads"
+    >
+      <div className="simLeadTop">
+        <button onClick={back}>
+          <ArrowLeft size={15} /> Rhythm strip
+        </button>
+        <button onClick={openRecord}>Recorded 12-lead</button>
+      </div>
+      <h2>Simulated 12-lead ECG</h2>
+      <p>
+        Schematic morphology · beat {current.slot.index + 1} of{" "}
+        {strip.slots.length}. Select a lead name to focus it, or scrub any
+        trace.
+      </p>
+      <div className="simLeadGrid">
+        {labels.map((label, index) => (
+          <div className="simLeadTile" key={label}>
+            <button
+              className="simLeadName"
+              aria-label={"Focus " + label}
+              aria-pressed={strip.lead === label}
+              onClick={() => {
+                chooseLead(label);
+                back();
+              }}
+            >
+              {label}
+            </button>
+            <div className="simLeadTrace">
+              <svg viewBox="0 0 1600 80" preserveAspectRatio="none" aria-hidden>
+                <polyline
+                  points={traces[index]}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
+              <i className="cursor" style={{ left: position + "%" }} />
+              <input
+                aria-label={"Seek simulated lead " + label}
+                type="range"
+                min={start}
+                max={end - 0.01}
+                step="any"
+                value={current.at}
+                onChange={(e) => seek(stripPose(strip, Number(e.target.value)))}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="simLeadTop">
+        {teachingLandmarks(strip.base, strip).map((mark) => (
+          <button key={mark.label} onClick={() => seek(mark.pose)}>
+            {mark.label}
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }

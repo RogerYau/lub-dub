@@ -58,3 +58,36 @@ test("ECG morphology examples retain sinus conduction, finite traces and distinc
     }
   }
 });
+
+test("standard morphology leads obey limb-lead relationships and show regional patterns", () => {
+  for (const rhythm of ["anterior", "inferior", "pericarditis"]) {
+    const strip = makeStrip(72, rhythm);
+    assert.equal(ecgLeads(rhythm).length, 12);
+    const v = (lead, at) => stripEcg(withLead(strip, lead), at);
+    const check = (actual, expected) =>
+      assert.ok(Math.abs(actual - expected) < 1e-10);
+    for (let at = 0; at < strip.ms; at += 5) {
+      const i = v("I", at),
+        ii = v("II", at);
+      check(v("III", at), ii - i);
+      check(v("aVR", at), -(i + ii) / 2);
+      check(v("aVL", at), i - ii / 2);
+      check(v("aVF", at), ii - i / 2);
+    }
+    const { q, t } = strip.slots[0];
+    const st = (lead) => v(lead, (q.end + t.start) / 2);
+    if (rhythm === "anterior") {
+      assert.ok(st("V1") > 0.1);
+      assert.ok(st("V3") > st("V6"));
+      assert.ok(st("aVF") < -0.1);
+    } else if (rhythm === "inferior") {
+      assert.ok(st("III") > st("II"));
+      assert.ok(st("I") < -0.1);
+      assert.ok(st("aVL") < -0.1);
+    } else {
+      assert.ok(st("V1") < -0.1);
+      assert.ok(st("aVR") < -0.1);
+      assert.ok(st("V6") > 0.1);
+    }
+  }
+});

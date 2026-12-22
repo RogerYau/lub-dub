@@ -28,7 +28,7 @@ interface Props {
   redraw: () => void;
   explain: () => void;
 }
-function envelope(samples: Float32Array) {
+export function envelope(samples: Float32Array) {
   // Per-column extrema retain transient peaks at every zoom level.
   const n = 1600;
   let hi = "",

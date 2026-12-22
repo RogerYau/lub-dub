@@ -87,6 +87,58 @@ try {
       await page.locator(".channel").innerText(),
       new RegExp(negative),
     );
+    await button("12-lead").click();
+    const comparison = page.getByRole("region", {
+      name: "Simulated simultaneous leads",
+    });
+    assert.ok(await comparison.isVisible());
+    assert.equal(await timeline.inputValue(), before);
+    const tiles = comparison.locator(".simLeadTile");
+    assert.equal(await tiles.count(), 12);
+    const positivePoints = await tiles
+      .filter({ has: page.getByText(positive, { exact: true }) })
+      .locator("polyline")
+      .getAttribute("points");
+    const negativePoints = await tiles
+      .filter({ has: page.getByText(negative, { exact: true }) })
+      .locator("polyline")
+      .getAttribute("points");
+    assert.notEqual(positivePoints, negativePoints);
+    assert.ok(
+      await comparison
+        .getByRole("button", { name: "Recorded 12-lead" })
+        .isVisible(),
+    );
+    if (name === "Anterior STEMI") {
+      for (const viewport of [
+        { width: 390, height: 844 },
+        { width: 568, height: 320 },
+      ]) {
+        await page.setViewportSize(viewport);
+        assert.equal(
+          await comparison.evaluate(
+            (el) => el.scrollWidth > el.clientWidth + 1,
+          ),
+          false,
+        );
+        assert.ok(
+          await comparison
+            .getByRole("button", { name: "Focus V3", exact: true })
+            .isVisible(),
+        );
+      }
+      await page.setViewportSize({ width: 1440, height: 900 });
+    }
+    await button("Rhythm strip").click();
+    assert.equal(await timeline.inputValue(), before);
+    assert.equal(await select.inputValue(), negative);
+    await button("12-lead").click();
+    await comparison
+      .getByRole("button", { name: "Focus " + positive, exact: true })
+      .click();
+    assert.equal(await timeline.inputValue(), before);
+    assert.equal(await select.inputValue(), positive);
+    await select.selectOption(negative);
     await page.getByLabel("Playback speed").selectOption("0.35");
     assert.equal(await select.inputValue(), negative);
     await page.setViewportSize({ width: 390, height: 844 });

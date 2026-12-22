@@ -1,4 +1,10 @@
 import type { Beat, Strip } from "./cycle";
+import {
+  defaultListening,
+  murmurGain,
+  toneGain,
+  type Listening,
+} from "./listening.ts";
 import { pairs } from "./tones.ts";
 
 export const hz = 24000;
@@ -27,11 +33,18 @@ function resonator(f: number, quality: number) {
 
 // Slow playback spaces the impulses out. Keep the sampled transients at
 // their native pitch rather than stretching a "lub" into a sustained note.
-export function synthesise(beat: Beat | Strip, rate: number, voice = 0) {
+export function synthesise(
+  beat: Beat | Strip,
+  rate: number,
+  voice = 0,
+  listening: Listening = defaultListening,
+) {
   const pcm = new Float32Array(Math.round((beat.ms * hz) / (rate * 1000)));
   const index = (ms: number) => Math.ceil((ms / beat.ms) * pcm.length);
+  const lesion = "lesion" in beat ? beat.lesion : "normal";
   for (const e of beat.events) {
     if (e.chamber !== "valves") continue;
+    const gain = toneGain(e.id, lesion, listening.site);
     if (e.id === "S3" || e.id === "S4") {
       const start = index(e.start);
       const count = Math.min(index(e.end) - start, Math.round(hz * 0.045));
@@ -40,6 +53,7 @@ export function synthesise(beat: Beat | Strip, rate: number, voice = 0) {
         const t = j / hz;
         const fade = Math.sin((Math.PI * j) / count) ** 2;
         pcm[(start + j + pcm.length) % pcm.length] +=
+          gain *
           0.35 *
           fade *
           (Math.sin(2 * Math.PI * f * t) +
@@ -57,6 +71,7 @@ export function synthesise(beat: Beat | Strip, rate: number, voice = 0) {
         const t = j / hz;
         const fade = Math.min(1, j / 24, (count - j) / 48);
         pcm[(start + j + pcm.length) % pcm.length] +=
+          gain *
           0.57 *
           fade *
           Math.exp(-t * 145) *
@@ -73,6 +88,7 @@ export function synthesise(beat: Beat | Strip, rate: number, voice = 0) {
         const t = j / hz;
         const fade = Math.min(1, j / 36, (count - j) / 55);
         pcm[(start + j + pcm.length) % pcm.length] +=
+          gain *
           (e.id === "A2" ? 0.61 : 0.46) *
           fade *
           Math.exp(-t * 100) *
@@ -94,7 +110,7 @@ export function synthesise(beat: Beat | Strip, rate: number, voice = 0) {
         frac = (j % 3) / 3;
       const v = src[i] * (1 - frac) + (src[i + 1] ?? 0) * frac;
       const tail = Math.min(1, (count - 1 - j) / 110);
-      pcm[start + j] = v * tail * (first ? 0.76 : 0.72);
+      pcm[start + j] = gain * v * tail * (first ? 0.76 : 0.72);
     }
   }
   if (!("murmur" in beat) || beat.lesion === "normal") return pcm;
@@ -149,7 +165,9 @@ export function synthesise(beat: Beat | Strip, rate: number, voice = 0) {
   const start = index(ms ? beat.snap : ar ? beat.s2 : beat.close);
   for (let j = 0; j < pcm.length; j++) {
     const i = (start + j) % pcm.length;
-    const amplitude = beat.murmur((i / pcm.length) * beat.ms);
+    const amplitude =
+      beat.murmur((i / pcm.length) * beat.ms) *
+      murmurGain(beat.lesion, listening);
     if (amplitude <= 0) continue;
     seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
     const n = seed / 2147483648;

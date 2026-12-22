@@ -430,10 +430,25 @@ export type Rhythm =
   | "hyperk"
   | "hypok";
 
+// Standard simultaneous paper arrangement (each panel shows the same time).
+export const standardLeads = [
+  "I",
+  "aVR",
+  "V1",
+  "V4",
+  "II",
+  "aVL",
+  "V2",
+  "V5",
+  "III",
+  "aVF",
+  "V3",
+  "V6",
+] as const;
 const leadViews: Partial<Record<Rhythm, readonly string[]>> = {
-  anterior: ["V3", "V2", "V4", "II", "III", "aVF"],
-  inferior: ["II", "III", "aVF", "aVL"],
-  pericarditis: ["II", "I", "V3", "V5", "aVR"],
+  anterior: ["V3", ...standardLeads.filter((lead) => lead !== "V3")],
+  inferior: ["II", ...standardLeads.filter((lead) => lead !== "II")],
+  pericarditis: ["II", ...standardLeads.filter((lead) => lead !== "II")],
   hyperk: ["II"],
   hypok: ["II"],
   rbbb: ["V1"],
@@ -648,6 +663,54 @@ export function stepStrip(strip: Strip, at: number, d: number) {
         events.at(-1)!);
   return stripPose(strip, event.peak);
 }
+// P, initial Q, R, S, T and injury current coefficients for an illustrative
+// sinus waveform. Precordial R/S progression is schematic; amplitudes are
+// teaching choices, not recorded or diagnostic voltage predictions.
+// Limb leads are linear combinations of I and II (Einthoven / Goldberger).
+// Regional ST patterns: MSD Manual, Acute Myocardial Infarction;
+// ESC, Diagnosis of acute pericarditis (stage I).
+function morphologyCoefficients(
+  rhythm: "anterior" | "inferior" | "pericarditis",
+  lead: string,
+) {
+  const injury = {
+    anterior: [0.04, -0.29, 0.25, 0.44, 0.6, 0.48, 0.18, 0.04],
+    inferior: [-0.15, 0.35, 0, -0.08, -0.04, 0, 0, 0],
+    pericarditis: [0.27, 0.41, -0.23, 0.3, 0.34, 0.34, 0.32, 0.3],
+  }[rhythm];
+  const i = [0.12, 0.08, 0.8, 0.12, 0.27, injury[0]];
+  const ii = [0.185, 0.145, 1.06, 0.325, 0.36, injury[1]];
+  const combine = (a: number, b: number) =>
+    i.map((v, index) => a * v + b * ii[index]);
+  switch (lead) {
+    case "I":
+      return i;
+    case "II":
+      return ii;
+    case "III":
+      return combine(-1, 1);
+    case "aVR":
+      return combine(-0.5, -0.5);
+    case "aVL":
+      return combine(1, -0.5);
+    case "aVF":
+      return combine(-0.5, 1);
+    case "V1":
+      return [0.04, 0.02, 0.22, 1.0, -0.12, injury[2]];
+    case "V2":
+      return [0.1, 0.02, 0.45, 1.0, 0.18, injury[3]];
+    case "V3":
+      return [0.12, 0.035, 0.82, 0.65, 0.3, injury[4]];
+    case "V4":
+      return [0.12, 0.06, 1.18, 0.22, 0.35, injury[5]];
+    case "V5":
+      return [0.11, 0.1, 1.25, 0.13, 0.37, injury[6]];
+    case "V6":
+      return [0.1, 0.08, 1.0, 0.08, 0.31, injury[7]];
+    default:
+      return ii;
+  }
+}
 export function stripEcg(strip: Strip, at: number) {
   const { p, q, t } = slotAt(strip, at);
   const g = (x: number, s: number) => Math.exp(-0.5 * ((at - x) / s) ** 2);
@@ -701,41 +764,51 @@ export function stripEcg(strip: Strip, at: number) {
       value -= 0.27 * g(t.peak, (t.end - t.start) / 5.3);
       return value * (1 - strip.variant * 0.05);
     }
-    value +=
-      -0.145 * g(q.peak - 18 * w, 5 * w) +
-      1.06 * g(q.peak, 6.4 * w) -
-      0.325 * g(q.peak + 22 * w, 7.5 * w) +
-      0.36 * g(t.peak, (t.end - t.start) / 5.3);
+    const qWave = -g(q.peak - 18 * w, 5 * w);
+    const rWave = g(q.peak, 6.4 * w);
+    const sWave = -g(q.peak + 22 * w, 7.5 * w);
+    const tWave = g(t.peak, (t.end - t.start) / 5.3);
     const st =
       smooth((at - q.end + 4) / 12) * smooth((t.end - at) / (t.end - t.peak));
     const severity = 1 + strip.variant * 0.2;
-    if (strip.rhythm === "anterior" || strip.rhythm === "inferior") {
-      const positive =
-        strip.rhythm === "anterior"
-          ? strip.lead?.startsWith("V")
-          : strip.lead !== "aVL";
-      value += severity * st * (positive ? 0.48 : -0.29);
-    } else if (strip.rhythm === "pericarditis") {
-      const reverse = strip.lead === "aVR";
+    if (
+      strip.rhythm === "anterior" ||
+      strip.rhythm === "inferior" ||
+      strip.rhythm === "pericarditis"
+    ) {
+      const [
+        pAmplitude,
+        qAmplitude,
+        rAmplitude,
+        sAmplitude,
+        tAmplitude,
+        stAmplitude,
+      ] = morphologyCoefficients(strip.rhythm, strip.lead ?? "II");
       const pr = p
         ? smooth((at - p.peak) / (p.end - p.peak)) * smooth((q.start - at) / 10)
         : 0;
-      value +=
-        (reverse ? -1 : 1) *
-        severity *
-        (st *
-          (0.25 +
-            0.1 * Math.max(0, Math.min(1, (at - q.end) / (t.start - q.end)))) -
-          0.16 * pr);
-      if (reverse)
-        value -=
-          2 *
-          (-0.145 * g(q.peak - 18 * w, 5 * w) +
-            1.06 * g(q.peak, 6.4 * w) -
-            0.325 * g(q.peak + 22 * w, 7.5 * w) +
-            0.36 * g(t.peak, (t.end - t.start) / 5.3) +
-            (p ? 0.185 * g(p.peak, (p.end - p.start) / 5) : 0));
-    } else if (strip.rhythm === "hyperk" || strip.rhythm === "hypok") {
+      value =
+        pAmplitude * (p ? g(p.peak, (p.end - p.start) / 5) : 0) +
+        qAmplitude * qWave +
+        rAmplitude * rWave +
+        sAmplitude * sWave +
+        tAmplitude * tWave;
+      if (strip.rhythm === "pericarditis") {
+        value +=
+          severity *
+          stAmplitude *
+          (st *
+            (0.8 +
+              0.2 *
+                Math.max(0, Math.min(1, (at - q.end) / (t.start - q.end)))) -
+            0.45 * pr);
+      } else {
+        value += severity * stAmplitude * st;
+      }
+    } else {
+      value += 0.145 * qWave + 1.06 * rWave + 0.325 * sWave + 0.36 * tWave;
+    }
+    if (strip.rhythm === "hyperk" || strip.rhythm === "hypok") {
       value -= 0.36 * g(t.peak, (t.end - t.start) / 5.3);
       if (strip.rhythm === "hyperk")
         value +=
