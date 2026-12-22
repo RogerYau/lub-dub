@@ -1,0 +1,458 @@
+export type TeachingId =
+  | "normal"
+  | "as"
+  | "mr"
+  | "ar"
+  | "sinus"
+  | "mobitz"
+  | "af"
+  | "flutter"
+  | "svt"
+  | "complete"
+  | "record";
+
+export interface Teaching {
+  overview: string;
+  mechanism: string;
+  features: { label: string; detail: string }[];
+  exam: string;
+  comparison?: { id: TeachingId; label: string; detail: string };
+  sources: { title: string; url: string }[];
+}
+
+const merck =
+  "https://www.merckmanuals.com/professional/cardiovascular-disorders/";
+const auscultation = {
+  title: "Merck Manual — Cardiac auscultation",
+  url: merck + "approach-to-the-cardiac-patient/cardiac-auscultation",
+};
+const valve = (title: string, slug: string) => ({
+  title: "Merck Manual — " + title,
+  url: merck + "valvular-disorders/" + slug,
+});
+const rhythm = (title: string, slug: string) => ({
+  title: "MSD Manual — " + title,
+  url:
+    "https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/" +
+    slug,
+});
+const avBlock = rhythm("Atrioventricular block", "atrioventricular-block");
+const ecg = {
+  title: "LITFL — ECG rhythm evaluation",
+  url: "https://litfl.com/ecg-rhythm-evaluation/",
+};
+
+export const teaching: Record<TeachingId, Teaching> = {
+  normal: {
+    overview:
+      "The two familiar heart sounds mark transitions between filling and ejection. Listen for S1 (lub), then S2 (dub), followed by the quiet filling interval.",
+    mechanism:
+      "Ventricular contraction raises pressure and closes the mitral and tricuspid valves, producing S1. Ejection follows. As ventricular pressure declines, the aortic and pulmonary valves close and generate S2. Both sounds arise from vibrations associated with valve closure and changing blood flow.",
+    features: [
+      {
+        label: "S1 — systole starts",
+        detail:
+          "Usually most prominent near the apex; follows ventricular electrical activation.",
+      },
+      {
+        label: "S2 — diastole starts",
+        detail:
+          "Usually clearer at the upper sternal borders. Its aortic and pulmonary components can separate slightly during inspiration.",
+      },
+      {
+        label: "Quiet intervals",
+        detail:
+          "At rest, diastolic filling usually lasts longer than systolic ejection.",
+      },
+    ],
+    exam: "Identify the sounds first, then locate any extra sound between them. The carotid pulse rises during systole, helping distinguish S1 from S2.",
+    comparison: {
+      id: "as",
+      label: "Aortic stenosis",
+      detail:
+        "A crescendo–decrescendo murmur fills part of the normally quiet systolic interval.",
+    },
+    sources: [auscultation],
+  },
+  as: {
+    overview:
+      "Aortic stenosis produces a systolic ejection murmur, often harsh and rising then falling in intensity. Its shape reflects the changing velocity of forward flow during ejection.",
+    mechanism:
+      "The narrowed aortic valve obstructs blood leaving the left ventricle. As flow accelerates through the restricted opening and then slows, turbulent vibrations become louder and quieter. The ventricle faces an increased pressure load.",
+    features: [
+      {
+        label: "Timing",
+        detail:
+          "Starts after S1 and finishes before or near S2, during ventricular ejection.",
+      },
+      {
+        label: "Shape",
+        detail:
+          "Crescendo–decrescendo; later peaking can suggest greater obstruction.",
+      },
+      {
+        label: "Best heard",
+        detail:
+          "Right second intercostal space beside the sternum, with the diaphragm.",
+      },
+      {
+        label: "Radiation",
+        detail: "Classically travels towards the neck and carotid arteries.",
+      },
+    ],
+    exam: "A harsh systolic murmur radiating to the carotids is the classic clue. A slow-rising, low-volume carotid pulse and reduced aortic component of S2 can accompany severe disease.",
+    comparison: {
+      id: "mr",
+      label: "Mitral regurgitation",
+      detail:
+        "Usually extends through systole with less variation in loudness and is heard towards the apex and axilla.",
+    },
+    sources: [valve("Aortic stenosis", "aortic-stenosis")],
+  },
+  mr: {
+    overview:
+      "Mitral regurgitation often gives a blowing murmur that occupies the entire systolic interval, from S1 to S2. Listen for its sustained character.",
+    mechanism:
+      "The mitral valve fails to seal as the left ventricle contracts. Ventricular pressure exceeds left atrial pressure through systole, so blood leaks backwards into the atrium while forward ejection into the aorta also occurs.",
+    features: [
+      {
+        label: "Timing",
+        detail:
+          "Classically pansystolic (holosystolic), beginning with S1 and persisting to S2.",
+      },
+      {
+        label: "Shape",
+        detail:
+          "Often relatively even in intensity, with a higher-pitched blowing quality.",
+      },
+      {
+        label: "Best heard",
+        detail:
+          "Over the apex, typically with the diaphragm and the patient in the left lateral position.",
+      },
+      {
+        label: "Radiation",
+        detail:
+          "Commonly towards the left axilla; the direction can vary with the regurgitant jet.",
+      },
+    ],
+    exam: "An apical pansystolic murmur radiating towards the axilla is characteristic. Some forms are late systolic or vary in shape, so the classic pattern is a starting point.",
+    comparison: {
+      id: "as",
+      label: "Aortic stenosis",
+      detail: "An ejection murmur swells and recedes between S1 and S2.",
+    },
+    sources: [valve("Mitral regurgitation", "mitral-regurgitation")],
+  },
+  ar: {
+    overview:
+      "Aortic regurgitation typically causes a soft, high-frequency blowing murmur immediately after S2. Listen to the falling intensity as diastole progresses.",
+    mechanism:
+      "The aortic valve leaks when it should be closed. During diastole, aortic pressure is greater than left ventricular pressure and blood flows back into the ventricle. The pressure difference generally decreases as the ventricle fills.",
+    features: [
+      {
+        label: "Timing",
+        detail: "Early diastole, beginning at the aortic component of S2.",
+      },
+      {
+        label: "Shape",
+        detail: "Decrescendo, usually high-pitched and blowing.",
+      },
+      {
+        label: "Best heard",
+        detail:
+          "Often along the left sternal border, with the diaphragm, leaning forward at the end of expiration.",
+      },
+      {
+        label: "Transmission",
+        detail:
+          "May extend down the sternal border. Aortic root disease may be louder on the right.",
+      },
+    ],
+    exam: "An early diastolic fading murmur suggests regurgitation through a semilunar valve. A wide pulse pressure and bounding pulse can accompany chronic aortic regurgitation.",
+    comparison: {
+      id: "mr",
+      label: "Mitral regurgitation",
+      detail:
+        "Both involve a leaking left-sided valve, but their characteristic murmurs occupy different phases of the cycle.",
+    },
+    sources: [valve("Aortic regurgitation", "aortic-regurgitation")],
+  },
+  sinus: {
+    overview:
+      "Sinus rhythm originates in the sinoatrial (SA) node and is conducted through the atria and ventricles in sequence. Follow each P wave to its QRS complex.",
+    mechanism:
+      "The SA node initiates atrial depolarisation. Conduction slows through the AV node before reaching the His–Purkinje system, which rapidly distributes the impulse through the ventricles.",
+    features: [
+      {
+        label: "Rate and rhythm",
+        detail:
+          "Normal resting adult sinus rate is 60–100 beats per minute. RR spacing is usually fairly regular and may vary with respiration.",
+      },
+      {
+        label: "P waves",
+        detail:
+          "A consistent sinus P wave precedes every QRS, normally upright in lead II.",
+      },
+      {
+        label: "PR interval",
+        detail: "Typically 120–200 ms, measured from P onset to QRS onset.",
+      },
+      {
+        label: "QRS",
+        detail:
+          "Typically narrow, under 120 ms with normal ventricular conduction.",
+      },
+    ],
+    exam: "Check atrial activity, ventricular spacing and their relationship. A normal rate alone cannot distinguish sinus rhythm from every other regular rhythm.",
+    comparison: {
+      id: "mobitz",
+      label: "Mobitz I",
+      detail:
+        "The atrial rhythm continues, but the PR intervals change and a beat fails to conduct.",
+    },
+    sources: [
+      ecg,
+      {
+        title: "Merck Manual — Overview of arrhythmias",
+        url:
+          merck +
+          "overview-of-arrhythmias-and-conduction-disorders/overview-of-arrhythmias",
+      },
+    ],
+  },
+  mobitz: {
+    overview:
+      "Mobitz type I second-degree AV block, also called Wenckebach, produces groups of conducted beats separated by a pause. Track the changing delay before each QRS.",
+    mechanism:
+      "Conduction commonly becomes progressively slower through the AV node until one atrial impulse fails to pass. The conduction system recovers during the pause and the next impulse travels with a shorter delay, restarting the sequence.",
+    features: [
+      {
+        label: "Rate and rhythm",
+        detail:
+          "Atrial rhythm remains regular; ventricular beats form repeating groups with pauses.",
+      },
+      {
+        label: "P waves",
+        detail:
+          "P waves continue across the pause, including one without a following QRS.",
+      },
+      {
+        label: "PR interval",
+        detail:
+          "Progressively lengthens before the missed beat, then resets to the shortest interval.",
+      },
+      {
+        label: "QRS",
+        detail:
+          "Usually narrow in AV nodal block; occasionally wide if conduction disease is present.",
+      },
+    ],
+    exam: "Find the P wave during the pause and compare PR intervals across the group. The changing PR is central to this classic pattern.",
+    comparison: {
+      id: "complete",
+      label: "Complete heart block",
+      detail:
+        "The ventricular escape rhythm continues independently and has no recurring conducted PR sequence.",
+    },
+    sources: [avBlock],
+  },
+  af: {
+    overview:
+      "Atrial fibrillation produces irregular ventricular spacing with no discrete sinus P waves. Inspect multiple consecutive RR intervals to appreciate the unpredictability.",
+    mechanism:
+      "Rapid, disorganised electrical activity spreads through the atria. Atrial contraction becomes ineffective and the AV node allows impulses through at varying intervals. Conduction to the ventricles therefore varies from beat to beat.",
+    features: [
+      {
+        label: "Rate and rhythm",
+        detail:
+          "Typically irregularly irregular RR intervals. Ventricular rate may be slow, normal or fast.",
+      },
+      {
+        label: "Atrial activity",
+        detail:
+          "No reproducible P waves; the baseline may show fine or coarse fibrillatory activity.",
+      },
+      {
+        label: "PR interval",
+        detail: "Cannot be measured because distinct P waves are absent.",
+      },
+      {
+        label: "QRS",
+        detail: "Often narrow if ventricular conduction is normal.",
+      },
+    ],
+    exam: "The combination of absent consistent P waves and unpredictable ventricular intervals is the classic recognition pattern. Examine a long enough strip to distinguish irregularity from isolated premature beats.",
+    comparison: {
+      id: "flutter",
+      label: "Atrial flutter",
+      detail:
+        "Flutter has organised repeating atrial waves and may have regular ventricular spacing with a fixed conduction ratio.",
+    },
+    sources: [rhythm("Atrial fibrillation", "atrial-fibrillation")],
+  },
+  flutter: {
+    overview:
+      "Atrial flutter is an organised rapid atrial rhythm. In this example the ventricles respond to every fourth atrial cycle, so they beat at a much slower rate.",
+    mechanism:
+      "A large re-entry circuit repeatedly activates the atria. In typical flutter the circuit travels around the tricuspid valve region. The AV node filters the rapid atrial impulses and only some activate the ventricles.",
+    features: [
+      {
+        label: "Rate and rhythm",
+        detail:
+          "Atrial rate commonly near 300 per minute. At 4:1 conduction the ventricular rate is approximately 75.",
+      },
+      {
+        label: "Atrial activity",
+        detail:
+          "Repeating sawtooth flutter waves, often most obvious in the inferior leads.",
+      },
+      {
+        label: "PR interval",
+        detail:
+          "Conventional sinus PR is unavailable; count flutter cycles for each QRS instead.",
+      },
+      {
+        label: "QRS",
+        detail:
+          "Often narrow. Ventricular spacing is regular with a fixed conduction ratio.",
+      },
+    ],
+    exam: "Flutter with 2:1 conduction often gives a regular ventricular rate near 150. Search for atrial waves hidden within QRS complexes or T waves.",
+    comparison: {
+      id: "af",
+      label: "Atrial fibrillation",
+      detail: "Fibrillation lacks the organised, repeating flutter pattern.",
+    },
+    sources: [
+      rhythm("Atrial flutter", "atrial-flutter"),
+      {
+        title: "LITFL — Atrial flutter ECG",
+        url: "https://litfl.com/atrial-flutter-ecg-library/",
+      },
+    ],
+  },
+  svt: {
+    overview:
+      "This regular narrow-complex supraventricular tachycardia (SVT) has rapid, evenly spaced ventricular beats. Separate P waves are difficult to identify.",
+    mechanism:
+      "A repeating electrical circuit involving the AV node is one common mechanism, as in AV nodal re-entry or AV re-entry via an accessory pathway. Other atrial mechanisms can give similar traces. Rapid conduction through the usual ventricular pathways preserves a narrow QRS.",
+    features: [
+      {
+        label: "Rate and rhythm",
+        detail:
+          "Rapid and regular; re-entrant SVT commonly produces rates around 150–250 per minute.",
+      },
+      {
+        label: "P waves",
+        detail:
+          "May be hidden in the QRS or appear immediately before or after it.",
+      },
+      {
+        label: "PR interval",
+        detail:
+          "Often difficult to measure without a clear preceding atrial wave.",
+      },
+      {
+        label: "QRS",
+        detail: "Usually less than 120 ms with normal ventricular conduction.",
+      },
+    ],
+    exam: "Describe the rate, regularity and narrow complexes first. An abrupt onset and offset would favour a re-entrant mechanism, although this strip alone cannot determine the exact circuit.",
+    comparison: {
+      id: "flutter",
+      label: "Atrial flutter",
+      detail:
+        "A fixed 2:1 flutter conduction pattern can also appear as a regular narrow tachycardia.",
+    },
+    sources: [
+      rhythm(
+        "Re-entrant supraventricular tachycardias",
+        "reentrant-paroxysmal-supraventricular-tachycardias-svt",
+      ),
+      ecg,
+    ],
+  },
+  complete: {
+    overview:
+      "Complete heart block is third-degree AV block. Two rhythms coexist: atrial activation continues while a slower escape rhythm activates the ventricles independently.",
+    mechanism:
+      "No atrial impulse conducts to the ventricles through the AV conduction system. A subsidiary pacemaker below the block initiates ventricular activation. Without a fixed relationship between atrial and ventricular impulses, their electrical and mechanical timing drifts.",
+    features: [
+      {
+        label: "Rate and rhythm",
+        detail:
+          "Atrial and ventricular rhythms may each be regular, with P waves generally faster than QRS complexes.",
+      },
+      {
+        label: "P waves",
+        detail:
+          "March through the recording and may overlap QRS complexes or T waves.",
+      },
+      {
+        label: "PR interval",
+        detail:
+          "Varies without a recurring relationship because P waves do not drive the escape beats.",
+      },
+      {
+        label: "QRS",
+        detail:
+          "May be narrow with a junctional escape or wide with a ventricular escape.",
+      },
+    ],
+    exam: "Track P–P and R–R intervals separately. Determine whether any stable atrial-to-ventricular conduction exists before identifying complete block.",
+    comparison: {
+      id: "mobitz",
+      label: "Mobitz I",
+      detail:
+        "Several atrial impulses still conduct and exhibit a recognisable PR progression.",
+    },
+    sources: [avBlock],
+  },
+  record: {
+    overview:
+      "This is a simultaneous twelve-lead ECG recording from the Lobachevsky University database. Each lead provides a different electrical view of the same heartbeat. The rhythm strip supports a systematic review.",
+    mechanism:
+      "Depolarisation and repolarisation generate potential differences measured at the body surface. Wave amplitude and polarity depend on the direction of electrical activity relative to each lead. The same events can therefore look different across the recording.",
+    features: [
+      {
+        label: "Calibration",
+        detail:
+          "At 25 mm/s and 10 mm/mV, one small square equals 40 ms horizontally and 0.1 mV vertically.",
+      },
+      {
+        label: "P and PR",
+        detail:
+          "Use lead II to inspect atrial activation and the delay from P onset to QRS onset.",
+      },
+      {
+        label: "QRS and T",
+        detail:
+          "QRS marks ventricular depolarisation; T represents ventricular repolarisation.",
+      },
+      {
+        label: "Lead groups",
+        detail:
+          "II, III and aVF view the inferior region; V1–V6 span the chest, while I and aVL view the lateral region.",
+      },
+    ],
+    exam: "Review calibration, rate, rhythm, axis, intervals, QRS morphology and ST–T changes. Compare leads at the same instant using their available annotations.",
+    comparison: {
+      id: "sinus",
+      label: "Illustrated sinus rhythm",
+      detail:
+        "Compare the idealised sequence with variation in shape and amplitude across recorded leads.",
+    },
+    sources: [
+      {
+        title: "PhysioNet — LUDB 1.0.1",
+        url: "https://physionet.org/content/ludb/1.0.1/",
+      },
+      ecg,
+      {
+        title: "LITFL — ECG lead positioning",
+        url: "https://litfl.com/ecg-lead-positioning/",
+      },
+    ],
+  },
+};

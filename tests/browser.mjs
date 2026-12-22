@@ -270,6 +270,7 @@ try {
           ...document.querySelectorAll("button,input,select,canvas"),
         ]
           .filter(inc)
+          .filter((el) => !el.closest(".teachingScroll")) // Contents scroll within the teaching panel.
           .filter((el) => {
             const r = el.getBoundingClientRect();
             return (
@@ -408,7 +409,7 @@ try {
           "button,input,select,canvas,.recLesson,.recordPanel,.paper",
         )) {
           const r = el.getBoundingClientRect();
-          if (!r.width || !r.height) continue;
+          if (!r.width || !r.height || el.closest(".teachingScroll")) continue;
           if (
             r.x < -1 ||
             r.y < -1 ||

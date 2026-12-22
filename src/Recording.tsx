@@ -5,6 +5,7 @@ import {
   useEffect,
   useLayoutEffect,
   type CSSProperties,
+  type ReactNode,
 } from "react";
 import {
   ArrowLeft,
@@ -159,6 +160,8 @@ interface Props {
   signal: boolean;
   toggleSignal: () => void;
   pause: () => void;
+  teaching: ReactNode;
+  teachButton: ReactNode;
 }
 export function Recording({
   index,
@@ -170,6 +173,8 @@ export function Recording({
   signal,
   toggleSignal,
   pause,
+  teaching,
+  teachButton,
 }: Props) {
   const lead = leads[selected];
   const [focus, focusOn] = useState(false),
@@ -377,6 +382,7 @@ export function Recording({
                 {w}
               </button>
             ))}
+            {teachButton}
           </div>
           <div className="moment">
             <span className="momentHeader">
@@ -401,6 +407,7 @@ export function Recording({
             </span>
           </div>
         </div>
+        {teaching}
       </section>
       <dialog
         className="recordInfo"

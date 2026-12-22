@@ -2,7 +2,7 @@
 
 Explore heart sounds and ECG rhythms in 3D. Pause an ECG wave or heart sound to see which chambers activate, how the valves move and where blood flows. Compare normal heart sounds, aortic stenosis, mitral regurgitation and aortic regurgitation at the same heart rate.
 
-**Phase 6 · local educational prototype.** The 12-lead lesson uses a real ECG. The rhythm strips, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. A licence for Lub Dub’s original code has not yet been selected. The model and third-party licences are listed below.
+**Phase 7 · local educational prototype.** The 12-lead lesson uses a real ECG. The rhythm strips, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. A licence for Lub Dub’s original code has not yet been selected. The model and third-party licences are listed below.
 
 ![Aortic stenosis at mid-ejection](docs/heart-explorer.png)
 
@@ -15,6 +15,16 @@ Open the case name in the side panel or select **Cases**. The library groups fou
 Use the previous and next case arrows to compare examples. With the case name focused, Left and Right do the same. In the library, use Up and Down to move through a group, Enter to select or Escape to cancel. Playback pauses while the library is open. Returning to a simulation resumes a previously playing simulation.
 
 Use the sliders icon beside the case count for **Playback settings**. Try 0.25× to read explanations, or adjust the speed in 0.05× steps. The same panel controls rate in single beats per minute, volume and the loop. The timeline controls still work independently.
+
+## Learn with the teaching panel
+
+On a larger screen, the right panel keeps the live explanation and valve or ECG close-up beside the persistent lesson notes. Overview explains the physiology, Recognition describes the characteristic sounds or ECG features, and Exam tips includes comparison cases and clinical references. Use the landmark buttons to pause the heart or ECG at the relevant point. Expand the notes for more reading space.
+
+![Aortic stenosis recognition notes with waveform and model](docs/teaching-panel.png)
+
+On phones and smaller tablets, select the book icon beside the case settings to open the teaching reader. Selecting a landmark closes the reader and pauses the model at that instant. The recorded 12-lead example uses the same teaching structure with shortcuts to the selected lead's closest annotations.
+
+The notes cover the 11 current examples. Their content remains stable throughout playback and is excluded from practice questions until the learner returns to the explorer. Independent clinical review remains pending.
 
 ## Practice
 
@@ -53,7 +63,7 @@ Run `npm test` for the timing checks. After `npm run offline`, run `npm run test
 
 ## Try the comparison
 
-1. The app opens in Cutaway. The explanation panel gives a listening guide during playback. Pause or scrub to see the event at the cursor, then select the panel for the full explanation, murmur shape, listening site and exam clue.
+1. The app opens in Cutaway. The explanation panel follows the event during playback. Pause or scrub to examine the event at the cursor, then select the panel for the full explanation, murmur shape, listening site and exam clue.
 2. Select **Loop S1–S2** to hear systole on repeat at the selected speed. Switch between Normal, AS (aortic stenosis) and MR (mitral regurgitation). Select **Full cycle** from the loop menu to restore the entire beat. AR (aortic regurgitation) automatically selects the full cycle when leaving the systolic loop. Select **Diastole** to see reverse flow through the aortic valve.
 3. Pause at **Ejection** and enable **Blood flow**. Gold shows oxygenated flow, blue shows deoxygenated flow and pink shows backflow. Tap the valve image to enlarge it. Returning to Normal retains the same valve, camera and phase.
 4. Change heart rate (50–120 bpm) independently of playback speed (0.10–1×). Drag to rotate, pinch or scroll to zoom, and use two fingers or a right drag to pan. The guide lists keyboard controls.
@@ -62,7 +72,7 @@ See the [lesson notes](docs/heart-sounds.md) for the simulated timings, sources 
 
 ## Verify and contribute
 
-See the [verification record](docs/verification.md), [contribution guide](CONTRIBUTING.md) and [local rehearsal and optional deployment instructions](docs/deployment.md). The prototype is local. No publishing workflow runs on a commit.
+See the [verification record](docs/verification.md), [contribution guide](CONTRIBUTING.md) and [local rehearsal and optional deployment instructions](docs/deployment.md). The prototype is local. No publishing workflow runs on a commit. See the [roadmap for Phases 8–11](docs/roadmap.md).
 
 ## Synchronisation tests
 

@@ -2,6 +2,12 @@
 
 22 December 2026 · Educational prototype. Clinical and learner review are pending. The app is local and GitHub Pages remains off.
 
+## Phase 7 update · local prototype 0.8.0
+
+- Teaching notes now cover all 11 explorer examples. Desktop uses a wider teaching panel, compact preview and stable tabs. Smaller screens use a modal reader with the same lesson content. The live explanation follows the playhead.
+- Added shortcut timing and teaching-content tests and the teaching browser suite. The suite checks stable text during playback, phase jumps, topic selection, comparison, expansion, recorded annotations, keyboard focus, portrait and landscape reading, and practice spoiler avoidance.
+- The previous Phase 6 engine and clock measurements below reflect the earlier prototype. Independent clinical review and physical-device tests remain pending. See [the roadmap](roadmap.md) for future content and release work.
+
 ## Engineering checks
 
 | Check | Result |

@@ -43,6 +43,7 @@ import {
   sinusBeats,
   stripPose,
   studyWave,
+  teachingLandmarks,
   stripState,
   stepStrip,
   type Rhythm,
@@ -83,6 +84,12 @@ import {
   isSound,
   type Selection,
 } from "./Controls";
+import {
+  TeachingPanel,
+  TeachingDialog,
+  TeachingButton,
+  type TeachingTopic,
+} from "./TeachingPanel";
 const views: View[] = ["Exterior", "Cutaway", "Valve"];
 
 function Logo() {
@@ -264,6 +271,21 @@ function App() {
     showPanel(null);
   }
   const detail = useRef<HTMLDialogElement>(null);
+  const teachingDialog = useRef<HTMLDialogElement>(null);
+  const [reader, setReader] = useState<{
+    topic: TeachingTopic;
+    version: number;
+  }>({ topic: "Overview", version: 0 });
+  function openTeaching(topic: TeachingTopic = "Overview") {
+    setReader((previous) => ({ topic, version: previous.version + 1 }));
+    set({ playing: false });
+    teachingDialog.current?.showModal();
+  }
+  function compareTeaching(id: Selection) {
+    // Preserve the inspected moment when comparing valve cases.
+    set({ playing: false });
+    selectExample(id);
+  }
   function seek(t: number) {
     set({ playing: false, t });
   }
@@ -449,6 +471,27 @@ function App() {
   const state = current?.frame ?? sample(p.t, p.bpm),
     marks = phases(p.bpm);
   const audible = current ? current.audible : describe(p.t, clock.beat, true);
+  const teachingId: Selection = p.recording ? "record" : (p.rhythm ?? p.lesion);
+  const teachingActions = p.recording
+    ? ["P", "QRS", "T"].map((label, waveIndex) => ({
+        label,
+        run: () => {
+          const peaks = leads[selected].waves
+            .filter((_, i) => i % 3 === waveIndex)
+            .map((w) => w[1]);
+          seek(
+            recordPose(
+              peaks.reduce((best, x) =>
+                Math.abs(index - x) < Math.abs(index - best) ? x : best,
+              ),
+            ),
+          );
+        },
+      }))
+    : teachingLandmarks(clock.beat, strip).map(({ label, pose }) => ({
+        label,
+        run: () => seek(pose),
+      }));
   const valve = p.view === "Valve";
   function view(v: View) {
     set({ view: v });
@@ -687,6 +730,15 @@ function App() {
             signal={p.conduction}
             toggleSignal={() => set({ conduction: !p.conduction })}
             pause={() => set({ playing: false })}
+            teaching={
+              <TeachingPanel
+                id="record"
+                actions={teachingActions}
+                compare={compareTeaching}
+                open={openTeaching}
+              />
+            }
+            teachButton={<TeachingButton open={openTeaching} />}
           />
         )}
         <aside className={strip ? "ecgPanel" : ""}>
@@ -695,6 +747,7 @@ function App() {
             open={openLibrary}
             select={selectExample}
             settings={() => showPanel("settings")}
+            teaching={<TeachingButton open={openTeaching} />}
           />
           {strip && current ? (
             <StripPanel
@@ -756,6 +809,14 @@ function App() {
               <Expand size={15} />
             </span>
           </button>
+          {!p.recording && (
+            <TeachingPanel
+              id={teachingId}
+              actions={teachingActions}
+              compare={compareTeaching}
+              open={openTeaching}
+            />
+          )}
         </aside>
       </main>
       {!p.recording && (
@@ -995,6 +1056,14 @@ function App() {
       {panel === "settings" && (
         <Settings clock={clock} set={set} close={dismiss} />
       )}
+      <TeachingDialog
+        dialog={teachingDialog}
+        initialTopic={reader.topic}
+        readerVersion={reader.version}
+        id={teachingId}
+        actions={teachingActions}
+        compare={compareTeaching}
+      />
       <dialog
         ref={detail}
         className="explanation"
@@ -1084,11 +1153,12 @@ function App() {
         <p>
           Select the case name to choose a heart sound or ECG rhythm. Use the
           arrows beside the count to compare adjacent cases. The sliders button
-          opens playback settings. Flutter, SVT and complete heart block use
-          fixed ventricular rates. Choose a numbered impulse below the timeline,
-          then P, QRS or T to pause on a wave. The skip controls step through
-          waves. The sound trace follows conducted beats. Press Explain to
-          compare intervals.
+          opens playback settings. On smaller screens the book icon opens
+          teaching notes. Flutter, SVT and complete heart block use fixed
+          ventricular rates. Choose a numbered impulse below the timeline, then
+          P, QRS or T to pause on a wave. The skip controls step through waves.
+          The sound trace follows conducted beats. Press Explain to compare
+          intervals.
         </p>
         <p>
           Mobitz I uses the atrial rate. A red cross marks the blocked impulse.

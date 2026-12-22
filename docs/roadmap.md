@@ -1,0 +1,62 @@
+# Lub Dub roadmap
+
+Lub Dub is a free, local-first portfolio project intended for eventual open-source release. The original source-code licence is undecided. The application remains an educational prototype pending clinical review. This roadmap follows the Phase 7 teaching improvements and assumes the existing browser-only architecture.
+
+## Phase 8 · Expand the clinical library
+
+Implement in small batches, each with a learning objective, source, visual and audio scope, and practice question.
+
+| Batch | Heart sounds | ECG |
+| --- | --- | --- |
+| 8A — next | Mitral stenosis (opening snap and diastolic rumble) | Sinus bradycardia and tachycardia, first-degree AV block, Mobitz II |
+| 8B | Tricuspid regurgitation, pulmonary stenosis, S3, S4 | Monomorphic VT, VF, right and left bundle branch block |
+| 8C | Physiological S2 splitting, then abnormal splitting; MVP click and late systolic murmur; PDA continuous murmur; pericardial friction rub | Representative anterior and inferior STEMI, pericarditis, selected potassium abnormalities |
+
+Clinical references for the above curriculum: [cardiac auscultation](https://www.msdmanuals.com/professional/cardiovascular-disorders/approach-to-the-cardiac-patient/cardiac-auscultation), [arrhythmia overview](https://www.msdmanuals.com/professional/cardiovascular-disorders/overview-of-arrhythmias-and-conduction-disorders/overview-of-arrhythmias), [electrocardiography](https://www.msdmanuals.com/professional/cardiovascular-disorders/cardiovascular-tests-and-procedures/electrocardiography).
+
+### First implementation milestone
+
+- Add first-degree block and Mobitz II alongside the existing sinus, Mobitz I and complete block cases. Add explicit normal sinus rate presets for comparison. Check prolonged but consistent PR and 1:1 conduction for first-degree block, then demonstrate constant PR in conducted beats and a dropped ventricular response in Mobitz II. Extend the existing absolute event strip in `src/cycle.ts`, reuse the interval measurements, and check conduction and motion at each dropped beat. Use an illustrative His-Purkinje block rather than the existing Mobitz I AV-nodal animation.
+- Add a mitral stenosis case using the existing mitral detail view. Define diastolic opening restriction and a low-frequency rumble with a distinct opening snap. Model the illustrative timing of the presystolic accentuation only where organised atrial contraction is present. Ensure the murmur envelope and event text follow valve opening, including across the loop boundary.
+- Add targeted comparisons and practice questions covering AV conduction and systolic versus diastolic valve lesions. Keep case selection readable on mobile and retain the existing practice variants.
+- Review these cases before extending the list. Validate both the normal and changed events at the default and supported extreme rates and playback speeds.
+
+### Dependencies for later batches
+
+- The current `Lesion` type and `normalBeat` assume a single lesion, a single murmur envelope and fixed S1/S2 markers. Extend only as needed for named additional sounds and multiple time windows. Keep timing in `cycle.ts`. Generalise the mixer in `sound.ts` to distinguish sound types and mix overlapping events; currently every valve event other than S1 uses the S2 clip.
+- TR/PS need reviewed right-sided leaflet and flow representations; S3/S4 require separate representative audio and early/late filling timing. Splitting needs distinguishable S2 components. MVP requires an accurate schematic of the click and leaflet movement. PDA needs a separate shunt pathway, and a friction rub needs its own pericardial explanation.
+- For VT/VF, first allow electrical activity without effective ventricular ejection. VF requires a waveform that need not generate regular ventricular beats or valve events. Review whether the 3D view should be paused or replaced with a dedicated schematic for these cases. Bundle branch block and regional ST changes benefit from actual multi-lead examples.
+- Use the existing recorded ECG importer (`tools/import_ludb.py`, `src/ludb.ts`) as a starting point for the multi-lead library. Preserve recorded data and calibration, keep source-specific import logic and keep recorded traces independent of simulated valve motion.
+
+## Phase 9 · Interactive physiology
+
+- Add an anatomical stethoscope overlay for aortic, pulmonic, tricuspid and mitral listening areas, with radiation where relevant. Start with teaching landmarks and position-specific illustrative mixing. The current mono signal contains no actual location-dependent acoustics.
+- Implement a few qualitative manoeuvre comparisons (inspiration, handgrip, Valsalva or standing, selected for reviewed examples). Explain the expected change, identify the phase of a manoeuvre where applicable, and keep effects on timing and loudness consistent. Clinical reference: [auscultation and manoeuvres](https://www.msdmanuals.com/professional/cardiovascular-disorders/approach-to-the-cardiac-patient/cardiac-auscultation).
+- Add an original illustrative Wiggers diagram for normal sinus rhythm, showing pressure and ventricular volume alongside ECG, valve events and heart sounds. Derive event positions from the shared clock, use schematic relative scales, and defer numerical haemodynamics until there is a separate validated model.
+- Add side-by-side normal/case comparisons with aligned cycle landmarks, matched scale and independent audio selection. Extend these to manoeuvres as the teaching content is reviewed.
+
+## Phase 10 · Exams and deliberate practice
+
+Build on the existing practice system and local progress. Add focused quizzes, mixed unseen-case sets, an optional exam timer and end-of-session feedback. Include audio-only murmur identification, waveform and interval interpretation, valve mechanism questions and multi-lead pattern recognition. Keep answers and explanatory labels hidden until submission in exam mode. Review ambiguity, distractors, source citations, answer keys and performance on keyboard and touch. Provide replay and targeted revision.
+
+## Phase 11 · Release
+
+- Finish the [verification checklist](verification.md), real-device tests, keyboard navigation and offline/static-host checks.
+- Obtain and record clinical and learner feedback. Correct teaching errors, retain an educational prototype disclosure, and document review status for each case.
+- Choose and apply a licence for original code (MIT or Apache-2.0 are candidates). Inventory asset rights independently with version, attribution, modifications and redistribution terms. Keep third-party notices in the standalone and distributed build.
+- Finalise README screenshots, local setup, case catalogue and contribution guidance. Test a clean clone and offline build. Confirm existing tests with `npm test`, `npm run offline` and `npm run test:browser`.
+- Rehearse locally using [deployment.md](deployment.md). GitHub Pages is the candidate free host once the owner has selected a licence and authorised public release.
+
+## Sources and audio quality
+
+| Resource | Potential use | Rights and constraints |
+| --- | --- | --- |
+| [EPHNOGRAM 1.0.0](https://physionet.org/content/ephnogram/1.0.0/) | Existing normal S1/S2 clips | ODC Attribution 1.0. Existing sample windows need clinical confirmation. |
+| [CirCor DigiScope 1.0.3](https://physionet.org/content/circor-heart-sound/1.0.3/) | Murmur timing, shape, pitch and auscultation-site examples | ODC Attribution 1.0. Mostly paediatric recordings; the murmur descriptors alone cannot establish a specific structural diagnosis. Check rights to each redistributed recording. |
+| [PTB-XL 1.0.3](https://physionet.org/content/ptb-xl/1.0.3/) | Candidate annotated multi-lead ECG recordings | CC BY 4.0. Select small representative examples with verified labels and quality. |
+| Existing [LUDB recordings](12-lead.md) | Continue recorded ECG teaching | Preserve the existing source and processing notices. |
+| Clinical references and teaching recordings | Clinical comparison and reviewer guidance | Link to references; check explicit reuse terms before copying audio, diagrams or text. |
+
+The current audio generator uses recorded normal S1/S2 impulses and filtered seeded noise. It can illustrate relative timing, envelope and rough spectral differences. Clinicians should compare generated examples with appropriately licensed, diagnosis-confirmed recordings before they become scored listening questions. Preserve the distinction between synthetic and recorded examples in the interface. Add reproducible source identifiers, cut boundaries, sample processing, clinical references and attribution whenever a clip is imported. Check whether each new sound remains audible on headphones and speakers, and avoid using loudness to imply clinical severity.
+
+For every new case, document authoring references, illustrative assumptions, clinical review status and learner feedback. Engineering checks should cover event order, loop wrap, audio/trace synchronization, absent mechanical events where appropriate, calibration of recorded ECGs and regressions in existing practice. Keep the application local and free throughout development.

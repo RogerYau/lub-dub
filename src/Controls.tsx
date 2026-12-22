@@ -105,8 +105,15 @@ interface HeadProps {
   select: (id: Selection) => void;
   open: () => void;
   settings: () => void;
+  teaching: ReactNode;
 }
-export function CaseHead({ current, select, open, settings }: HeadProps) {
+export function CaseHead({
+  current,
+  select,
+  open,
+  settings,
+  teaching,
+}: HeadProps) {
   const list = groups[category(current)];
   const i = list.indexOf(current);
   const sound = isSound(current);
@@ -136,6 +143,7 @@ export function CaseHead({ current, select, open, settings }: HeadProps) {
           >
             <ChevronRight />
           </button>
+          {teaching}
           <button
             className="adjust"
             onClick={settings}

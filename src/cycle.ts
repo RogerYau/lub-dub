@@ -569,3 +569,60 @@ export function recordedState(lead: RecordedLead, index: number) {
 export function assessmentRate(variant: number, id: string) {
   return (variant === 1 ? 65 : 77) + (id.length % 6);
 }
+
+// Teaching shortcuts use the existing event times so they stay aligned at every rate.
+export function teachingLandmarks(beat: Beat, strip?: Strip) {
+  const beatMark = (id: Mark) =>
+    poseAt(beat.events.find((e) => e.id === id)!.peak / beat.ms);
+  if (!strip && beat.lesion === "ar")
+    return [
+      { label: "S1", pose: beatMark("S1") },
+      { label: "S2", pose: beatMark("S2") },
+      { label: "Leak after S2", pose: studyPose(beat) },
+    ];
+  if (!strip)
+    return [
+      { label: "S1", pose: beatMark("S1") },
+      {
+        label: beat.lesion === "normal" ? "Ejection" : "Murmur",
+        pose: studyPose(beat),
+      },
+      { label: "S2", pose: beatMark("S2") },
+    ];
+  const mark = (label: string, event: CycleEvent) => ({
+    label,
+    pose: stripPose(strip, event.peak),
+  });
+  const first = strip.slots[0];
+  switch (strip.rhythm) {
+    case "sinus":
+      return [mark("P", first.p!), mark("QRS", first.q!), mark("T", first.t!)];
+    case "mobitz":
+      return [
+        mark("Short PR", first.p!),
+        mark("Long PR", strip.slots[2].p!),
+        mark("Blocked P wave", strip.slots[3].p!),
+      ];
+    case "af":
+      return [
+        mark("R–R 1", strip.slots[1].q!),
+        mark("R–R 2", strip.slots[2].q!),
+        mark("R–R 3", strip.slots[3].q!),
+      ];
+    case "flutter":
+      return [
+        {
+          label: "Flutter waves",
+          pose: stripPose(strip, first.start + strip.base.ms * 0.85),
+        },
+        mark("QRS", strip.slots[1].q!),
+      ];
+    case "svt":
+      return [mark("Rapid QRS", first.q!), mark("Next QRS", strip.slots[1].q!)];
+    case "complete":
+      return [
+        mark("Independent P", strip.independent[1]),
+        mark("Escape QRS", first.q!),
+      ];
+  }
+}

@@ -76,23 +76,11 @@ export function Moment({
 }) {
   const wave = electricalState(beat, at);
   const lesson = lessons[beat.lesion];
-  const caption = playing
-    ? soundMode
-      ? "Listening guide"
-      : "Follow the signal"
-    : soundMode
-      ? (audible?.id ?? names[frame.i])
-      : wave.title;
-  const text = playing
-    ? soundMode
-      ? lesson.summary
-      : "P marks atrial activation, QRS marks ventricular activation and T marks ventricular recovery. Tap a wave to pause."
-    : !soundMode
-      ? wave.text
-      : (audible?.text ??
-        (beat.murmur(at) > 0
-          ? lesson.summary
-          : mechanics(frame.i, beat.lesion)));
+  const caption = soundMode ? (audible?.id ?? names[frame.i]) : wave.title;
+  const text = !soundMode
+    ? wave.text
+    : (audible?.text ??
+      (beat.murmur(at) > 0 ? lesson.summary : mechanics(frame.i, beat.lesion)));
   return (
     <button className="moment" onClick={explain} aria-haspopup="dialog">
       <span className="momentHeader">

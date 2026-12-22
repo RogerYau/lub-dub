@@ -236,7 +236,6 @@ export function StripPanel({
   explain: () => void;
 }) {
   const { rhythm, slots } = strip;
-  const lesson = rhythms[rhythm];
   const { slot, blocked } = current;
   const reading = rhythmReading(strip, current);
   const jump = (e: CycleEvent) => seek(stripPose(strip, e.peak));
@@ -291,7 +290,7 @@ export function StripPanel({
       >
         <span className="momentHeader">
           <BookOpen size={16} />
-          <strong>{playing ? "Reading the strip" : reading.title}</strong>
+          <strong>{reading.title}</strong>
           <span>
             Explain
             <ChevronRight size={15} />
@@ -302,7 +301,7 @@ export function StripPanel({
           className="meaning"
           aria-live={playing ? "off" : "polite"}
         >
-          {playing ? lesson.guide : reading.text}
+          {reading.text}
         </span>
       </button>
       <Focus strip={strip} current={current} seek={seek} />
