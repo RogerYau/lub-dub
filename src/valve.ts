@@ -484,7 +484,7 @@ export function makeMitral() {
     group.add(mesh);
     const g = mesh.geometry,
       pos = g.attributes.position;
-    return (open: number, leak: number) => {
+    return (open: number, leak: number, prolapse: number) => {
       for (let i = 0; i < pos.count; i++) {
         const theta = (g.attributes.uv.getX(i) - 0.5) * Math.PI;
         const x = Math.sin(theta),
@@ -499,7 +499,8 @@ export function makeMitral() {
           r *
           (0.18 * ridge -
             v * (0.06 + 0.55 * open) +
-            0.03 * Math.cos(5 * Math.PI * x) * ridge);
+            0.03 * Math.cos(5 * Math.PI * x) * ridge +
+            (side === 1 ? 0.47 : 0.21) * prolapse * v ** 2 * r);
         pos.setXYZ(i, x, y, z);
       }
       pos.needsUpdate = true;
@@ -521,9 +522,10 @@ export function makeMitral() {
     flow: boolean,
     time: number,
     stenotic = false,
+    prolapse = 0,
   ) {
     if (stenotic) open *= 0.32;
-    leaves.forEach((draw) => draw(open, leak));
+    leaves.forEach((draw) => draw(open, leak, prolapse));
     dots.visible = flow && open + leak > 0.05;
     if (!dots.visible) return;
     material.color.set(leak ? "#ff83b7" : "#ffcb69");

@@ -3,6 +3,8 @@ import {
   makeStrip,
   type Strip,
   loopRange,
+  supportsSystoleLoop,
+  withLead,
   normalBeat,
   poseAt,
   traceAt,
@@ -42,13 +44,17 @@ export class CycleClock {
   }
   private rebuild() {
     const { bpm, lesion, rhythm, rate } = this.p;
-    this.strip = rhythm ? makeStrip(bpm, rhythm) : undefined;
+    this.strip = rhythm
+      ? makeStrip(
+          bpm,
+          rhythm,
+          0,
+          this.strip?.rhythm === rhythm ? this.strip.lead : undefined,
+        )
+      : undefined;
     this.beat = this.strip?.base ?? normalBeat(bpm, lesion);
     this.pcm = synthesise(this.strip ?? this.beat, rate);
-    if (
-      (this.strip || ["ar", "ms", "s3", "s4"].includes(lesion)) &&
-      this.loop === "systole"
-    )
+    if ((this.strip || !supportsSystoleLoop(lesion)) && this.loop === "systole")
       this.loop = "cycle";
   }
   private rebase() {
@@ -114,6 +120,9 @@ export class CycleClock {
       this.rebuild();
     }
     if (reset) this.rebase();
+  }
+  selectLead(lead: string) {
+    if (this.strip) this.strip = withLead(this.strip, lead);
   }
   repeat(value: Repeat) {
     this.tick();

@@ -3,6 +3,8 @@ import { BookOpen, ChevronRight } from "lucide-react";
 import {
   stripPose,
   stripEcg,
+  ecgLeads,
+  teachingLandmarks,
   names,
   type Strip,
   type StripState,
@@ -10,7 +12,47 @@ import {
   type CycleEvent,
 } from "./cycle";
 
+const infarctSource =
+  "https://www.msdmanuals.com/professional/cardiovascular-disorders/coronary-artery-disease/acute-myocardial-infarction-mi";
+const potassiumSource =
+  "https://www.msdmanuals.com/professional/cardiovascular-disorders/cardiovascular-tests-and-procedures/electrocardiography";
 export const rhythms = {
+  anterior: {
+    title: "Anterior STEMI",
+    guide:
+      "ST elevation in anterior leads V2–V4 suggests anterior myocardial injury, often in the left anterior descending artery territory.",
+    clue: "Compare elevation in V2–V4 with illustrative reciprocal depression in II, III and aVF. Reciprocal changes need not always occur.",
+    source: infarctSource,
+  },
+  inferior: {
+    title: "Inferior STEMI",
+    guide:
+      "ST elevation in II, III and aVF suggests inferior myocardial injury, often in the right coronary or circumflex artery territory.",
+    clue: "Compare the inferior elevation with reciprocal depression in aVL.",
+    source: infarctSource,
+  },
+  pericarditis: {
+    title: "Acute pericarditis",
+    guide:
+      "Widespread ST elevation and PR depression may occur with acute pericardial inflammation.",
+    clue: "Compare the widespread concave ST elevation and depressed PR segment with the opposite changes in aVR.",
+    source:
+      "https://www.escardio.org/communities/councils/cardiology-practice/scientific-documents-and-publications/ejournal/volume-15/Diagnosis-of-acute-pericarditis/",
+  },
+  hyperk: {
+    title: "Hyperkalaemia",
+    guide:
+      "Raised potassium can produce tall, narrow, symmetrical T waves. More severe changes can affect conduction.",
+    clue: "Identify the tent-shaped T waves. Potassium concentration requires a blood test.",
+    source: potassiumSource,
+  },
+  hypok: {
+    title: "Hypokalaemia",
+    guide:
+      "Low potassium may flatten T waves, depress ST segments and produce prominent U waves.",
+    clue: "Look for a small T wave followed by a distinct U wave. Potassium concentration requires a blood test.",
+    source: potassiumSource,
+  },
   vt: {
     title: "Monomorphic ventricular tachycardia",
     guide:
@@ -134,6 +176,15 @@ export function interval(s: Slot) {
 export function rhythmReading(strip: Strip, current: StripState) {
   const { slot, event, blocked, waiting, frame, at } = current;
   const af = strip.rhythm === "af";
+  if (
+    ["anterior", "inferior", "pericarditis", "hyperk", "hypok"].includes(
+      strip.rhythm,
+    )
+  )
+    return {
+      title: rhythms[strip.rhythm].title + " · " + strip.lead,
+      text: rhythms[strip.rhythm].guide,
+    };
   if (strip.rhythm === "vf")
     return {
       title: "Disorganised ventricular activity",
@@ -334,9 +385,11 @@ export function StripPanel({
   seek,
   playing,
   explain,
+  chooseLead,
 }: FocusProps & {
   playing: boolean;
   explain: () => void;
+  chooseLead?: (lead: string) => void;
 }) {
   const { rhythm, slots } = strip;
   const { slot, blocked } = current;
@@ -359,16 +412,40 @@ export function StripPanel({
               Next P
             </button>
           )}
-          {waves.map((e) => (
-            <button
-              key={e.id}
-              aria-pressed={e === current.event}
-              aria-label={"Inspect " + e.id}
-              onClick={() => jump(e)}
+          {chooseLead && ecgLeads(rhythm).length > 1 && (
+            <select
+              aria-label="Choose simulated lead"
+              value={strip.lead}
+              onChange={(e) => chooseLead(e.target.value)}
             >
-              {e.id}
-            </button>
-          ))}
+              {ecgLeads(rhythm).map((lead) => (
+                <option key={lead}>{lead}</option>
+              ))}
+            </select>
+          )}
+          {["anterior", "inferior", "pericarditis", "hyperk", "hypok"].includes(
+            rhythm,
+          )
+            ? teachingLandmarks(strip.base, strip).map((mark) => (
+                <button
+                  key={mark.label}
+                  aria-label={mark.label}
+                  title={mark.label}
+                  onClick={() => seek(mark.pose)}
+                >
+                  {mark.label.replace(/ (segment|wave)$/, "")}
+                </button>
+              ))
+            : waves.map((e) => (
+                <button
+                  key={e.id}
+                  aria-pressed={e === current.event}
+                  aria-label={"Inspect " + e.id}
+                  onClick={() => jump(e)}
+                >
+                  {e.id}
+                </button>
+              ))}
           {(rhythm === "mobitz" || rhythm === "mobitz2") &&
             (blocked ? (
               <button
@@ -430,6 +507,29 @@ export function StripDetails({
         <p>
           <a target="_blank" rel="noreferrer" href={lesson.source}>
             MSD Manual · {lesson.title}
+          </a>
+        </p>
+      </section>
+    );
+  if (
+    ["anterior", "inferior", "pericarditis", "hyperk", "hypok"].includes(
+      strip.rhythm,
+    )
+  )
+    return (
+      <section className="stripDetails">
+        <h2>
+          {lesson.title} · Simulated lead {strip.lead}
+        </h2>
+        <p>{lesson.clue}</p>
+        <p>
+          These schematic electrical changes retain the illustrative sinus
+          mechanical cycle. The leads are representative, uncalibrated examples.
+          Clinical interpretation requires a full ECG and clinical context.
+        </p>
+        <p>
+          <a target="_blank" rel="noreferrer" href={lesson.source}>
+            Clinical reference · {lesson.title}
           </a>
         </p>
       </section>

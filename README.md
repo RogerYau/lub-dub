@@ -2,13 +2,13 @@
 
 Explore heart sounds and ECG rhythms in 3D. Pause an ECG wave or heart sound to see which chambers activate, how the valves move and where blood flows. Compare normal heart sounds, aortic stenosis, mitral regurgitation, aortic regurgitation and mitral stenosis at the same heart rate.
 
-**Phase 8B · local educational prototype.** The 12-lead lesson uses a real ECG. The rhythm strips, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. A licence for Lub Dub’s original code has not yet been selected. The model and third-party licences are listed below.
+**Phase 8C · local educational prototype.** The 12-lead lesson uses a real ECG. The rhythm strips, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. A licence for Lub Dub’s original code has not yet been selected. The model and third-party licences are listed below.
 
 ![Aortic stenosis at mid-ejection](docs/heart-explorer.png)
 
 ## Choose a case
 
-Open the case name in the side panel or select **Cases**. The library groups nine heart sounds, fourteen ECG rhythms and one recorded 12-lead example. Each entry has a short clue. Search within the selected category to find a case by name or clue. The small simulated traces show the characteristic shape. The check marks the current selection.
+Open the case name in the side panel or select **Cases**. The library groups fourteen heart sounds, nineteen ECG rhythms and morphology examples and one recorded 12-lead example. Each entry has a short clue. Search within the selected category to find a case by name or clue. The small simulated traces show the characteristic shape. The check marks the current selection.
 
 ![Choosing an ECG rhythm](docs/case-library.png)
 
@@ -24,7 +24,7 @@ On a larger screen, the right panel keeps the live explanation and valve or ECG 
 
 On phones and smaller tablets, select the book icon beside the case settings to open the teaching reader. Selecting a landmark closes the reader and pauses the model at that instant. The recorded 12-lead example uses the same teaching structure with shortcuts to the selected lead's closest annotations.
 
-The notes cover the 24 current examples. Their content remains stable throughout playback and is excluded from practice questions until the learner returns to the explorer. Independent clinical review remains pending.
+The notes cover all 34 current examples. Their content remains stable throughout playback and is excluded from practice questions until the learner returns to the explorer. Independent clinical review remains pending.
 
 ## New in Phase 8A
 
@@ -47,9 +47,20 @@ The notes cover the 24 current examples. Their content remains stable throughout
 
 ![Ventricular fibrillation with no effective beat](docs/ventricular-fibrillation.png)
 
+## New in Phase 8C
+
+- Physiological and wide fixed S2 splitting illustrate separate aortic and pulmonary closure events. The examples use fixed timing snapshots.
+- Mitral valve prolapse adds a midsystolic click and late systolic murmur. Patent ductus arteriosus shows a schematic continuous shunt, and pericardial friction rub adds generated scratchy sound components.
+- Anterior and inferior STEMI, acute pericarditis, hyperkalaemia and hypokalaemia add representative ECG morphology. Switch the available simulated leads without losing the selected instant. Use PR, ST, T and U landmarks to compare the patterns.
+- Each new case includes teaching notes, clinical references and two practice questions. The morphology examples use illustrative waveforms and a shared mechanical clock.
+
+![Physiological S2 splitting at P2](docs/phase8c-split.png)
+
+![Anterior STEMI study example in V3](docs/phase8c-anterior.png)
+
 ## Practice
 
-Open **Practice** using the graduation cap. Each round starts with identification and continues with clinical cases and mechanism questions. Choose from 16 heart sound questions or 24 ECG questions. The quiz hides the explorer and its labels until you check an answer. Select **Inspect in lesson** to compare a separate example at the key moment, then **Return to quiz** to resume the same question.
+Open **Practice** using the graduation cap. Each round starts with identification and continues with clinical cases and mechanism questions. Choose from 26 heart sound questions or 34 ECG questions. The quiz hides the explorer and its labels until you check an answer. Select **Inspect in lesson** to compare a separate example at the key moment, then **Return to quiz** to resume the same question.
 
 ![Answer feedback after choosing atrial fibrillation on a flutter strip](docs/practice.png)
 

@@ -113,7 +113,7 @@ for (const engine of engines) {
     );
     await press("Escape");
     await selector.press("Enter");
-    assert.equal(await p.locator(".caseRow").count(), 14);
+    assert.equal(await p.locator(".caseRow").count(), 19);
     await press("End");
     await press("Enter");
     assert.match(await selector.innerText(), /Complete heart block/);

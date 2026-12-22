@@ -47,18 +47,37 @@ export function synthesise(beat: Beat | Strip, rate: number, voice = 0) {
       }
       continue;
     }
-    if (e.id === "OS") {
+    if (e.id === "OS" || e.id === "CLICK") {
       const start = index(e.start);
-      const count = Math.min(index(e.end) - start, Math.round(hz * 0.027));
+      const count = Math.min(
+        index(e.end) - start,
+        Math.round(hz * (e.id === "CLICK" ? 0.019 : 0.027)),
+      );
       for (let j = 0; j < count; j++) {
         const t = j / hz;
         const fade = Math.min(1, j / 24, (count - j) / 48);
-        pcm[start + j] +=
+        pcm[(start + j + pcm.length) % pcm.length] +=
           0.57 *
           fade *
           Math.exp(-t * 145) *
           (Math.sin(2 * Math.PI * 285 * t) +
             0.45 * Math.sin(2 * Math.PI * 460 * t));
+      }
+      continue;
+    }
+    if (e.id === "A2" || e.id === "P2") {
+      const start = index(e.start);
+      const count = Math.min(index(e.end) - start, Math.round(hz * 0.026));
+      const freq = e.id === "A2" ? 133 : 165;
+      for (let j = 0; j < count; j++) {
+        const t = j / hz;
+        const fade = Math.min(1, j / 36, (count - j) / 55);
+        pcm[(start + j + pcm.length) % pcm.length] +=
+          (e.id === "A2" ? 0.61 : 0.46) *
+          fade *
+          Math.exp(-t * 100) *
+          (Math.sin(2 * Math.PI * freq * t) +
+            0.25 * Math.sin(4 * Math.PI * freq * t));
       }
       continue;
     }
@@ -85,13 +104,43 @@ export function synthesise(beat: Beat | Strip, rate: number, voice = 0) {
     tr = beat.lesion === "tr",
     ar = beat.lesion === "ar",
     ms = beat.lesion === "ms";
+  const rub = beat.lesion === "rub";
+  const pda = beat.lesion === "pda";
   const pitch = [1, 0.91, 1.09][voice];
   const low = resonator(
-    (ms ? 46 : ps ? 175 : as ? 133 : ar ? 320 : tr ? 190 : 230) * pitch,
+    (rub
+      ? 260
+      : pda
+        ? 185
+        : ms
+          ? 46
+          : ps
+            ? 175
+            : as
+              ? 133
+              : ar
+                ? 320
+                : tr
+                  ? 190
+                  : 230) * pitch,
     as ? 1.3 : 0.8,
   );
   const high = resonator(
-    (ms ? 88 : ps ? 280 : as ? 218 : ar ? 430 : tr ? 290 : 345) * pitch,
+    (rub
+      ? 730
+      : pda
+        ? 315
+        : ms
+          ? 88
+          : ps
+            ? 280
+            : as
+              ? 218
+              : ar
+                ? 430
+                : tr
+                  ? 290
+                  : 345) * pitch,
     0.85,
   );
   const texture = resonator(71, 1.25);
@@ -107,9 +156,13 @@ export function synthesise(beat: Beat | Strip, rate: number, voice = 0) {
     const noise =
       high(low(n)) * (ms ? 5 : as ? 3.5 : 1.75) +
       (ms ? 1.7 : as ? 0.9 : 0.15) * texture(n);
+    const rough = rub
+      ? (0.28 + 0.72 * Math.abs(Math.sin((j / hz) * 2 * Math.PI * 37))) *
+        (noise + 0.65 * n)
+      : noise;
     const mixed =
       pcm[i] +
-      amplitude * (ms ? 0.55 : as ? 0.42 : 0.34) * Math.tanh(noise * 1.8);
+      amplitude * (ms ? 0.55 : as ? 0.42 : 0.34) * Math.tanh(rough * 1.8);
     pcm[i] = Math.max(-0.98, Math.min(0.98, mixed));
   }
   return pcm;

@@ -17,6 +17,8 @@ import {
 import {
   assessmentRate,
   makeStrip,
+  ecgLeads,
+  withLead,
   normalBeat,
   speeds,
   studyWave,
@@ -63,10 +65,13 @@ function ExampleStrip({
   variant: number;
   marked: boolean;
 }) {
-  const strip = useMemo(
-    () => makeStrip(bpm, rhythm, variant),
-    [bpm, rhythm, variant],
-  );
+  const [lead, selectLead] = useState<string | undefined>();
+  const strip = useMemo(() => {
+    const base = makeStrip(bpm, rhythm, variant);
+    return lead && ecgLeads(rhythm).includes(lead)
+      ? withLead(base, lead)
+      : base;
+  }, [bpm, rhythm, variant, lead]);
   const points = useMemo(() => signalPoints(strip), [strip]);
   return (
     <div className="qECG">
@@ -91,6 +96,20 @@ function ExampleStrip({
           <i style={{ left: 100 * traceAt(studyWave(strip)) + "%" }} />
         )}
       </div>
+      {ecgLeads(rhythm).length > 1 && (
+        <label className="practiceLead">
+          Simulated lead{" "}
+          <select
+            aria-label="Practice simulated lead"
+            value={strip.lead}
+            onChange={(e) => selectLead(e.target.value)}
+          >
+            {ecgLeads(rhythm).map((l) => (
+              <option key={l}>{l}</option>
+            ))}
+          </select>
+        </label>
+      )}
       <small>
         Simulated {strip.lead ? "lead " + strip.lead : "strip"} ·{" "}
         {(strip.ms / 1000).toFixed(1)} s
@@ -443,6 +462,7 @@ export function Practice({
               </div>
             ) : (
               <ExampleStrip
+                key={id}
                 rhythm={q.example as Rhythm}
                 bpm={bpm}
                 variant={round.variant}

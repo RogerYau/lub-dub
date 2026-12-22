@@ -24,6 +24,7 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
     pulm = name.includes("pulmonary"),
     av = kind === "Atrioventricular leaflet";
   const tricuspid = name.toLowerCase().includes("tricuspid");
+  const mitral = av && name.toLowerCase().includes("mitral");
   const base = pulm ? new V(0.08, 0.28, 0.295) : aortic;
   const normal = pulm ? new V(-0.12, 0.88, -0.45).normalize() : axis;
   const radial = mesh.position
@@ -37,6 +38,7 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
     out = new V(),
     atrium = name.includes("atrium");
   const dst = new Float32Array(pos.count * 3);
+  const prolapseTarget = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i).add(a);
     if (hinge) {
@@ -50,6 +52,12 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
       // Small illustrative translation towards the ventricular cavity.
       const w = smooth((v.y - a.y + 0.24) * 2);
       out.set(w * 0.055, -w * 0.1, w * 0.06);
+      if (mitral) {
+        const leafletWeight = smooth((a.y - v.y + 0.1) / 0.23);
+        new V(0.035, 0.095, -0.08)
+          .multiplyScalar(leafletWeight)
+          .toArray(prolapseTarget, i * 3);
+      }
     } else if (atrium) {
       out.copy(v).sub(a).multiplyScalar(-0.078);
     } else {
@@ -63,6 +71,8 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
     out.toArray(dst, i * 3);
   }
   g.morphAttributes.position = [new T.BufferAttribute(dst, 3)];
+  if (mitral)
+    g.morphAttributes.position.push(new T.BufferAttribute(prolapseTarget, 3));
   g.morphTargetsRelative = true;
   mesh.updateMorphTargets();
   return (
@@ -72,10 +82,13 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
     ms: boolean,
     ps: boolean,
     tr: number,
+    pulmonaryOpen: number,
+    prolapse: number,
   ) => {
+    if (mitral) mesh.morphTargetInfluences![1] = prolapse;
     mesh.morphTargetInfluences![0] = hinge
       ? pulm
-        ? f.open * (ps ? 0.37 : 1)
+        ? pulmonaryOpen * (ps ? 0.37 : 1)
         : f.open * (restricted ? 0.37 : 1) + 0.23 * ar
       : av
         ? f.inflow * (ms && name.toLowerCase().includes("mitral") ? 0.32 : 1) +
@@ -94,6 +107,8 @@ export function anatomy(group: T.Group) {
     ms: boolean,
     ps: boolean,
     tr: number,
+    pulmonaryOpen: number,
+    prolapse: number,
   ) => void)[] = [];
   // Section plane passes through both ventricular cavities, looking from the front.
   const plane = new T.Plane(new V(0, 0, -1), 0.07);
@@ -130,6 +145,8 @@ export function anatomy(group: T.Group) {
     ms: boolean,
     ps = false,
     tr = 0,
+    pulmonaryOpen = s.open,
+    prolapse = 0,
   ) => {
     if (cut !== cutaway) {
       for (const mat of clipped) {
@@ -139,7 +156,7 @@ export function anatomy(group: T.Group) {
       external.forEach((mesh) => (mesh.visible = !cut));
       cutaway = cut;
     }
-    update.forEach((fn) => fn(s, r, ar, ms, ps, tr));
+    update.forEach((fn) => fn(s, r, ar, ms, ps, tr, pulmonaryOpen, prolapse));
   };
 }
 
@@ -152,6 +169,8 @@ export function makeFlow(scene: T.Scene) {
     ar: number,
     ps: boolean,
     tr: number,
+    pda: number,
+    pulmonaryOpen: number,
   ) => void)[] = [];
   const group = new T.Group();
   scene.add(group);
@@ -160,7 +179,7 @@ export function makeFlow(scene: T.Scene) {
     colour: string,
     eject: boolean,
     left: boolean,
-    reverse: boolean | "aortic" | "tricuspid" = false,
+    reverse: boolean | "aortic" | "tricuspid" | "duct" = false,
   ) {
     const curve = new T.CatmullRomCurve3(points.map((p) => new V(...p)));
     const guide = new T.Mesh(
@@ -188,17 +207,21 @@ export function makeFlow(scene: T.Scene) {
     const dummy = new T.Object3D(),
       up = new V(0, 1, 0),
       dir = new V();
-    items.push((s, r, leak, ar, ps, tr) => {
+    items.push((s, r, leak, ar, ps, tr, pda, pulmonaryOpen) => {
       const op =
-        reverse === "aortic"
-          ? ar
-          : reverse === "tricuspid"
-            ? tr
-            : reverse
-              ? leak
-              : eject
-                ? s.open
-                : s.inflow;
+        reverse === "duct"
+          ? pda
+          : reverse === "aortic"
+            ? ar
+            : reverse === "tricuspid"
+              ? tr
+              : reverse
+                ? leak
+                : eject
+                  ? left
+                    ? s.open
+                    : pulmonaryOpen
+                  : s.inflow;
       arrows.visible = guide.visible = op > 0.03;
       guide.material.opacity = op * 0.7;
       if (!arrows.visible) return;
@@ -318,6 +341,19 @@ export function makeFlow(scene: T.Scene) {
     false,
     "tricuspid",
   );
+  // Schematic duct connecting the distal aortic arch to the left pulmonary artery.
+  route(
+    [
+      [-0.01, 1.13, -0.65],
+      [0.09, 0.94, -0.63],
+      [0.22, 0.78, -0.63],
+      [0.37, 0.64, -0.73],
+    ],
+    "#ff83b7",
+    false,
+    false,
+    "duct",
+  );
   return (
     s: Frame,
     visible: boolean,
@@ -326,8 +362,11 @@ export function makeFlow(scene: T.Scene) {
     ar: number,
     ps = false,
     tr = 0,
+    pda = 0,
+    pulmonaryOpen = s.open,
   ) => {
     group.visible = visible;
-    if (visible) items.forEach((fn) => fn(s, r, leak, ar, ps, tr));
+    if (visible)
+      items.forEach((fn) => fn(s, r, leak, ar, ps, tr, pda, pulmonaryOpen));
   };
 }

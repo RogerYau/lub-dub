@@ -1,5 +1,6 @@
 import {
   recordedState,
+  pulmonaryOpening,
   recordIndex,
   type Beat,
   type Frame,
@@ -32,7 +33,11 @@ export function Diagram({
   const recovery = active && signal.recovery >= 0;
   const leak = p.recording ? 0 : beat.murmur(at);
   const ar = beat.lesion === "ar" ? leak : 0;
-  const mr = beat.lesion === "mr" ? leak : 0;
+  const mr = beat.lesion === "mr" || beat.lesion === "mvp" ? leak : 0;
+  const pda = beat.lesion === "pda" && !p.recording;
+  const rub = beat.lesion === "rub" && !p.recording;
+  const pulmOpen =
+    !current && !p.recording ? pulmonaryOpening(beat, at, f.open) : f.open;
   const narrow = !p.recording && beat.lesion === "as";
   const stenotic = !p.recording && beat.lesion === "ms";
   const tr = beat.lesion === "tr" ? leak : 0;
@@ -62,31 +67,35 @@ export function Diagram({
       />
     );
   const infraStop = active && "infraStop" in signal && signal.infraStop;
-  const label = vf
-    ? "No effective cardiac output"
-    : tr > 0
-      ? "Tricuspid leak"
-      : ps
-        ? "Pulmonary stenosis"
-        : infraStop
-          ? "Infranodal block"
-          : active && signal.avStop
-            ? "AV block"
-            : atria
-              ? "Atrial activity"
-              : ventricles
-                ? "Ventricular activation"
-                : recovery
-                  ? "Ventricular recovery"
-                  : ar > 0
-                    ? "Aortic leak"
-                    : mr > 0
-                      ? "Mitral leak"
-                      : narrow
-                        ? "Aortic stenosis"
-                        : stenotic
-                          ? "Mitral stenosis"
-                          : "";
+  const label = pda
+    ? "Aorta → pulmonary artery"
+    : rub
+      ? "Pericardial friction (illustrative)"
+      : vf
+        ? "No effective cardiac output"
+        : tr > 0
+          ? "Tricuspid leak"
+          : ps
+            ? "Pulmonary stenosis"
+            : infraStop
+              ? "Infranodal block"
+              : active && signal.avStop
+                ? "AV block"
+                : atria
+                  ? "Atrial activity"
+                  : ventricles
+                    ? "Ventricular activation"
+                    : recovery
+                      ? "Ventricular recovery"
+                      : ar > 0
+                        ? "Aortic leak"
+                        : mr > 0
+                          ? "Mitral leak"
+                          : narrow
+                            ? "Aortic stenosis"
+                            : stenotic
+                              ? "Mitral stenosis"
+                              : "";
   return (
     <div
       className="diagram"
@@ -116,7 +125,7 @@ export function Diagram({
             activation <= 1;
           const opening = left
             ? f.open * (narrow ? 0.36 : 1) + ar * 0.26
-            : f.open * (ps ? 0.36 : 1);
+            : pulmOpen * (ps ? 0.36 : 1);
           const gap =
             f.inflow * (left && stenotic ? 5 : 16) + (left ? mr * 6 : tr * 6);
           return (
@@ -187,6 +196,36 @@ export function Diagram({
             </g>
           );
         })}
+        {pda && (
+          <g aria-hidden="true">
+            <path
+              d="M205 45 Q180 25 155 45"
+              stroke="#ff83b7"
+              fill="none"
+              strokeWidth="3"
+              strokeDasharray="4 3"
+            />
+            {p.flow && (
+              <path
+                d="M184 30 L155 45 l6 -12 M155 45 l14 -1"
+                stroke="#ff83b7"
+                fill="none"
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            )}
+          </g>
+        )}
+        {rub && (
+          <path
+            d="M52 80 Q50 48 110 35 Q180 12 250 35 Q310 48 308 80 V207 Q305 275 180 272 Q55 275 52 207Z"
+            stroke="#e9b786"
+            strokeWidth="2"
+            strokeDasharray="6 4"
+            fill="none"
+          />
+        )}
         {arrow(205, 129, 1, ar, "#ff83b7")}
         {arrow(247, 139, -1, mr, "#ff83b7")}
         {arrow(113, 139, -1, tr, "#ff83b7")}

@@ -533,3 +533,34 @@
   outline: 2px solid var(--mint);
   outline-offset: 2px;
 }
+
+.waveJumps select {
+  min-width: 0;
+  max-width: 70px;
+  flex-shrink: 0;
+  border: 1px solid #34546a;
+  background: #132638;
+  color: var(--mint);
+  border-radius: 7px;
+  padding: 4px 5px;
+  font: inherit;
+  font-size: 12px;
+}
+.noValvePreview > .inset {
+  display: none;
+}
+.noValvePreview > .moment {
+  grid-column: 1/-1;
+}
+.noValvePreview > .intro,
+.noValvePreview > .switchCase {
+  grid-column: 1/-1;
+}
+
+@media (min-width: 550px) and (max-height: 540px) {
+  .waveJumps select {
+    max-width: 48px;
+    padding: 2px;
+    font-size: 10px;
+  }
+}

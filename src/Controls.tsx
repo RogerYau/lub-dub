@@ -22,6 +22,7 @@ import {
   type Rhythm,
   makeStrip,
   normalBeat,
+  supportsSystoleLoop,
   speeds,
   stripEcg,
 } from "./cycle";
@@ -34,7 +35,22 @@ type Example = Lesion | Rhythm;
 export type Selection = Example | "record";
 type Category = "sounds" | "rhythms" | "record";
 const groups: Record<Category, Selection[]> = {
-  sounds: ["normal", "as", "mr", "ar", "ms", "tr", "ps", "s3", "s4"],
+  sounds: [
+    "normal",
+    "as",
+    "mr",
+    "ar",
+    "ms",
+    "tr",
+    "ps",
+    "s3",
+    "s4",
+    "split",
+    "fixedsplit",
+    "mvp",
+    "pda",
+    "rub",
+  ],
   rhythms: [
     "sinus",
     "mobitz",
@@ -49,6 +65,11 @@ const groups: Record<Category, Selection[]> = {
     "vf",
     "rbbb",
     "lbbb",
+    "anterior",
+    "inferior",
+    "pericarditis",
+    "hyperk",
+    "hypok",
     "complete",
   ],
   record: ["record"],
@@ -63,6 +84,11 @@ const clues: Record<Selection, string> = {
   ps: "Ejection murmur at the upper left sternal edge",
   s3: "Low extra sound just after S2",
   s4: "Low extra sound just before S1",
+  split: "A2 before P2 during inspiration",
+  fixedsplit: "Persistently wide separation of A2 and P2",
+  mvp: "Mid-systolic click and late murmur",
+  pda: "Continuous murmur around S2",
+  rub: "Scratchy sound around the cardiac cycle",
   sinus: "One P wave before each QRS",
   brady: "Slow, regular sinus rhythm",
   tachy: "Fast, regular sinus rhythm",
@@ -76,6 +102,11 @@ const clues: Record<Selection, string> = {
   vf: "Chaotic ventricular electrical activity",
   rbbb: "Delayed right ventricular activation",
   lbbb: "Delayed left ventricular activation",
+  anterior: "Anterior ST elevation and reciprocal changes",
+  inferior: "Inferior ST elevation and reciprocal changes",
+  pericarditis: "Widespread ST elevation and PR depression",
+  hyperk: "Tall, peaked T waves",
+  hypok: "Flattened T waves and prominent U waves",
   complete: "Independent atrial and ventricular rhythms",
   record: "LUDB 56 · 10 seconds at 500 Hz",
 };
@@ -483,7 +514,7 @@ export function Settings({
             }}
           >
             <option value="cycle">{strip ? "Full strip" : "Full cycle"}</option>
-            {!strip && !["ar", "ms", "s3", "s4"].includes(p.lesion) && (
+            {!strip && supportsSystoleLoop(p.lesion) && (
               <option value="systole">S1 to S2</option>
             )}
             <option value="once">Play once</option>

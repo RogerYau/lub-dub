@@ -45,7 +45,20 @@ export function sample(t: number, bpm: number) {
 export type View = "Exterior" | "Cutaway" | "Valve";
 export type Frame = ReturnType<typeof sample>;
 export type Lesion =
-  "normal" | "as" | "mr" | "ar" | "ms" | "tr" | "ps" | "s3" | "s4";
+  | "normal"
+  | "as"
+  | "mr"
+  | "ar"
+  | "ms"
+  | "tr"
+  | "ps"
+  | "s3"
+  | "s4"
+  | "split"
+  | "fixedsplit"
+  | "mvp"
+  | "pda"
+  | "rub";
 export interface Playback {
   t: number;
   playing: boolean;
@@ -77,7 +90,8 @@ export function traceAt(t: number) {
 export function poseAt(x: number) {
   return (x + 1 - onset) % 1;
 }
-export type Mark = "P" | "QRS" | "T" | "S1" | "S2" | "OS" | "S3" | "S4";
+export type Mark =
+  "P" | "QRS" | "T" | "S1" | "S2" | "OS" | "S3" | "S4" | "A2" | "P2" | "CLICK";
 export interface CycleEvent {
   id: Mark;
   start: number;
@@ -144,6 +158,36 @@ export function normalBeat(bpm: number, lesion: Lesion = "normal") {
   const opening = close + ms * phases(bpm)[1];
   const filling = close + ms * phases(bpm)[3];
   const snap = filling + 12;
+  const split = lesion === "split" || lesion === "fixedsplit";
+  const pulmonaryClose = s2 + (split ? (lesion === "fixedsplit" ? 65 : 42) : 0);
+  const click = opening + (s2 - opening) * 0.56;
+  if (split) {
+    Object.assign(events[4], {
+      id: "A2",
+      end: s2 + 28,
+      text: "Aortic valve closure produces the first component of S2.",
+    });
+    events.push({
+      id: "P2",
+      start: pulmonaryClose,
+      peak: pulmonaryClose + 7,
+      end: pulmonaryClose + 29,
+      chamber: "valves",
+      text:
+        lesion === "split"
+          ? "Delayed pulmonary closure produces the second component in this inspiratory snapshot."
+          : "A wider A2–P2 interval illustrates fixed splitting, classically associated with atrial septal defect.",
+    });
+  }
+  if (lesion === "mvp")
+    events.push({
+      id: "CLICK",
+      start: click,
+      peak: click + 4,
+      end: click + 20,
+      chamber: "valves",
+      text: "The prolapsing mitral apparatus tenses abruptly, producing a systolic click.",
+    });
   if (lesion === "ms")
     events.push({
       id: "OS",
@@ -174,6 +218,30 @@ export function normalBeat(bpm: number, lesion: Lesion = "normal") {
   const start = ejection ? opening : events[3].start;
   const end = ejection ? s2 - (s2 - opening) * 0.07 : s2;
   function murmur(at: number) {
+    if (lesion === "split" || lesion === "fixedsplit") return 0;
+    if (lesion === "mvp") {
+      return at > click && at < s2
+        ? smooth((at - click) / 18) * smooth((s2 - at) / 10)
+        : 0;
+    }
+    if (lesion === "pda") {
+      const elapsed = (at - close + ms) % ms;
+      const systole = s2 - close;
+      return elapsed < systole
+        ? 0.12 + 0.88 * smooth(elapsed / systole)
+        : 0.12 + 0.88 * (1 - (elapsed - systole) / (ms - systole)) ** 2;
+    }
+    if (lesion === "rub") {
+      const bump = (peak: number, width: number) => {
+        const d = Math.abs(((at - peak + 1.5 * ms) % ms) - ms / 2);
+        return d >= width ? 0 : (1 - (d / width) ** 2) ** 2;
+      };
+      return Math.max(
+        bump(close - 45, 37),
+        bump((opening + s2) / 2, Math.min(75, (s2 - opening) * 0.35)),
+        bump(filling + 12, 42),
+      );
+    }
     if (lesion === "ms") {
       const elapsed = (at - snap + ms) % ms;
       const duration = ms - snap + close;
@@ -197,10 +265,36 @@ export function normalBeat(bpm: number, lesion: Lesion = "normal") {
       ? Math.sin(Math.PI * u) ** 1.4
       : smooth(u / 0.055) * smooth((1 - u) / 0.055);
   }
-  return { ms, events, close, s2, opening, filling, snap, lesion, murmur };
+  return {
+    ms,
+    events,
+    close,
+    s2,
+    opening,
+    filling,
+    snap,
+    pulmonaryClose,
+    click,
+    lesion,
+    murmur,
+  };
 }
 export type Beat = ReturnType<typeof normalBeat>;
+// Keep pulmonic ejection slightly longer in the split-S2 illustrations.
+export function pulmonaryOpening(beat: Beat, at: number, normalOpen: number) {
+  if (beat.pulmonaryClose === beat.s2) return normalOpen;
+  const start = beat.opening;
+  const end = beat.pulmonaryClose;
+  if (at <= start || at >= end) return 0;
+  const u = (at - start) / (end - start);
+  return smooth(u / 0.2) * smooth((1 - u) / 0.23);
+}
 export function studyPose(beat: Beat) {
+  if (beat.lesion === "split" || beat.lesion === "fixedsplit")
+    return poseAt(((beat.pulmonaryClose + 7) % beat.ms) / beat.ms);
+  if (beat.lesion === "mvp")
+    return poseAt((beat.click + beat.s2) / (2 * beat.ms));
+  if (beat.lesion === "pda") return poseAt(beat.s2 / beat.ms);
   if (beat.lesion === "s3" || beat.lesion === "s4")
     return poseAt(beat.events[5].peak / beat.ms);
   const at =
@@ -211,8 +305,20 @@ export function studyPose(beat: Beat) {
         : (beat.opening + beat.s2) / 2;
   return poseAt(at / beat.ms);
 }
+export function supportsSystoleLoop(lesion: Lesion) {
+  return ![
+    "ar",
+    "ms",
+    "s3",
+    "s4",
+    "split",
+    "fixedsplit",
+    "pda",
+    "rub",
+  ].includes(lesion);
+}
 export function loopRange(beat: Beat, loop: Repeat): [number, number] {
-  return loop === "systole" && !["s3", "s4"].includes(beat.lesion)
+  return loop === "systole" && supportsSystoleLoop(beat.lesion)
     ? [onset - 0.02, Math.min(0.999, (beat.events[4].end + 8) / beat.ms)]
     : [0, 1];
 }
@@ -237,10 +343,26 @@ export function describe(t: number, beat: Beat, preferSound: boolean) {
   );
   return markers
     .filter((e) => (e.chamber === "valves") === preferSound)
-    .sort((a, b) => Math.abs(a.peak - at) - Math.abs(b.peak - at))[0];
+    .sort((a, b) => {
+      const distance = (e: CycleEvent) =>
+        Math.min(
+          ...[at, at - beat.ms, at + beat.ms].map((time) =>
+            Math.abs(e.peak - time),
+          ),
+        );
+      return distance(a) - distance(b);
+    })[0];
 }
 
 export function mechanics(i: number, lesion: Lesion) {
+  if ((lesion === "split" || lesion === "fixedsplit") && i === 2)
+    return "Aortic closure precedes pulmonary closure in this timing illustration.";
+  if (lesion === "mvp" && i === 1)
+    return "During mid-to-late systole the mitral leaflets prolapse towards the left atrium. Regurgitation follows the click.";
+  if (lesion === "pda")
+    return "A persistent duct can carry blood from the aorta into the pulmonary artery throughout systole and diastole.";
+  if (lesion === "rub")
+    return "Inflamed pericardial surfaces can rub together as the heart moves.";
   if (lesion === "tr" && i <= 1)
     return "Incomplete tricuspid closure allows blood to return from the right ventricle to the right atrium during systole.";
   if (lesion === "ps" && i === 1)
@@ -301,7 +423,28 @@ export type Rhythm =
   | "vt"
   | "vf"
   | "rbbb"
-  | "lbbb";
+  | "lbbb"
+  | "anterior"
+  | "inferior"
+  | "pericarditis"
+  | "hyperk"
+  | "hypok";
+
+const leadViews: Partial<Record<Rhythm, readonly string[]>> = {
+  anterior: ["V3", "V2", "V4", "II", "III", "aVF"],
+  inferior: ["II", "III", "aVF", "aVL"],
+  pericarditis: ["II", "I", "V3", "V5", "aVR"],
+  hyperk: ["II"],
+  hypok: ["II"],
+  rbbb: ["V1"],
+  lbbb: ["V6"],
+};
+export function ecgLeads(rhythm: Rhythm): readonly string[] {
+  return leadViews[rhythm] ?? [];
+}
+export function withLead(strip: Strip, lead: string): Strip {
+  return ecgLeads(strip.rhythm).includes(lead) ? { ...strip, lead } : strip;
+}
 // These examples have fixed ventricular rates to preserve the teaching pattern.
 // Each column is an independent arrangement for study or for practice.
 const fixed: Partial<Record<Rhythm, number[]>> = {
@@ -332,7 +475,12 @@ export interface Slot {
   pr?: number;
   rr?: number;
 }
-export function makeStrip(requested: number, rhythm: Rhythm, variant = 0) {
+export function makeStrip(
+  requested: number,
+  rhythm: Rhythm,
+  variant = 0,
+  lead?: string,
+) {
   const bpm = fixed[rhythm]?.[variant] ?? requested;
   const base = normalBeat(bpm);
   const { ms } = base;
@@ -346,6 +494,11 @@ export function makeStrip(requested: number, rhythm: Rhythm, variant = 0) {
     "mobitz2",
     "rbbb",
     "lbbb",
+    "anterior",
+    "inferior",
+    "pericarditis",
+    "hyperk",
+    "hypok",
   ].includes(rhythm);
   const dropped = rhythm === "mobitz" || rhythm === "mobitz2";
   // AF intervals average one nominal cycle, including across the loop.
@@ -466,7 +619,7 @@ export function makeStrip(requested: number, rhythm: Rhythm, variant = 0) {
             : bpm,
     ventricularBpm: (60000 * conducted.length) / start,
     rhythm,
-    lead: rhythm === "rbbb" ? "V1" : rhythm === "lbbb" ? "V6" : undefined,
+    lead: lead && ecgLeads(rhythm).includes(lead) ? lead : ecgLeads(rhythm)[0],
     slots,
     events,
     ms: start,
@@ -553,6 +706,50 @@ export function stripEcg(strip: Strip, at: number) {
       1.06 * g(q.peak, 6.4 * w) -
       0.325 * g(q.peak + 22 * w, 7.5 * w) +
       0.36 * g(t.peak, (t.end - t.start) / 5.3);
+    const st =
+      smooth((at - q.end + 4) / 12) * smooth((t.end - at) / (t.end - t.peak));
+    const severity = 1 + strip.variant * 0.2;
+    if (strip.rhythm === "anterior" || strip.rhythm === "inferior") {
+      const positive =
+        strip.rhythm === "anterior"
+          ? strip.lead?.startsWith("V")
+          : strip.lead !== "aVL";
+      value += severity * st * (positive ? 0.48 : -0.29);
+    } else if (strip.rhythm === "pericarditis") {
+      const reverse = strip.lead === "aVR";
+      const pr = p
+        ? smooth((at - p.peak) / (p.end - p.peak)) * smooth((q.start - at) / 10)
+        : 0;
+      value +=
+        (reverse ? -1 : 1) *
+        severity *
+        (st *
+          (0.25 +
+            0.1 * Math.max(0, Math.min(1, (at - q.end) / (t.start - q.end)))) -
+          0.16 * pr);
+      if (reverse)
+        value -=
+          2 *
+          (-0.145 * g(q.peak - 18 * w, 5 * w) +
+            1.06 * g(q.peak, 6.4 * w) -
+            0.325 * g(q.peak + 22 * w, 7.5 * w) +
+            0.36 * g(t.peak, (t.end - t.start) / 5.3) +
+            (p ? 0.185 * g(p.peak, (p.end - p.start) / 5) : 0));
+    } else if (strip.rhythm === "hyperk" || strip.rhythm === "hypok") {
+      value -= 0.36 * g(t.peak, (t.end - t.start) / 5.3);
+      if (strip.rhythm === "hyperk")
+        value +=
+          0.87 *
+          severity *
+          Math.max(0, 1 - Math.abs(at - t.peak) / ((t.end - t.start) * 0.36));
+      else
+        value +=
+          0.07 * g(t.peak, (t.end - t.start) / 5.3) -
+          0.16 * severity * st +
+          0.34 *
+            severity *
+            g(t.end + (t.end - t.start) * 0.18, (t.end - t.start) / 6);
+    }
   }
   return value * (1 - strip.variant * 0.05);
 }
@@ -561,6 +758,12 @@ function flutterPhase(strip: Strip, at: number) {
 }
 export function studyWave(strip: Strip) {
   if (strip.rhythm === "vf") return stripPose(strip, strip.ms / 3);
+  if (["anterior", "inferior", "pericarditis"].includes(strip.rhythm)) {
+    const { q, t } = strip.slots[1];
+    return stripPose(strip, (q!.end + t!.start) / 2);
+  }
+  if (["hyperk", "hypok"].includes(strip.rhythm))
+    return stripPose(strip, strip.slots[1].t!.peak);
   const e =
     strip.rhythm === "mobitz" || strip.rhythm === "mobitz2"
       ? strip.slots[3].p!
@@ -767,7 +970,30 @@ export function assessmentRate(variant: number, id: string) {
 // Teaching shortcuts use the existing event times so they stay aligned at every rate.
 export function teachingLandmarks(beat: Beat, strip?: Strip) {
   const beatMark = (id: Mark) =>
-    poseAt(beat.events.find((e) => e.id === id)!.peak / beat.ms);
+    poseAt((beat.events.find((e) => e.id === id)!.peak % beat.ms) / beat.ms);
+  if (!strip && (beat.lesion === "split" || beat.lesion === "fixedsplit"))
+    return [
+      { label: "S1", pose: beatMark("S1") },
+      { label: "A2", pose: beatMark("A2") },
+      { label: "P2", pose: beatMark("P2") },
+    ];
+  if (!strip && beat.lesion === "mvp")
+    return [
+      { label: "S1", pose: beatMark("S1") },
+      { label: "Click", pose: beatMark("CLICK") },
+      { label: "Late systolic murmur", pose: studyPose(beat) },
+      { label: "S2", pose: beatMark("S2") },
+    ];
+  if (!strip && (beat.lesion === "pda" || beat.lesion === "rub"))
+    return [
+      {
+        label: "Systole",
+        pose: poseAt((beat.opening + beat.s2) / (2 * beat.ms)),
+      },
+      { label: "S2", pose: beatMark("S2") },
+      { label: "Early diastole", pose: poseAt((beat.filling + 12) / beat.ms) },
+      { label: "Late diastole", pose: poseAt((beat.close - 45) / beat.ms) },
+    ];
   if (!strip && (beat.lesion === "s3" || beat.lesion === "s4"))
     return [
       { label: "S1", pose: beatMark("S1") },
@@ -802,6 +1028,37 @@ export function teachingLandmarks(beat: Beat, strip?: Strip) {
   });
   const first = strip.slots[0];
   switch (strip.rhythm) {
+    case "anterior":
+    case "inferior":
+    case "pericarditis":
+      return [
+        {
+          label: "PR segment",
+          pose: stripPose(strip, (first.p!.end + first.q!.start) / 2),
+        },
+        {
+          label: "ST segment",
+          pose: stripPose(strip, (first.q!.end + first.t!.start) / 2),
+        },
+        mark("T", first.t!),
+      ];
+    case "hyperk":
+    case "hypok":
+      return [
+        mark("QRS", first.q!),
+        mark("T", first.t!),
+        ...(strip.rhythm === "hypok"
+          ? [
+              {
+                label: "U wave",
+                pose: stripPose(
+                  strip,
+                  first.t!.end + (first.t!.end - first.t!.start) * 0.18,
+                ),
+              },
+            ]
+          : []),
+      ];
     case "brady":
     case "tachy":
       return [

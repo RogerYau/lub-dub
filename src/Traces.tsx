@@ -15,6 +15,7 @@ import {
   poseAt,
   ecgAt,
   loopRange,
+  supportsSystoleLoop,
   type Repeat,
 } from "./cycle";
 import type { CycleClock } from "./clock";
@@ -225,9 +226,11 @@ export function Traces({
               <button
                 key={e.id}
                 className={
-                  "landmark " + (e.chamber === "valves" ? "pcg" : "lead")
+                  "landmark " +
+                  (e.chamber === "valves" ? "pcg" : "lead") +
+                  (e.id === "P2" ? " splitSecond" : "")
                 }
-                style={{ left: format(e.peak / beat.ms) }}
+                style={{ left: format((e.peak % beat.ms) / beat.ms) }}
                 title={e.text}
                 aria-label={"Inspect " + e.id}
                 onPointerDown={(ev) => ev.stopPropagation()}
@@ -310,7 +313,7 @@ export function Traces({
             }}
           >
             <option value="cycle">{strip ? "Full strip" : "Full cycle"}</option>
-            {!strip && !["ar", "ms", "s3", "s4"].includes(beat.lesion) && (
+            {!strip && supportsSystoleLoop(beat.lesion) && (
               <option value="systole">S1 to S2</option>
             )}
             <option value="once">Play once</option>

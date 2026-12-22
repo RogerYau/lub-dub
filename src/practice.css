@@ -461,3 +461,19 @@
 .app:has(> .practice[open]) > :not(.practice) {
   visibility: hidden !important;
 }
+
+.practiceLead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  color: #aabed2;
+  font-size: 12px;
+}
+.practiceLead select {
+  border: 1px solid #34495c;
+  background: #142435;
+  border-radius: 6px;
+  color: #e3edf7;
+  padding: 4px 8px;
+}

@@ -102,7 +102,7 @@ try {
         }
       }
       const before = await history();
-      await q.locator("label").first().click();
+      await q.getByRole("radio").first().check();
       await click("Check answer");
       assert.equal(await p.evaluate(() => window.count()), 0);
       const after = await history();
@@ -175,7 +175,7 @@ try {
   await p.reload();
   await click("Practice");
   await click(/^ECGs.*questions/);
-  await q.locator("label").first().click();
+  await q.getByRole("radio").first().check();
   await click("Check answer");
   assert.match(await q.innerText(), /Session only/);
   assert.deepEqual(errors, []);

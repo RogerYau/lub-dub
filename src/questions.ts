@@ -520,6 +520,312 @@ export const questions: Record<string, Question> = {
     why: "The left ventricle activates later as the impulse spreads from the right ventricle.",
     compare: "RBBB delays activation of the right ventricle.",
   },
+  split_concept_1: {
+    topic: "sounds",
+    example: "split",
+    kind: "Case",
+    prompt:
+      "Which valve closure is delayed in normal inspiratory S2 splitting?",
+    options: [
+      "Pulmonary valve",
+      "Mitral valve",
+      "Tricuspid valve",
+      "Aortic valve",
+    ],
+    why: "Inspiration increases venous return and delays P2.",
+    compare:
+      "In fixed wide splitting, the separation persists across respiration.",
+  },
+  split_concept_2: {
+    topic: "sounds",
+    example: "split",
+    kind: "Case",
+    prompt:
+      "At the upper left sternal edge, S2 divides during inspiration and merges during expiration. Which pattern fits?",
+    options: [
+      "Physiological S2 splitting",
+      "Fixed wide S2 splitting",
+      "Opening snap",
+      "Fourth heart sound",
+    ],
+    why: "Respiratory variation supports physiological splitting.",
+    compare:
+      "A fixed wide split remains separated with little respiratory variation.",
+  },
+  fixedsplit_concept_1: {
+    topic: "sounds",
+    example: "fixedsplit",
+    kind: "Case",
+    prompt:
+      "Which structural lesion classically produces a wide S2 split that persists in inspiration and expiration?",
+    options: [
+      "Secundum atrial septal defect",
+      "Mitral stenosis",
+      "Aortic regurgitation",
+      "Mitral valve prolapse",
+    ],
+    why: "Increased right-sided flow and relatively constant right ventricular filling across respiration support the classic ASD association.",
+    compare:
+      "Physiological splitting widens during inspiration. A single loop cannot establish fixed splitting.",
+  },
+  fixedsplit_concept_2: {
+    topic: "sounds",
+    example: "fixedsplit",
+    kind: "Case",
+    prompt:
+      "What distinguishes fixed wide splitting from physiological splitting on clinical auscultation?",
+    options: [
+      "Little change in A2–P2 separation with breathing",
+      "An early diastolic rumble",
+      "A click just before S1",
+      "A murmur radiating to the carotids",
+    ],
+    why: "The split remains wide in both phases of breathing.",
+    compare:
+      "Normal inspiratory splitting diminishes or disappears during expiration.",
+  },
+  mvp_concept_1: {
+    topic: "sounds",
+    example: "mvp",
+    kind: "Case",
+    prompt:
+      "A mid-systolic click followed by a late systolic apical murmur is classically associated with which lesion?",
+    options: [
+      "Mitral valve prolapse",
+      "Mitral stenosis",
+      "Aortic regurgitation",
+      "Pulmonary stenosis",
+    ],
+    why: "Tension in the prolapsing valve structures can create the click, and mitral leakage can cause the subsequent murmur.",
+    compare: "Mitral stenosis can cause an opening snap after S2.",
+  },
+  mvp_concept_2: {
+    topic: "sounds",
+    example: "mvp",
+    kind: "Case",
+    prompt:
+      "During standing, decreased left ventricular filling classically moves the prolapse click in which direction?",
+    options: [
+      "Earlier in systole",
+      "Later in systole",
+      "Into early diastole",
+      "After the next S1",
+    ],
+    why: "With reduced ventricular volume, prolapse can occur earlier in systole.",
+    compare: "The opening snap of mitral stenosis occurs in diastole.",
+  },
+  pda_concept_1: {
+    topic: "sounds",
+    example: "pda",
+    kind: "Case",
+    prompt:
+      "A machinery-like murmur heard below the left clavicle extends across S2. Which lesion is a classic association?",
+    options: [
+      "Patent ductus arteriosus",
+      "Aortic stenosis",
+      "Mitral stenosis",
+      "Mitral valve prolapse",
+    ],
+    why: "The pressure difference across a patent ductus can sustain flow through both phases of the cycle.",
+    compare: "Other continuous murmurs can resemble PDA.",
+  },
+  pda_concept_2: {
+    topic: "sounds",
+    example: "pda",
+    kind: "Case",
+    prompt:
+      "Which flow can produce the classic continuous murmur of a patent ductus arteriosus?",
+    options: [
+      "Aorta to pulmonary artery during systole and diastole",
+      "Left ventricle to left atrium during systole",
+      "Aorta to left ventricle during diastole",
+      "Left atrium to left ventricle during diastole",
+    ],
+    why: "Persistent communication between the aorta and pulmonary artery can sustain flow across S2.",
+    compare: "Aortic regurgitation produces a diastolic murmur.",
+  },
+  rub_concept_1: {
+    topic: "sounds",
+    example: "rub",
+    kind: "Case",
+    prompt:
+      "A scratchy superficial sound at the left sternal edge varies between examinations and is prominent when leaning forward. Which finding fits?",
+    options: [
+      "Pericardial friction rub",
+      "Fixed wide S2 splitting",
+      "Mitral stenosis opening snap",
+      "S4",
+    ],
+    why: "Inflamed pericardial surfaces can produce a scratchy sound with variable components.",
+    compare: "A continuous PDA murmur is typically more sustained.",
+  },
+  rub_concept_2: {
+    topic: "sounds",
+    example: "rub",
+    kind: "Case",
+    prompt: "Which mechanism explains a pericardial friction rub?",
+    options: [
+      "Movement of inflamed pericardial layers",
+      "Delayed pulmonary valve closure",
+      "Rapid passive ventricular filling",
+      "Turbulent flow through the narrowed mitral valve",
+    ],
+    why: "Cardiac motion can produce friction between inflamed pericardial surfaces.",
+    compare: "S3 can arise during rapid ventricular filling.",
+  },
+  anterior_concept_1: {
+    topic: "ecg",
+    example: "anterior",
+    kind: "Case",
+    prompt:
+      "In a patient with acute ischaemic chest discomfort, a clinical 12-lead ECG shows new ST elevation in V2–V4. Which regional STEMI pattern is supported?",
+    options: [
+      "Anterior",
+      "Inferior",
+      "Isolated posterior",
+      "Isolated right ventricular",
+    ],
+    why: "These contiguous anterior chest leads support an anterior injury pattern in this setting.",
+    compare:
+      "Inferior injury is reflected in II, III and aVF. The simulated strip alone cannot localise infarction.",
+  },
+  anterior_concept_2: {
+    topic: "ecg",
+    example: "anterior",
+    kind: "Case",
+    prompt:
+      "In a clinical ECG with ST elevation in V2–V4 during acute ischaemic chest discomfort, what further finding can support regional injury?",
+    options: [
+      "Reciprocal ST depression in inferior leads",
+      "Fixed wide S2 splitting",
+      "An isolated U wave",
+      "Regular P waves with a normal PR",
+    ],
+    why: "Inferior reciprocal changes can support anterior injury, although they may be absent.",
+    compare:
+      "Pericarditis often produces widespread ST changes; the full clinical picture is important.",
+  },
+  inferior_concept_1: {
+    topic: "ecg",
+    example: "inferior",
+    kind: "Case",
+    prompt:
+      "In a patient with acute ischaemic chest discomfort, a clinical 12-lead ECG shows new ST elevation in II, III and aVF. Which regional STEMI pattern is supported?",
+    options: ["Inferior", "Anterior", "Isolated posterior", "Isolated lateral"],
+    why: "II, III and aVF view the inferior region.",
+    compare:
+      "V2–V4 are anterior chest leads. The simulated strip alone cannot localise infarction.",
+  },
+  inferior_concept_2: {
+    topic: "ecg",
+    example: "inferior",
+    kind: "Case",
+    prompt:
+      "A patient with acute ischaemic chest discomfort has ST elevation in II, III and aVF. Which additional clinical ECG change may support inferior injury?",
+    options: [
+      "Reciprocal ST depression in aVL",
+      "PR depression across many leads",
+      "A prominent U wave in V3",
+      "An isolated short PR interval",
+    ],
+    why: "ST depression in the opposing high lateral lead aVL can support the regional injury pattern.",
+    compare:
+      "Other causes of ST elevation overlap; localisation requires the full ECG.",
+  },
+  pericarditis_concept_1: {
+    topic: "ecg",
+    example: "pericarditis",
+    kind: "Case",
+    prompt:
+      "A patient has positional pleuritic chest pain and widespread ST elevation with PR depression on a 12-lead ECG. Which condition does this combination support?",
+    options: [
+      "Acute pericarditis",
+      "Hypokalaemia",
+      "First-degree AV block",
+      "Isolated inferior STEMI",
+    ],
+    why: "Widespread ST and PR changes with positional chest pain are compatible with pericarditis.",
+    compare: "Acute infarction can overlap in ECG appearance and symptoms.",
+  },
+  pericarditis_concept_2: {
+    topic: "ecg",
+    example: "pericarditis",
+    kind: "Case",
+    prompt:
+      "Which clinical ECG distribution is classically associated with acute pericarditis?",
+    options: [
+      "Widespread ST elevation with PR depression",
+      "ST elevation confined to II, III and aVF with reciprocal depression in aVL",
+      "Isolated prominent U waves in V2–V3",
+      "A prolonged PR interval alone",
+    ],
+    why: "An inflammatory pattern can involve several lead groups, with opposite changes in aVR.",
+    compare:
+      "Regional reciprocal changes can support myocardial injury; morphology alone is insufficient.",
+  },
+  hyperk_concept_1: {
+    topic: "ecg",
+    example: "hyperk",
+    kind: "Case",
+    prompt:
+      "A patient with renal impairment has measured serum potassium of 6.8 mmol/L and new tall, narrow-based T waves across multiple chest leads. Which electrolyte disturbance fits?",
+    options: [
+      "Hyperkalaemia",
+      "Hypokalaemia",
+      "Hypocalcaemia",
+      "Hyponatraemia",
+    ],
+    why: "Elevated measured potassium supports hyperkalaemia; pointed T waves can accompany it.",
+    compare: "Early ischaemia can also cause prominent T waves.",
+  },
+  hyperk_concept_2: {
+    topic: "ecg",
+    example: "hyperk",
+    kind: "Case",
+    prompt:
+      "With confirmed elevated serum potassium and tall pointed T waves across precordial leads on a clinical ECG, which conduction change can also occur?",
+    options: [
+      "QRS widening",
+      "Fixed short PR interval",
+      "An isolated opening snap",
+      "An isolated prominent U wave in V3",
+    ],
+    why: "Hyperkalaemia can slow conduction and broaden the QRS.",
+    compare:
+      "ECG changes vary and may be absent even at high potassium concentrations.",
+  },
+  hypok_concept_1: {
+    topic: "ecg",
+    example: "hypok",
+    kind: "Case",
+    prompt:
+      "After prolonged vomiting, a patient has measured potassium of 2.5 mmol/L, flattened T waves and prominent U waves in V2–V3. Which disturbance fits?",
+    options: [
+      "Hypokalaemia",
+      "Hyperkalaemia",
+      "Hypercalcaemia",
+      "Hyponatraemia",
+    ],
+    why: "Low measured potassium and the ECG findings support hypokalaemia.",
+    compare:
+      "Hyperkalaemia can cause peaked T waves, but ECG appearances overlap.",
+  },
+  hypok_concept_2: {
+    topic: "ecg",
+    example: "hypok",
+    kind: "Case",
+    prompt:
+      "A patient with confirmed low serum potassium has flattened T waves, ST depression and prominent U waves in V2–V3 on a clinical ECG. What can happen when T and U waves merge?",
+    options: [
+      "An apparently prolonged QT interval",
+      "Loss of every QRS complex",
+      "Fixed wide S2 splitting",
+      "A mid-systolic click",
+    ],
+    why: "T–U fusion can make the apparent QT interval longer and complicate measurement.",
+    compare:
+      "Hyperkalaemia may have tall pointed T waves; the full ECG and potassium result matter.",
+  },
   pulse: {
     topic: "ecg",
     example: "flutter",

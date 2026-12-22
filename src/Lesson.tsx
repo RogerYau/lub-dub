@@ -74,6 +74,49 @@ export const lessons = {
     site: "Listen lightly with the bell at the apex for a left-sided S4.",
     clue: "S4–S1–S2. S4 requires effective atrial contraction and can be associated with impaired ventricular compliance.",
   },
+  split: {
+    title: "Physiological S2 splitting",
+    summary:
+      "Aortic closure (A2) precedes pulmonary closure (P2) during inspiration. This generated example repeats a single inspiratory timing snapshot.",
+    timing:
+      "Two short components near the end of systole, with a relatively narrow gap.",
+    site: "Listen at the upper left sternal border.",
+    clue: "In a normal respiratory cycle, A2 and P2 separate with inspiration and typically converge on expiration. Breathing is not simulated.",
+  },
+  fixedsplit: {
+    title: "Fixed wide S2 splitting",
+    summary:
+      "A wider gap between A2 and P2 illustrates the classic auscultatory association with an atrial septal defect. The septal anatomy is illustrative normal anatomy.",
+    timing: "A2 then P2 with a wider interval than the inspiratory example.",
+    site: "Listen at the upper left sternal border.",
+    clue: "Fixed splitting persists with little variation across respiration. This example represents timing only; breathing and an atrial septal shunt are not simulated.",
+  },
+  mvp: {
+    title: "Mitral valve prolapse",
+    summary:
+      "A systolic click is followed by regurgitation as the mitral leaflets prolapse towards the left atrium.",
+    timing: "Mid-systolic click followed by a late systolic murmur.",
+    site: "Listen at the apex.",
+    clue: "Click and murmur timing may change with ventricular filling and posture; this example uses one fixed timing.",
+  },
+  pda: {
+    title: "Patent ductus arteriosus",
+    summary:
+      "A persistent connection between the aorta and pulmonary artery permits left-to-right flow in this schematic example.",
+    timing:
+      "Continuous machinery-like murmur that peaks around S2 and continues beyond it.",
+    site: "Listen near the left infraclavicular area.",
+    clue: "Follow the sound through S2 into diastole; the direction diagram is illustrative.",
+  },
+  rub: {
+    title: "Pericardial friction rub",
+    summary:
+      "Moving inflamed pericardial surfaces generate a scratchy sound. The three-component example illustrates a classic pattern.",
+    timing:
+      "Brief rough components in systole, early diastole and late diastole.",
+    site: "Listen along the left sternal border with the patient leaning forward.",
+    clue: "A rub may have one, two or three components and vary over time. Its source is the pericardium.",
+  },
   mr: {
     title: "Mitral regurgitation",
     summary:
@@ -87,17 +130,23 @@ export const lessons = {
 export function soundAt(beat: Beat, at: number, audible?: CycleEvent) {
   const murmur = beat.murmur(at) > 0;
   const noise =
-    beat.lesion === "ps"
-      ? "Turbulence through the narrowed pulmonary valve produces an ejection murmur."
-      : beat.lesion === "tr"
-        ? "Blood leaking back into the right atrium produces a systolic murmur."
-        : beat.lesion === "as"
-          ? "Turbulent flow through the narrowed aortic valve produces an ejection murmur."
-          : beat.lesion === "ar"
-            ? "Aortic blood returns to the left ventricle through the leaking valve."
-            : beat.lesion === "ms"
-              ? "Forward flow through the narrowed mitral valve produces a low diastolic rumble."
-              : "Blood leaking into the left atrium produces a blowing murmur.";
+    beat.lesion === "rub"
+      ? "Friction between the pericardial surfaces produces a rough sound."
+      : beat.lesion === "pda"
+        ? "Flow through the duct produces a continuous murmur."
+        : beat.lesion === "mvp"
+          ? "Late systolic mitral regurgitation produces a murmur."
+          : beat.lesion === "ps"
+            ? "Turbulence through the narrowed pulmonary valve produces an ejection murmur."
+            : beat.lesion === "tr"
+              ? "Blood leaking back into the right atrium produces a systolic murmur."
+              : beat.lesion === "as"
+                ? "Turbulent flow through the narrowed aortic valve produces an ejection murmur."
+                : beat.lesion === "ar"
+                  ? "Aortic blood returns to the left ventricle through the leaking valve."
+                  : beat.lesion === "ms"
+                    ? "Forward flow through the narrowed mitral valve produces a low diastolic rumble."
+                    : "Blood leaking into the left atrium produces a blowing murmur.";
   return (
     [audible?.text, murmur && noise].filter(Boolean).join(" ") ||
     "No sound is playing at this point in the simulated beat."
@@ -123,7 +172,11 @@ export function Moment({
 }) {
   const wave = electricalState(beat, at);
   const lesson = lessons[beat.lesion];
-  const caption = soundMode ? (audible?.id ?? names[frame.i]) : wave.title;
+  const caption = soundMode
+    ? audible?.id === "CLICK"
+      ? "Click"
+      : (audible?.id ?? names[frame.i])
+    : wave.title;
   const text = !soundMode
     ? wave.text
     : (audible?.text ??
@@ -143,7 +196,7 @@ export function Moment({
         aria-live={playing ? "off" : "polite"}
       >
         {text
-          .split(/\b(S1|S2|S3|S4|OS|QRS|P|T)\b/)
+          .split(/\b(S1|S2|S3|S4|A2|P2|OS|QRS|P|T)\b/)
           .map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part))}
       </span>
     </button>
@@ -154,8 +207,14 @@ export function ListeningNotes({ beat, at }: { beat: Beat; at: number }) {
   const lesson = lessons[beat.lesion];
   const extra = beat.lesion === "s3" || beat.lesion === "s4";
   const ar = beat.lesion === "ar" || beat.lesion === "ms" || extra;
+  const split = beat.lesion === "split" || beat.lesion === "fixedsplit";
+  const full = ["pda", "rub", "split", "fixedsplit"].includes(beat.lesion);
   const from = ar ? beat.s2 : beat.close;
-  const span = ar ? beat.ms - beat.s2 + beat.close : beat.s2 - beat.close;
+  const span = full
+    ? beat.ms
+    : ar
+      ? beat.ms - beat.s2 + beat.close
+      : beat.s2 - beat.close;
   const cursor = (200 * ((at - from + beat.ms) % beat.ms)) / span;
   const points = Array.from({ length: 101 }, (_, i) => {
     const amplitude = beat.murmur((from + (span * i) / 100) % beat.ms);
@@ -177,6 +236,30 @@ export function ListeningNotes({ beat, at }: { beat: Beat; at: number }) {
             fill="none"
           />
           <polygon points={outline} fill="currentColor" opacity=".78" />
+          {full &&
+            beat.events
+              .filter((e) => ["S2", "A2", "P2"].includes(e.id))
+              .map((e) => (
+                <line
+                  key={e.id}
+                  x1={(200 * (e.start - from)) / span}
+                  x2={(200 * (e.start - from)) / span}
+                  y1="4"
+                  y2="36"
+                  strokeWidth={split ? 2 : 1}
+                  stroke="currentColor"
+                />
+              ))}
+          {beat.lesion === "mvp" && (
+            <line
+              x1={(200 * (beat.click - from)) / span}
+              x2={(200 * (beat.click - from)) / span}
+              y1="3"
+              y2="37"
+              strokeWidth="2"
+              stroke="currentColor"
+            />
+          )}
           {extra && (
             <line
               x1={
@@ -213,7 +296,7 @@ export function ListeningNotes({ beat, at }: { beat: Beat; at: number }) {
             />
           )}
         </svg>
-        {ar ? "S1" : "S2"}
+        {ar || full ? "S1" : "S2"}
       </div>
       <p>
         {lesson.timing} {lesson.site}
@@ -223,27 +306,37 @@ export function ListeningNotes({ beat, at }: { beat: Beat; at: number }) {
       </p>
       <a
         href={
-          beat.lesion === "normal"
-            ? "https://www.ncbi.nlm.nih.gov/books/NBK333/"
-            : beat.lesion === "s3"
-              ? "https://www.ncbi.nlm.nih.gov/books/NBK342/"
-              : beat.lesion === "s4"
-                ? "https://www.ncbi.nlm.nih.gov/books/NBK344/"
-                : ar
-                  ? "https://www.ncbi.nlm.nih.gov/books/NBK346/"
-                  : "https://www.ncbi.nlm.nih.gov/books/NBK345/"
+          split
+            ? "https://www.ncbi.nlm.nih.gov/books/NBK341/"
+            : ["mvp", "pda", "rub"].includes(beat.lesion)
+              ? "https://www.msdmanuals.com/professional/cardiovascular-disorders/approach-to-the-cardiac-patient/cardiac-auscultation"
+              : beat.lesion === "normal"
+                ? "https://www.ncbi.nlm.nih.gov/books/NBK333/"
+                : beat.lesion === "s3"
+                  ? "https://www.ncbi.nlm.nih.gov/books/NBK342/"
+                  : beat.lesion === "s4"
+                    ? "https://www.ncbi.nlm.nih.gov/books/NBK344/"
+                    : ar
+                      ? "https://www.ncbi.nlm.nih.gov/books/NBK346/"
+                      : "https://www.ncbi.nlm.nih.gov/books/NBK345/"
         }
         target="_blank"
         rel="noreferrer"
       >
-        Clinical Methods ·{" "}
-        {beat.lesion === "normal"
-          ? "The first heart sound"
-          : extra
-            ? lesson.title
-            : ar
-              ? "Diastolic murmurs"
-              : "Systolic murmurs"}
+        {["mvp", "pda", "rub"].includes(beat.lesion)
+          ? "MSD Manual · Cardiac auscultation"
+          : "Clinical Methods · "}
+        {["mvp", "pda", "rub"].includes(beat.lesion)
+          ? ""
+          : split
+            ? "The second heart sound"
+            : beat.lesion === "normal"
+              ? "The first heart sound"
+              : extra
+                ? lesson.title
+                : ar
+                  ? "Diastolic murmurs"
+                  : "Systolic murmurs"}
       </a>
     </section>
   );

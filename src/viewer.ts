@@ -12,6 +12,7 @@ import {
   stripState,
   type Beat,
   sample,
+  pulmonaryOpening,
   traceAt,
   type Playback,
   type View,
@@ -101,6 +102,17 @@ const pulmonaryLabels: Record<View, Marker[]> = {
     ...anchors.Cutaway.slice(1),
   ],
   Valve: [["Pulmonary wall", -0.84, 0.71, 0.01, -1, 0.21], anchors.Valve[1]],
+};
+const ductLabels: Record<View, Marker[]> = {
+  Exterior: [
+    ["Duct flow (schematic)", 0.22, 0.78, -0.63, 1, 0.5],
+    ...anchors.Exterior.slice(1),
+  ],
+  Cutaway: [
+    ["Duct flow (schematic)", 0.22, 0.78, -0.63, 1, 0.5],
+    ...anchors.Cutaway.slice(1),
+  ],
+  Valve: anchors.Valve,
 };
 const conductionLabels: Marker[] = [
   ["AV node", -0.23, -0.025, 0.005, 1, 0.83],
@@ -318,7 +330,13 @@ export async function viewer(
     const time = current ? current.at / 1000 : (p.t * 60) / p.bpm;
     const focus = p.view === "Valve";
     const beat = getBeat();
-    const leak = beat.lesion === "mr" ? beat.murmur(traceAt(p.t) * beat.ms) : 0;
+    const beatAt = traceAt(p.t) * beat.ms;
+    const leak =
+      beat.lesion === "mr" || beat.lesion === "mvp" ? beat.murmur(beatAt) : 0;
+    const prolapse = beat.lesion === "mvp" ? leak : 0;
+    const pda = beat.lesion === "pda" ? beat.murmur(beatAt) : 0;
+    const pulmOpen =
+      !strip && !recorded ? pulmonaryOpening(beat, beatAt, f.open) : f.open;
     const ar =
       !recorded && beat.lesion === "ar"
         ? beat.murmur(traceAt(p.t) * beat.ms)
@@ -333,8 +351,28 @@ export async function viewer(
     const activeRight = !strip && !recorded ? p.rightValve : undefined;
     const showMitral = !activeRight && p.mitral;
     const vf = strip?.rhythm === "vf";
-    contract(f, p.view === "Cutaway", restricted, ar, stenotic, ps, tr);
-    flow(f, p.flow && !focus && !vf, restricted, leak, ar, ps, tr);
+    contract(
+      f,
+      p.view === "Cutaway",
+      restricted,
+      ar,
+      stenotic,
+      ps,
+      tr,
+      pulmOpen,
+      prolapse,
+    );
+    flow(
+      f,
+      p.flow && !focus && !vf,
+      restricted,
+      leak,
+      ar,
+      ps,
+      tr,
+      pda,
+      pulmOpen,
+    );
     charge(p.conduction && (recorded?.marked ?? true), p.t, beat, current);
     valve.group.visible = !showMitral && !activeRight;
     mitral.group.visible = showMitral;
@@ -343,8 +381,9 @@ export async function viewer(
     if (activeRight === "tricuspid")
       tricuspid.update(f.inflow, tr, p.flow, time);
     else if (activeRight === "pulmonary")
-      pulmonary.update(f.open, ps, p.flow, time);
-    else if (showMitral) mitral.update(f.inflow, leak, p.flow, time, stenotic);
+      pulmonary.update(pulmOpen, ps, p.flow, time);
+    else if (showMitral)
+      mitral.update(f.inflow, leak, p.flow, time, stenotic, prolapse);
     else valve.update(f.open, restricted, p.flow, time, ar);
     main.r.render(focus ? valveScene : heart, camera);
     if (detail.clientWidth) {
@@ -356,13 +395,15 @@ export async function viewer(
     mark(
       camera,
       p.view,
-      activeRight === "tricuspid"
-        ? tricuspidLabels
-        : activeRight === "pulmonary"
-          ? pulmonaryLabels
-          : !strip && showMitral
-            ? mitralLabels
-            : anchors,
+      pda > 0 && p.flow
+        ? ductLabels
+        : activeRight === "tricuspid"
+          ? tricuspidLabels
+          : activeRight === "pulmonary"
+            ? pulmonaryLabels
+            : !strip && showMitral
+              ? mitralLabels
+              : anchors,
       p.conduction,
       p.rhythm === "af",
       p.rhythm === "vf" || p.rhythm === "vt",

@@ -570,3 +570,7 @@ svg.lead {
     font-size: 13px;
   }
 }
+
+.landmark.splitSecond {
+  top: 72%;
+}

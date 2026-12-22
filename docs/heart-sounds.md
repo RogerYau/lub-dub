@@ -1,4 +1,4 @@
-# Heart sounds lesson • 0.10.0
+# Heart sounds lesson • 0.11.0
 
 The learner should be able to locate a murmur relative to S1 and S2, name the affected valve and describe the difference from a normal beat. The nine simulations share an illustrative sinus ECG, [short recorded S1 and S2 excerpts](audio.md) and generated murmurs. The anatomy credits and licences are in the [README](../README.md).
 
@@ -17,6 +17,14 @@ Start with the normal cycle. Enable sound, find S1 and S2 on the gold waveform, 
 | ps | Crescendo–decrescendo murmur during right ventricular ejection | Inspect restricted pulmonary valve opening. | [MSD Manual · Pulmonary stenosis](https://www.msdmanuals.com/professional/cardiovascular-disorders/valvular-disorders/pulmonary-stenosis) |
 | s3 | Low extra sound after S2 during early rapid filling | Pause at S3. This sound can be physiological or associated with volume overload and ventricular dysfunction. | [MSD Manual · Cardiac auscultation](https://www.msdmanuals.com/professional/cardiovascular-disorders/approach-to-the-cardiac-patient/cardiac-auscultation) |
 | s4 | Low extra sound before S1 during atrial contraction | Pause at S4. This illustrative sound requires organised atrial contraction. | [MSD Manual · Cardiac auscultation](https://www.msdmanuals.com/professional/cardiovascular-disorders/approach-to-the-cardiac-patient/cardiac-auscultation) |
+
+| split | Two closely spaced components of S2 | Select A2 and P2 to inspect sequential aortic and pulmonary closure in an inspiratory snapshot. |
+| fixedsplit | Wider, fixed S2 split | Compare A2 and delayed P2 with physiological splitting. Atrial septal defect is a classic association. |
+| mvp | Midsystolic click followed by a late systolic murmur | Jump to the click, then inspect the illustrative mitral prolapse and backflow. |
+| pda | Continuous murmur spanning S2 | Enable flow to follow the schematic connection from aorta to pulmonary artery. |
+| rub | Scratchy friction components | Inspect the timing across the cycle; the 2D diagram identifies the pericardial boundary. |
+
+See the [cardiac auscultation reference](https://www.msdmanuals.com/professional/cardiovascular-disorders/approach-to-the-cardiac-patient/cardiac-auscultation) and each case's Exam tips tab for clinical sources. Split examples represent single teaching snapshots. Respiration, atrial septal defect anatomy, patient-specific duct geometry and mechanical pericardial inflammation are outside the current simulation. The PDA path is schematic.
 
 These are classic teaching patterns. Real presentations can vary. The app does not simulate listening at different chest positions, severity, pressure gradients or associated ECG changes.
 

@@ -44,6 +44,11 @@ test("Teaching landmarks track the selected lesson and rate", () => {
       "vf",
       "rbbb",
       "lbbb",
+      "anterior",
+      "inferior",
+      "pericarditis",
+      "hyperk",
+      "hypok",
     ]) {
       const strip = makeStrip(bpm, rhythm);
       const points = teachingLandmarks(strip.base, strip);
@@ -58,7 +63,7 @@ test("Teaching landmarks track the selected lesson and rate", () => {
 });
 
 test("Every case has teaching content and a valid comparison", () => {
-  assert.equal(Object.keys(teaching).length, 24);
+  assert.equal(Object.keys(teaching).length, 34);
   for (const [id, lesson] of Object.entries(teaching)) {
     assert.ok(lesson.overview && lesson.mechanism && lesson.exam);
     assert.ok(lesson.features.length >= 3);

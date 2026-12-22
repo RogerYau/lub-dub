@@ -2,6 +2,13 @@
 
 22 December 2026 · Educational prototype. Clinical and learner review are pending. The app is local and GitHub Pages remains off.
 
+## Phase 8C update · 0.11.0
+
+- Added five heart sound cases and five ECG morphology cases, bringing the totals to 34 study examples and 60 practice questions. Splitting uses individual A2 and P2 markers, MVP includes a generated click and late murmur, and PDA follows a schematic continuous shunt. The friction rub uses generated audio.
+- Representative ECG leads switch without moving the playhead. The new morphology lessons use schematic waveforms and a shared electrical and mechanical clock.
+- All 57 Node tests, the production build, standalone export and the full offline Chrome browser suite passed. Browser checks included all practice questions, split sound landmarks, continuous flow, lead switching, the potassium examples, mobile teaching and nine viewport sizes.
+- Independent clinical review, physical-device testing and listening validation remain pending.
+
 ## Phase 8B update · 0.10.0
 
 - Added four heart sound examples and four ECG examples, including right valve detail models and generated S3/S4 impulses. VF has no organised ventricular events or effective output. BBB cases use illustrative V1 and V6.

@@ -22,6 +22,16 @@ export type TeachingId =
   | "vf"
   | "rbbb"
   | "lbbb"
+  | "split"
+  | "fixedsplit"
+  | "mvp"
+  | "pda"
+  | "rub"
+  | "anterior"
+  | "inferior"
+  | "pericarditis"
+  | "hyperk"
+  | "hypok"
   | "record";
 
 export interface Teaching {
@@ -817,6 +827,350 @@ export const teaching: Record<TeachingId, Teaching> = {
       {
         title: "LITFL — Left bundle branch block",
         url: "https://litfl.com/left-bundle-branch-block-lbbb-ecg-library/",
+      },
+    ],
+  },
+  split: {
+    overview:
+      "This synthetic example illustrates two closely spaced components of S2 during inspiration.",
+    mechanism:
+      "Inspiration increases systemic venous return and delays pulmonary valve closure relative to aortic valve closure.",
+    features: [
+      { label: "Timing", detail: "A2 normally precedes P2." },
+      {
+        label: "Respiration",
+        detail:
+          "The gap widens with inspiration and narrows or disappears with expiration.",
+      },
+      {
+        label: "Best heard",
+        detail: "At the upper left sternal border, where P2 is more audible.",
+      },
+    ],
+    exam: "Listen near the upper left sternal edge. Compare inspiration and expiration clinically; a simulated inspiratory sound cannot establish respiratory variation.",
+    comparison: {
+      id: "fixedsplit",
+      label: "Fixed wide split S2",
+      detail: "The separation persists throughout breathing.",
+    },
+    sources: [
+      {
+        title: "Merck Manual — Cardiovascular examination",
+        url:
+          merck +
+          "approach-to-the-cardiac-patient/introduction-to-the-cardiac-patient",
+      },
+    ],
+  },
+  fixedsplit: {
+    overview:
+      "This synthetic example illustrates a distinctly separated A2 and P2.",
+    mechanism:
+      "An atrial septal defect can maintain increased right ventricular flow and reduce normal respiratory variation in the timing of pulmonary valve closure.",
+    features: [
+      { label: "Timing", detail: "The A2–P2 gap remains wide." },
+      {
+        label: "Association",
+        detail: "A secundum atrial septal defect is the classic association.",
+      },
+      {
+        label: "Model limitation",
+        detail:
+          "This is a fixed timing snapshot. The model does not depict a septal defect or a complete respiratory cycle.",
+      },
+    ],
+    exam: "Assess the split during both phases of breathing. A single audio loop cannot demonstrate a fixed respiratory pattern or establish the underlying lesion.",
+    comparison: {
+      id: "split",
+      label: "Physiological splitting",
+      detail: "The gap changes with breathing.",
+    },
+    sources: [
+      {
+        title: "Merck Manual — Cardiovascular examination",
+        url:
+          merck +
+          "approach-to-the-cardiac-patient/introduction-to-the-cardiac-patient",
+      },
+    ],
+  },
+  mvp: {
+    overview:
+      "The synthetic example illustrates a mid-systolic click followed by a late systolic murmur.",
+    mechanism:
+      "Prolapsing mitral leaflets and supporting structures can abruptly tense, producing a click. Subsequent mitral leakage may produce a murmur.",
+    features: [
+      {
+        label: "Timing",
+        detail: "A sharp click precedes the late systolic murmur.",
+      },
+      {
+        label: "Variation",
+        detail:
+          "Standing can move the click earlier as ventricular filling decreases.",
+      },
+      {
+        label: "Best heard",
+        detail:
+          "Listen at the apex. A blowing murmur extends from the click towards S2 in this example.",
+      },
+    ],
+    exam: "Listen at the apex. A click and late systolic murmur are classic clues, but the sound alone cannot establish prolapse.",
+    comparison: {
+      id: "mr",
+      label: "Mitral regurgitation",
+      detail: "The classic regurgitation murmur can occupy all of systole.",
+    },
+    sources: [
+      {
+        title: "Merck Manual — Cardiovascular examination",
+        url:
+          merck +
+          "approach-to-the-cardiac-patient/introduction-to-the-cardiac-patient",
+      },
+    ],
+  },
+  pda: {
+    overview:
+      "This synthetic example illustrates a continuous murmur around S2.",
+    mechanism:
+      "Persistent patency of the ductus can allow blood to flow from the aorta into the pulmonary artery across systole and diastole.",
+    features: [
+      { label: "Timing", detail: "The murmur continues across S2." },
+      {
+        label: "Location",
+        detail: "Classically loudest in the left infraclavicular area.",
+      },
+      {
+        label: "Shape",
+        detail:
+          "The classic machinery-like murmur builds towards S2 and continues into diastole.",
+      },
+    ],
+    exam: "A machinery-like continuous murmur is a classic clue. Other communications and flow conditions can cause continuous murmurs.",
+    comparison: {
+      id: "as",
+      label: "Aortic stenosis",
+      detail: "The ejection murmur is confined to systole.",
+    },
+    sources: [
+      {
+        title: "Merck Manual — Cardiovascular examination",
+        url:
+          merck +
+          "approach-to-the-cardiac-patient/introduction-to-the-cardiac-patient",
+      },
+    ],
+  },
+  rub: {
+    overview:
+      "This synthetic example illustrates a scratchy sound with multiple components through the cardiac cycle.",
+    mechanism:
+      "Inflamed pericardial surfaces can generate friction during cardiac movement.",
+    features: [
+      {
+        label: "Timing",
+        detail:
+          "A rub can have one, two or three components in different phases of the cycle.",
+      },
+      {
+        label: "Location",
+        detail:
+          "Often heard along the left sternal edge with the patient leaning forward.",
+      },
+      {
+        label: "Character",
+        detail:
+          "A superficial scratching or grating sound can be heard in separated components.",
+      },
+    ],
+    exam: "The number and intensity of components can vary. A scratchy sound alone cannot identify the cause of a clinical rub.",
+    comparison: {
+      id: "pda",
+      label: "Patent ductus arteriosus",
+      detail:
+        "A continuous flow murmur typically has a sustained machinery-like quality.",
+    },
+    sources: [
+      {
+        title: "Merck Manual — Cardiovascular examination",
+        url:
+          merck +
+          "approach-to-the-cardiac-patient/introduction-to-the-cardiac-patient",
+      },
+    ],
+  },
+  anterior: {
+    overview:
+      "The representative simulated strip illustrates ST elevation. Clinical localisation requires a full ECG.",
+    mechanism:
+      "Acute myocardial ischaemia can alter electrical currents in the affected myocardium, creating ST segment displacement.",
+    features: [
+      {
+        label: "Lead distribution",
+        detail:
+          "Anterior infarction commonly produces ST elevation across contiguous anterior chest leads such as V2–V4.",
+      },
+      {
+        label: "Reciprocal changes",
+        detail:
+          "Inferior reciprocal ST depression can occur but may be absent.",
+      },
+      {
+        label: "Inspect the leads",
+        detail:
+          "Choose V2, V3 or V4 for the illustrated elevation, then II, III or aVF for the reciprocal view.",
+      },
+    ],
+    exam: "Interpret regional ST changes with the full 12-lead ECG, symptoms and evolution. Other causes of ST elevation can resemble infarction.",
+    comparison: {
+      id: "inferior",
+      label: "Inferior STEMI pattern",
+      detail: "Inferior changes appear in II, III and aVF.",
+    },
+    sources: [
+      {
+        title: "LITFL — Anterior STEMI pattern",
+        url: "https://litfl.com/anterior-myocardial-infarction-ecg-library/",
+      },
+    ],
+  },
+  inferior: {
+    overview:
+      "The representative simulated strip illustrates ST elevation. Clinical localisation requires a full ECG.",
+    mechanism:
+      "Acute ischaemia affecting inferior myocardium alters electrical currents, causing regional ST changes.",
+    features: [
+      {
+        label: "Lead distribution",
+        detail:
+          "ST elevation in II, III and aVF is the classic inferior pattern.",
+      },
+      {
+        label: "Reciprocal changes",
+        detail:
+          "ST depression in aVL and sometimes I can accompany the elevation.",
+      },
+      {
+        label: "Inspect the leads",
+        detail: "Compare II, III and aVF with the reciprocal view in aVL.",
+      },
+    ],
+    exam: "Review the full ECG and clinical context. ST elevation and reciprocal changes support regional injury, but other conditions can overlap.",
+    comparison: {
+      id: "anterior",
+      label: "Anterior STEMI pattern",
+      detail: "Anterior changes appear predominantly in chest leads.",
+    },
+    sources: [
+      {
+        title: "LITFL — Inferior STEMI pattern",
+        url: "https://litfl.com/inferior-stemi-ecg-library/",
+      },
+    ],
+  },
+  pericarditis: {
+    overview:
+      "The representative simulated morphology illustrates ST and PR segment changes that can accompany pericarditis.",
+    mechanism:
+      "Inflammation involving the epicardial surface and atria can alter repolarisation and baseline segments.",
+    features: [
+      {
+        label: "Lead distribution",
+        detail:
+          "Widespread ST elevation and PR depression may occur; aVR often has opposite changes.",
+      },
+      {
+        label: "Clinical setting",
+        detail:
+          "Pleuritic or positional chest pain and a friction rub can support the diagnosis.",
+      },
+      {
+        label: "Inspect the leads",
+        detail:
+          "Compare the simulated depressed PR and raised ST segments in II with the opposing pattern in aVR.",
+      },
+    ],
+    exam: "Clinical findings and the full ECG matter. Infarction and early repolarisation may also have ST elevation; PR changes are not exclusive to pericarditis.",
+    comparison: {
+      id: "anterior",
+      label: "Anterior STEMI pattern",
+      detail:
+        "Infarction often produces regional rather than widespread ST changes.",
+    },
+    sources: [
+      {
+        title: "LITFL — Pericarditis ECG pattern",
+        url: "https://litfl.com/pericarditis-ecg-library/",
+      },
+    ],
+  },
+  hyperk: {
+    overview:
+      "This representative simulated strip illustrates tall, pointed T waves.",
+    mechanism:
+      "Raised extracellular potassium alters membrane potential and conduction, affecting repolarisation and depolarisation.",
+    features: [
+      {
+        label: "T waves",
+        detail: "Tall, narrow-based T waves may appear in multiple leads.",
+      },
+      {
+        label: "Conduction",
+        detail:
+          "P-wave attenuation, PR prolongation and QRS widening can occur.",
+      },
+      {
+        label: "Model limitation",
+        detail:
+          "This example demonstrates peaked T waves with preserved QRS conduction. Potassium concentration and progression are not simulated.",
+      },
+    ],
+    exam: "A normal ECG can occur despite hyperkalaemia. Peaked T waves overlap with other conditions, including early ischaemia. Clinical context and measured serum potassium are necessary.",
+    comparison: {
+      id: "hypok",
+      label: "Hypokalaemia",
+      detail: "Flattened T waves and conspicuous U waves can occur.",
+    },
+    sources: [
+      {
+        title: "LITFL — Hyperkalaemia ECG pattern",
+        url: "https://litfl.com/hyperkalaemia-ecg-library/",
+      },
+    ],
+  },
+  hypok: {
+    overview:
+      "This representative simulated strip illustrates flattened T waves and a prominent U wave.",
+    mechanism:
+      "Reduced extracellular potassium alters cardiac repolarisation and can increase susceptibility to arrhythmias.",
+    features: [
+      {
+        label: "T and U waves",
+        detail:
+          "T-wave flattening or inversion may accompany a prominent U wave, often seen in V2–V3.",
+      },
+      {
+        label: "ST segment",
+        detail:
+          "ST depression may occur; merged T and U waves can appear to prolong repolarisation.",
+      },
+      {
+        label: "Inspect the trace",
+        detail:
+          "Jump to T and then U to compare the flattened T wave with the later positive deflection.",
+      },
+    ],
+    exam: "ECG changes are variable and overlap with other conditions. Interpret the full ECG alongside measured serum potassium and clinical findings.",
+    comparison: {
+      id: "hyperk",
+      label: "Hyperkalaemia",
+      detail: "Tall pointed T waves and conduction changes can occur.",
+    },
+    sources: [
+      {
+        title: "LITFL — Hypokalaemia ECG pattern",
+        url: "https://litfl.com/hypokalaemia-ecg-library/",
       },
     ],
   },

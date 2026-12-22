@@ -49,6 +49,7 @@ import {
   type Rhythm,
   adjacent,
   loopRange,
+  supportsSystoleLoop,
   studyPose,
   descriptions,
   names,
@@ -503,7 +504,41 @@ function App() {
   const ar = p.lesion === "ar";
   const ms = p.lesion === "ms";
   const extra = p.lesion === "s3" || p.lesion === "s4";
-  const diastolic = ar || ms || extra;
+  const mvp = p.lesion === "mvp";
+  const split = p.lesion === "split" || p.lesion === "fixedsplit";
+  const continuous = p.lesion === "pda";
+  const rub = p.lesion === "rub";
+  const fullCycle = !supportsSystoleLoop(p.lesion);
+  const studyLabel = split
+    ? "Pause at split S2"
+    : mvp
+      ? "Pause during late systole"
+      : continuous
+        ? "Pause at continuous murmur"
+        : rub
+          ? "Pause at friction rub"
+          : extra
+            ? "Pause at extra heart sound"
+            : ms
+              ? "Pause during mitral filling"
+              : ar
+                ? "Pause in early diastole"
+                : "Pause at mid-ejection";
+  const studyText = split
+    ? "Split S2"
+    : mvp
+      ? "Late systole"
+      : continuous
+        ? "Continuous"
+        : rub
+          ? "Friction rub"
+          : extra
+            ? "Extra sound"
+            : ms
+              ? "Filling"
+              : ar
+                ? "Diastole"
+                : "Ejection";
 
   const valveName =
     p.rightValve === "tricuspid"
@@ -526,12 +561,18 @@ function App() {
     if (p.rhythm) mode(true);
     set({
       lesion,
+      ...(p.view === "Valve" && (lesion === "pda" || lesion === "rub")
+        ? { view: "Cutaway" }
+        : {}),
       mitral:
-        lesion === "mr" || lesion === "ms" || (lesion === "normal" && p.mitral),
+        lesion === "mr" ||
+        lesion === "ms" ||
+        lesion === "mvp" ||
+        (lesion === "normal" && p.mitral),
       rightValve:
         lesion === "tr"
           ? "tricuspid"
-          : lesion === "ps"
+          : lesion === "ps" || lesion === "split" || lesion === "fixedsplit"
             ? "pulmonary"
             : lesion === "normal"
               ? p.rightValve
@@ -541,9 +582,9 @@ function App() {
   function loopSounds() {
     set({
       playing: false,
-      t: poseAt(loopRange(clock.beat, diastolic ? "cycle" : "systole")[0]),
+      t: poseAt(loopRange(clock.beat, fullCycle ? "cycle" : "systole")[0]),
     });
-    clock.repeat(diastolic ? "cycle" : "systole");
+    clock.repeat(fullCycle ? "cycle" : "systole");
     set({ playing: true });
     void clock.sound(true).then(refresh);
   }
@@ -650,7 +691,9 @@ function App() {
           {status && <div className="load">{status}</div>}
           <div className="seg views">
             {views
-              .filter((v) => soundMode || v !== "Valve")
+              .filter(
+                (v) => (soundMode && !continuous && !rub) || v !== "Valve",
+              )
               .map((v, i) => {
                 const I = [Box, Layers, Scan][i];
                 return (
@@ -763,7 +806,11 @@ function App() {
             teachButton={<TeachingButton open={openTeaching} />}
           />
         )}
-        <aside className={strip ? "ecgPanel" : ""}>
+        <aside
+          className={
+            strip ? "ecgPanel" : continuous || rub ? "noValvePreview" : ""
+          }
+        >
           <CaseHead
             current={p.rhythm ?? p.lesion}
             open={openLibrary}
@@ -778,48 +825,30 @@ function App() {
               seek={seek}
               explain={explain}
               playing={p.playing}
+              chooseLead={(lead) => {
+                clock.selectLead(lead);
+                refresh();
+              }}
             />
           ) : (
             <>
               <div className="switchCase">
                 <div className="quick">
                   <button
-                    title={
-                      extra
-                        ? "Pause at extra heart sound"
-                        : ms
-                          ? "Pause during mitral filling"
-                          : ar
-                            ? "Pause in early diastole"
-                            : "Pause at mid-ejection"
-                    }
-                    aria-label={
-                      extra
-                        ? "Pause at extra heart sound"
-                        : ms
-                          ? "Pause during mitral filling"
-                          : ar
-                            ? "Pause in early diastole"
-                            : "Pause at mid-ejection"
-                    }
+                    title={studyLabel}
+                    aria-label={studyLabel}
                     onClick={peak}
                   >
                     <Scan size={15} />
-                    {extra
-                      ? "Extra sound"
-                      : ms
-                        ? "Filling"
-                        : ar
-                          ? "Diastole"
-                          : "Ejection"}
+                    {studyText}
                   </button>
                   <button
-                    title={diastolic ? "Full cycle" : "Loop S1–S2"}
-                    aria-label={diastolic ? "Full cycle" : "Loop S1–S2"}
+                    title={fullCycle ? "Full cycle" : "Loop S1–S2"}
+                    aria-label={fullCycle ? "Full cycle" : "Loop S1–S2"}
                     onClick={loopSounds}
                   >
                     <AudioLines size={15} />
-                    {diastolic ? "Full cycle" : "Loop S1–S2"}
+                    {fullCycle ? "Full cycle" : "Loop S1–S2"}
                   </button>
                 </div>
               </div>
@@ -1155,42 +1184,58 @@ function App() {
           <StripDetails strip={strip} current={current} />
         ) : (
           <>
-            <h2>{valveName}</h2>
+            <h2>
+              {continuous
+                ? "Duct flow"
+                : rub
+                  ? "Pericardial surfaces"
+                  : valveName}
+            </h2>
             <p>
-              {p.rightValve === "tricuspid"
-                ? state.inflow > 0
-                  ? "The tricuspid valve opens during right ventricular filling."
-                  : p.lesion === "tr" && state.i < 2
-                    ? "The tricuspid leaflets fail to seal, allowing backward flow into the right atrium."
-                    : "The tricuspid valve is closed."
-                : p.rightValve === "pulmonary"
-                  ? state.open > 0
-                    ? p.lesion === "ps"
-                      ? "Restricted pulmonary leaflet opening limits right ventricular outflow."
-                      : "Blood flows through the pulmonary valve into the pulmonary trunk."
-                    : "The pulmonary valve is closed."
-                  : p.mitral
-                    ? state.inflow > 0
-                      ? ms
-                        ? "The restricted mitral valve limits forward flow during filling."
-                        : "The mitral valve opens to let blood fill the left ventricle."
-                      : p.lesion === "mr" && state.i < 2
-                        ? "The leaflets fail to meet. Turn on blood flow to follow the pink arrows back to the left atrium."
-                        : "The mitral valve is closed."
-                    : state.open > 0
-                      ? p.lesion === "as"
-                        ? "Restricted opening limits the path into the aorta."
-                        : "Open. Blood flows from the left ventricle into the aorta."
-                      : ar && state.i >= 2
-                        ? "The aortic valve has an incomplete seal. Pink arrows show reverse flow into the left ventricle."
-                        : "Closed. No forward flow through the aortic valve."}
+              {continuous
+                ? "The pink path illustrates an aorta-to-pulmonary artery shunt. The source anatomical model is unchanged."
+                : rub
+                  ? "The friction rub arises from inflamed pericardial surfaces. The anatomical model illustrates cardiac timing and has no separate pericardial surface."
+                  : split
+                    ? "The pulmonary closure follows aortic closure. This is a fixed timing example. Respiratory variation and atrial septal anatomy are outside this model."
+                    : p.rightValve === "tricuspid"
+                      ? state.inflow > 0
+                        ? "The tricuspid valve opens during right ventricular filling."
+                        : p.lesion === "tr" && state.i < 2
+                          ? "The tricuspid leaflets fail to seal, allowing backward flow into the right atrium."
+                          : "The tricuspid valve is closed."
+                      : p.rightValve === "pulmonary"
+                        ? state.open > 0
+                          ? p.lesion === "ps"
+                            ? "Restricted pulmonary leaflet opening limits right ventricular outflow."
+                            : "Blood flows through the pulmonary valve into the pulmonary trunk."
+                          : "The pulmonary valve is closed."
+                        : p.mitral
+                          ? state.inflow > 0
+                            ? ms
+                              ? "The restricted mitral valve limits forward flow during filling."
+                              : "The mitral valve opens to let blood fill the left ventricle."
+                            : (p.lesion === "mr" || mvp) && state.i < 2
+                              ? mvp
+                                ? "The mitral leaflets prolapse towards the left atrium in late systole. With flow enabled, the pink arrows illustrate late backward flow."
+                                : "The leaflets fail to meet. Turn on blood flow to follow the pink arrows back to the left atrium."
+                              : "The mitral valve is closed."
+                          : state.open > 0
+                            ? p.lesion === "as"
+                              ? "Restricted opening limits the path into the aorta."
+                              : "Open. Blood flows from the left ventricle into the aorta."
+                            : ar && state.i >= 2
+                              ? "The aortic valve has an incomplete seal. Pink arrows show reverse flow into the left ventricle."
+                              : "Closed. No forward flow through the aortic valve."}
             </p>
             <ListeningNotes beat={clock.beat} at={at} />
           </>
         )}
         <p className="credits">
           Illustrative ECG and simulated sounds. Timing is approximate. For
-          teaching only.
+          teaching only. ST and T changes illustrate electrical morphology. The
+          model does not simulate infarct size, electrolyte concentrations or
+          myocardial injury.
         </p>
       </dialog>
       <dialog

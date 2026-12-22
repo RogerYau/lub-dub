@@ -1,8 +1,8 @@
-# ECG lessons · 0.10.0
+# ECG lessons · 0.11.0
 
-Open **ECG** and choose a rhythm. Each strip is an original single-lead simulation with its own repeating sequence. The close-up expands one section of the strip to fit the panel, so use the interval labels in milliseconds for comparisons. Playback speed changes elapsed listening time. It never changes the labelled PR or RR measurements.
+Open **ECG** and choose a rhythm. Each displayed strip is an original simulation with its own repeating sequence. The close-up expands one section of the strip to fit the panel, so use the interval labels in milliseconds for comparisons. Playback speed changes elapsed listening time. It never changes the labelled PR or RR measurements.
 
-## Fourteen exercises
+## Nineteen exercises
 
 | Case ID | Try this | Check your reading |
 | --- | --- | --- |
@@ -20,6 +20,14 @@ Open **ECG** and choose a rhythm. Each strip is an original single-lead simulati
 | vf | Follow the disorganised trace. | No repeatable QRS, coordinated ventricular motion, effective flow or heart sounds. |
 | rbbb | Select early and delayed activation. | Illustrative V1 rSR′ morphology and delayed right ventricular activation. |
 | lbbb | Select early and delayed activation. | Illustrative V6 morphology and delayed left ventricular activation. |
+
+| anterior | Compare V2–V4 with the inferior leads. | Representative anterior ST elevation with inferior reciprocal depression. |
+| inferior | Compare II, III and aVF with aVL. | Representative inferior ST elevation with reciprocal depression in aVL. |
+| pericarditis | Inspect PR and ST, then switch to aVR. | Illustrative widespread concave ST elevation and PR depression, with opposite changes in aVR. |
+| hyperk | Inspect the T wave. | Representative narrow, tall peaked T waves. |
+| hypok | Inspect ST, T and U. | Representative ST depression, flattened T and prominent U waves. |
+
+The five morphology cases use original schematic waveforms and shared sinus timing. The available leads are selected examples and switch at the same playhead position. Clinical pattern recognition requires full ECG and clinical context. The 3D heart illustrates underlying cycle timing and conduction; regional tissue injury, inflammation and electrolyte physiology are not mechanically simulated. See the [clinical ECG reference](https://www.msdmanuals.com/professional/cardiovascular-disorders/cardiovascular-tests-and-procedures/electrocardiography) and the individual case references in Exam tips.
 
 See [MSD ventricular tachycardia](https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/ventricular-tachycardia-vt), [ventricular fibrillation](https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/ventricular-fibrillation-vf) and [bundle branch block](https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/bundle-branch-block-and-fascicular-block). Both BBB examples show one schematic lead and are not diagnostic 12-lead recordings.
 

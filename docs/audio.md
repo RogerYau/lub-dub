@@ -1,6 +1,6 @@
-# Heart sound audio · 0.6.0
+# Heart sound audio · 0.11.0
 
-The teaching signal combines short recorded heart sounds with an illustrative clock and generated murmurs. It is a simulation. The source recordings are from healthy volunteers. All six murmurs, the mitral opening snap and extra S3/S4 sounds are generated. Headphones help resolve low frequencies.
+The teaching signal combines short recorded heart sounds with an illustrative clock and generated murmurs. It is a simulation. The source recordings are from healthy volunteers. Pathological murmurs, the mitral opening snap, extra S3/S4 sounds, split A2/P2 components, MVP click and friction rub are generated. Headphones help resolve low frequencies.
 
 ## Source and rights
 
