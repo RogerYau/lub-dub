@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, type RefObject } from "react";
+import { useState, useEffect, useRef, type RefObject } from "react";
 import {
   Activity,
   AudioLines,
@@ -8,26 +8,12 @@ import {
   CircleCheck,
   CircleX,
   GraduationCap,
-  Play,
-  Pause,
   RotateCcw,
   Scan,
   X,
 } from "lucide-react";
-import {
-  assessmentRate,
-  makeStrip,
-  ecgLeads,
-  withLead,
-  normalBeat,
-  speeds,
-  studyWave,
-  traceAt,
-  type Rhythm,
-  type Lesion,
-} from "./cycle";
-import { signalPoints } from "./Rhythm";
-import { hz, synthesise } from "./sound";
+import { QuestionMedia } from "./PracticeMedia";
+import { ExamSession } from "./ExamSession";
 import {
   ids,
   parseHistory,
@@ -52,70 +38,6 @@ function read() {
   } catch {
     return { history: {} as History, local: false };
   }
-}
-
-function ExampleStrip({
-  rhythm,
-  bpm,
-  variant,
-  marked,
-}: {
-  rhythm: Rhythm;
-  bpm: number;
-  variant: number;
-  marked: boolean;
-}) {
-  const [lead, selectLead] = useState<string | undefined>();
-  const strip = useMemo(() => {
-    const base = makeStrip(bpm, rhythm, variant);
-    return lead && ecgLeads(rhythm).includes(lead)
-      ? withLead(base, lead)
-      : base;
-  }, [bpm, rhythm, variant, lead]);
-  const points = useMemo(() => signalPoints(strip), [strip]);
-  return (
-    <div className="qECG">
-      <div
-        className="qPaper"
-        style={{ backgroundSize: 20000 / strip.ms + "% 20px" }}
-      >
-        <svg
-          viewBox="0 0 1600 60"
-          preserveAspectRatio="none"
-          role="img"
-          aria-label="Single-lead rhythm strip"
-        >
-          <polyline
-            points={points}
-            stroke="currentColor"
-            fill="none"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
-        {marked && (
-          <i style={{ left: 100 * traceAt(studyWave(strip)) + "%" }} />
-        )}
-      </div>
-      {ecgLeads(rhythm).length > 1 && (
-        <label className="practiceLead">
-          Simulated lead{" "}
-          <select
-            aria-label="Practice simulated lead"
-            value={strip.lead}
-            onChange={(e) => selectLead(e.target.value)}
-          >
-            {ecgLeads(rhythm).map((l) => (
-              <option key={l}>{l}</option>
-            ))}
-          </select>
-        </label>
-      )}
-      <small>
-        Simulated {strip.lead ? "lead " + strip.lead : "strip"} ·{" "}
-        {(strip.ms / 1000).toFixed(1)} s
-      </small>
-    </div>
-  );
 }
 
 interface Round {
@@ -171,75 +93,27 @@ export function Practice({
   const [round, setRound] = useState<Round>();
   const [confirm, ask] = useState(false);
   const [speed, changeSpeed] = useState(initialRate);
-  const [playing, play] = useState(false);
-  const [error, fail] = useState(false);
-  const ctx = useRef<AudioContext | null>(null);
-  const source = useRef<AudioBufferSourceNode | null>(null);
+  const [exam, setExam] = useState(false);
+  const [active, setActive] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
   const id = round?.deck[round.index],
     q = id ? questions[id] : undefined;
-  const bpm = id && round ? assessmentRate(round.variant, id) : 0;
   const right = round?.choice === q?.options[0];
-  function stop() {
-    source.current?.stop();
-    source.current?.disconnect();
-    source.current = null;
-    play(false);
-  }
   useEffect(() => {
-    const hide = () => {
-      if (document.hidden) stop();
-    };
-    document.addEventListener("visibilitychange", hide);
-    return () => {
-      document.removeEventListener("visibilitychange", hide);
-      void ctx.current?.close();
-    };
-  }, []);
+    const current = dialog.current;
+    if (!current) return;
+    const update = () => setActive(current.open);
+    const observer = new MutationObserver(update);
+    observer.observe(current, { attributes: true, attributeFilter: ["open"] });
+    update();
+    return () => observer.disconnect();
+  }, [dialog]);
   useEffect(() => {
     if (dialog.current?.open) {
       dialog.current.scrollTop = 0;
       title.current?.focus({ preventScroll: true });
     }
-  }, [round?.index, round?.topic, round?.checked, dialog]);
-  function listen() {
-    if (playing) {
-      stop();
-      return;
-    }
-    if (!q || !round) return;
-    try {
-      fail(false);
-      const audio = (ctx.current ??= new AudioContext());
-      audio.onstatechange = () => {
-        if (audio.state !== "running" && source.current) stop();
-      };
-      const node = audio.createBufferSource();
-      const beat = normalBeat(bpm, q.example as Lesion);
-      const samples = synthesise(beat, speed, round.variant);
-      const buf = audio.createBuffer(1, samples.length, hz);
-      buf.getChannelData(0).set(samples);
-      node.buffer = buf;
-      node.loop = true;
-      const gain = audio.createGain();
-      gain.gain.value = volume;
-      node.connect(gain);
-      gain.connect(audio.destination);
-      source.current = node;
-      // Start just before S1, even at the slowest speed. The whole buffer loops.
-      node.start(0, (beat.close / beat.ms) * buf.duration);
-      play(true);
-      void audio.resume().catch(() => {
-        if (source.current === node) {
-          stop();
-          fail(true);
-        }
-      });
-    } catch {
-      stop();
-      fail(true);
-    }
-  }
+  }, [round?.index, round?.topic, round?.checked, exam, dialog]);
   function persist(history: History) {
     try {
       if (Object.keys(history).length)
@@ -251,8 +125,6 @@ export function Practice({
     }
   }
   function start(topic: Topic, missed?: string[]) {
-    stop();
-    fail(false);
     ask(false);
     const keys = ids(topic);
     const deck = missed
@@ -266,22 +138,17 @@ export function Practice({
     returning(true);
   }
   function home() {
-    stop();
-    fail(false);
     ask(false);
     setRound(undefined);
     returning(false);
   }
   function check() {
     if (!id || !round?.choice || round.checked) return;
-    stop();
     persist(record(saved.history, id, right, round.variant));
     setRound({ ...round, checked: true, score: round.score + Number(right) });
   }
   function next() {
     if (!round) return;
-    stop();
-    fail(false);
     setRound(
       nextRound(
         round.topic,
@@ -299,12 +166,16 @@ export function Practice({
       className="practice"
       aria-label="Practice"
       onClose={() => {
-        stop();
+        setActive(false);
         ask(false);
       }}
     >
       <div className="qBar">
-        {round ? (
+        {exam ? (
+          <span>
+            <GraduationCap size={21} /> Exam & revision
+          </span>
+        ) : round ? (
           <button onClick={home}>
             <ArrowLeft size={17} />
             All topics
@@ -323,7 +194,23 @@ export function Practice({
         </button>
       </div>
       <div className="qContent">
-        {!round ? (
+        {exam ? (
+          <ExamSession
+            history={saved.history}
+            persist={persist}
+            inspect={(q) => {
+              dialog.current?.close();
+              inspect(q);
+            }}
+            exit={() => {
+              setExam(false);
+              returning(false);
+            }}
+            volume={volume}
+            initialRate={initialRate}
+            active={active}
+          />
+        ) : !round ? (
           <>
             <h1 ref={title} tabIndex={-1}>
               Choose a topic
@@ -367,6 +254,22 @@ export function Practice({
                 );
               })}
             </div>
+            <button
+              className="examLaunch"
+              onClick={() => {
+                setExam(true);
+                returning(true);
+              }}
+            >
+              <GraduationCap size={26} />
+              <span>
+                Exam & targeted revision
+                <small>
+                  Mixed sets, focused practice and optional time limit
+                </small>
+              </span>
+              <ArrowRight size={18} />
+            </button>
             <div className="qBottom">
               <small>
                 {saved.local
@@ -438,42 +341,17 @@ export function Practice({
             <h1 tabIndex={-1} ref={title}>
               {q.prompt}
             </h1>
-            {q.topic === "sounds" ? (
-              <div className="qAudio">
-                <button onClick={listen}>
-                  {playing ? <Pause size={17} /> : <Play size={17} />}
-                  {playing ? "Pause sound" : "Play sound"}
-                </button>
-                <span>Simulated · Loop</span>
-                <select
-                  aria-label="Practice speed"
-                  value={speed}
-                  onChange={(e) => {
-                    stop();
-                    changeSpeed(+e.target.value);
-                  }}
-                >
-                  {speeds.map((v) => (
-                    <option key={v} value={v}>
-                      {v}×
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : (
-              <ExampleStrip
-                key={id}
-                rhythm={q.example as Rhythm}
-                bpm={bpm}
-                variant={round.variant}
-                marked={round.checked}
-              />
-            )}
-            {error && (
-              <p role="alert">
-                Audio unavailable. Check your browser’s sound settings.
-              </p>
-            )}
+            <QuestionMedia
+              key={id}
+              question={q}
+              questionId={id!}
+              variant={round.variant}
+              speed={speed}
+              onSpeedChange={changeSpeed}
+              volume={volume}
+              marked={round.checked}
+              active={active}
+            />
             {!round.checked ? (
               <fieldset aria-label="Choose one answer">
                 {round.options.map((option, i) => (
@@ -502,6 +380,13 @@ export function Practice({
                 {!right && <small>You chose {round.choice}</small>}
                 <p>{q.why}</p>
                 <p>{q.compare}</p>
+                {q.source && (
+                  <small>
+                    <a href={q.source.url} target="_blank" rel="noreferrer">
+                      {q.source.title}
+                    </a>
+                  </small>
+                )}
               </section>
             )}
             <div className="qActions">
@@ -518,7 +403,6 @@ export function Practice({
                 <>
                   <button
                     onClick={() => {
-                      stop();
                       dialog.current?.close();
                       inspect(q);
                     }}

@@ -2,7 +2,7 @@
 
 Explore heart sounds and ECG rhythms in 3D. Pause an ECG wave or heart sound to see which chambers activate, how the valves move and where blood flows. Compare normal heart sounds, aortic stenosis, mitral regurgitation, aortic regurgitation and mitral stenosis at the same heart rate.
 
-**Phase 9 · local educational prototype.** The recorded 12-lead lesson uses a real ECG. The rhythm strips, additional 12-lead views, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. A licence for Lub Dub’s original code has not yet been selected. The model and third-party licences are listed below.
+**Phase 10 · local educational prototype.** The recorded 12-lead lesson uses a real ECG. The rhythm strips, additional 12-lead views, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. A licence for Lub Dub’s original code has not yet been selected. The model and third-party licences are listed below.
 
 ![Aortic stenosis at mid-ejection](docs/heart-explorer.png)
 
@@ -73,15 +73,31 @@ The notes cover all 34 current examples. Their content remains stable throughout
 
 These teaching features use qualitative relative sound gains and schematic physiology. The manoeuvres do not change cardiac motion or split intervals. The simulated ECGs have representative regional morphology and mathematically related limb leads. They are neither calibrated clinical recordings nor diagnostic tools. See [interactive physiology](docs/physiology.md).
 
+## New in Phase 10
+
+- The bank includes 80 questions, with 36 heart sound and 44 ECG questions. The 20 additions cover audio-only OSCE recognition, clinical vignettes, interval and rate measurement, and full simulated 12-lead pattern recognition.
+- Open **Exam & targeted revision** within Practice. Choose mixed or focused topics, question type, clinical skill, unseen-first or previously missed questions, session length and an optional time limit.
+- Navigate between questions and change answers before submitting. The underlying explorer and feedback remain hidden until submission. Time-limited sessions automatically submit at the deadline, including when the app is backgrounded or the Practice dialog is closed.
+- The results page shows score, answered and unanswered questions, performance by topic and skill, individual feedback and a retry of the incorrect or unanswered questions. Inspect a lesson and return to the same review.
+- Interval questions use actual simulated event timings and a labelled time grid. Answer review displays the measurement. The new morphology questions show all twelve illustrative leads, with an individual lead focus view.
+
+![Exam session configuration](docs/phase10-exam.png)
+
+![A simulated 12-lead question](docs/phase10-multilead.png)
+
+![Exam results and performance by skill](docs/phase10-results.png)
+
+See [exam and revision guide](docs/assessment.md).
+
 ## Practice
 
-Open **Practice** using the graduation cap. Each round starts with identification and continues with clinical cases and mechanism questions. Choose from 26 heart sound questions or 34 ECG questions. The quiz hides the explorer and its labels until you check an answer. Select **Inspect in lesson** to compare a separate example at the key moment, then **Return to quiz** to resume the same question.
+Open **Practice** using the graduation cap. Each round starts with identification and continues with clinical cases and mechanism questions. Choose from 36 heart sound questions or 44 ECG questions. The quiz hides the explorer and its labels until you check an answer. Select **Inspect in lesson** to compare a separate example at the key moment, then **Return to quiz** to resume the same question.
 
 ![Answer feedback after choosing atrial fibrillation on a flutter strip](docs/practice.png)
 
-Each question has two assessment variants. A retry alternates the example and shuffles the choices. Questions, explanations and alternative diagnoses are in [questions.ts](src/questions.ts). These examples need independent clinical review before teaching use.
+Simulated audio and ECG questions have two assessment variants. A retry alternates the example and shuffles the choices. Text-only clinical questions use shuffled options. Questions, explanations and alternative diagnoses are in [questions.ts](src/questions.ts). These examples need independent clinical review before teaching use.
 
-The browser stores per-question attempts, correct counts, last outcome and last variant under `lubdub.practice.v1`. Scores and missed questions persist locally when storage is available. A reload ends the current round. Reset clears only the practice key. No accounts, uploads or server-side history are involved.
+The browser stores per-question attempts, correct counts, last outcome and last variant under `lubdub.practice.v1`. Scores and missed questions persist locally when storage is available. Immediate practice records each checked answer. Exam responses are recorded only once a session is submitted or the timer expires. Unanswered questions count against the session score but are not stored as attempts. A reload ends the current round. Reset clears only the practice key. No accounts, uploads or server-side history are involved.
 
 S1 and S2 use filtered recordings from [EPHNOGRAM 1.0.0](https://physionet.org/content/ephnogram/1.0.0/), Kazemnejad, Gordany and Sameni, PhysioNet, under [ODC-By 1.0](https://physionet.org/content/ephnogram/1.0.0/LICENSE.txt). The murmurs are generated. See [audio provenance and processing](docs/audio.md).
 

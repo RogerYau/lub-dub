@@ -37,9 +37,13 @@ Clinical references for the above curriculum: [cardiac auscultation](https://www
 - Full standard schematic 12-lead views for anterior STEMI, inferior STEMI and acute pericarditis. Focus an individual lead without changing the rhythm or playhead. The separate recorded example remains available.
 - Independent clinical review remains pending. Quantitative haemodynamics and respiratory timing changes remain outside the current simulation.
 
-## Phase 10 · Exams and deliberate practice
+## Phase 10 · Exams and deliberate practice — implemented in 0.13.0
 
-Build on the existing practice system and local progress. Add focused quizzes, mixed unseen-case sets, an optional exam timer and end-of-session feedback. Include audio-only murmur identification, waveform and interval interpretation, valve mechanism questions and multi-lead pattern recognition. Keep answers and explanatory labels hidden until submission in exam mode. Review ambiguity, distractors, source citations, answer keys and performance on keyboard and touch. Provide replay and targeted revision.
+- Expanded the question bank to 80, including 20 new OSCE listening, clinical, waveform, interval and multi-lead questions, with clinical references.
+- Mixed (unseen prioritised) and focused decks by topic, question type, skill and previously missed questions. Optional exam timer uses a wall-clock deadline, editable answers and manual or automatic submission.
+- Exam review shows score, answered/unanswered counts and per-topic/skill performance. Retrying missed and unanswered items alternates the simulation variant. Learners can inspect the associated lesson and return.
+- Shared audio/media implementation across ordinary practice and exams. Full schematic 12-lead questions support individual lead focus. Interval questions display a labelled timing grid with the measured interval after submission.
+- Existing history remains local and compatible. No feedback or case labels are shown before submission. Independent clinical review, learner feedback and physical-device validation remain pending.
 
 ## Phase 11 · Release
 

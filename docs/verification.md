@@ -2,6 +2,13 @@
 
 22 December 2026 · Educational prototype. Clinical and learner review are pending. The app is local and GitHub Pages remains off.
 
+## Phase 10 update · 0.13.0
+
+- Added 20 questions to the existing bank, for 80 questions (36 heart sounds and 44 ECG). New assessment media include site-specific teaching audio, actual simulated PR/RR measurements and simultaneous twelve-lead patterns with individual lead focus.
+- Exam sessions support mixed and filtered decks, prioritisation of unseen questions, missed-only revision, editable answers, optional absolute deadlines, single submission, review and topic/skill feedback. Existing progress IDs and local storage are preserved. Unanswered questions are scored in the session but do not count as stored attempts.
+- All 69 Node tests, the production build and full standalone Chrome browser suite passed. Tests covered both assessment variants, interval answer ranges, mixed deck selection, history single-commit, deadline expiry after closing the practice view, all 80 immediate-feedback questions, mobile layouts, hidden answers, review return and individual exam lead focus.
+- Independent clinical and learner review, physical-device testing and release decisions remain pending.
+
 ## Phase 9 update · 0.12.0
 
 - Anterior STEMI, inferior STEMI and acute pericarditis retain the selected case and playback position when opening their 12-lead schematic. All standard leads share a cycle and the limb lead identities are numerically tested. The separate recorded example is still available.

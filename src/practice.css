@@ -477,3 +477,128 @@
   color: #e3edf7;
   padding: 4px 8px;
 }
+
+.practice .examLaunch {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  align-items: center;
+  text-align: left;
+  background: #102b32;
+  color: #a4f5e3;
+  border: 1px solid #34716e;
+  padding: 14px;
+  margin: 0 0 16px;
+  font-size: 15px;
+}
+.examLaunch > span {
+  flex: 1;
+}
+.examLaunch small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 500;
+}
+.practice .examLaunch:hover {
+  background: #1b424a;
+}
+.qLeadGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.qLeadGrid .qPaper {
+  background-size: 12px 12px;
+  margin: 0;
+  border: 1px solid #28394a;
+}
+.qLeadTile b {
+  display: block;
+  font-size: 12px;
+  padding: 3px 6px 0;
+}
+.qLeadGrid .qPaper svg {
+  height: 66px;
+}
+@media (max-width: 470px) {
+  .qLeadGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.qMeasurement {
+  position: absolute;
+  inset-block: 0;
+  background: #e7b86420;
+  border-inline: 1px solid #e7b864;
+}
+.practice .qMeasuredValue {
+  color: #ffcd7d;
+  font-size: 13px;
+  margin: 3px 0;
+}
+
+.practice:has(.exam) {
+  width: min(840px, 95vw);
+}
+.practice button.qLeadTile {
+  display: block;
+  padding: 0;
+  min-width: 0;
+  text-align: left;
+}
+.practice button.qLeadTile:hover {
+  border-color: var(--mint);
+  background-color: #122835;
+}
+.qLeadFocusBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+.qLeadFocusBar button {
+  color: var(--mint);
+  border: 1px solid #34495c;
+}
+.qLeadFocused svg {
+  height: 160px;
+}
+@media (max-width: 470px) {
+  .qLeadTile[data-lead="I"] {
+    order: 1;
+  }
+  .qLeadTile[data-lead="II"] {
+    order: 2;
+  }
+  .qLeadTile[data-lead="III"] {
+    order: 3;
+  }
+  .qLeadTile[data-lead="aVR"] {
+    order: 4;
+  }
+  .qLeadTile[data-lead="aVL"] {
+    order: 5;
+  }
+  .qLeadTile[data-lead="aVF"] {
+    order: 6;
+  }
+  .qLeadTile[data-lead="V1"] {
+    order: 7;
+  }
+  .qLeadTile[data-lead="V2"] {
+    order: 8;
+  }
+  .qLeadTile[data-lead="V3"] {
+    order: 9;
+  }
+  .qLeadTile[data-lead="V4"] {
+    order: 10;
+  }
+  .qLeadTile[data-lead="V5"] {
+    order: 11;
+  }
+  .qLeadTile[data-lead="V6"] {
+    order: 12;
+  }
+}

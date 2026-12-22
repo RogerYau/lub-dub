@@ -86,8 +86,8 @@ test("Fixed-rate examples preserve dissociation, sawtooth periodicity and narrow
   }
 });
 test("Each case has four distinct options, a comparison and two assessment arrangements", () => {
-  assert.equal(ids("sounds").length, 26);
-  assert.equal(ids("ecg").length, 34);
+  assert.equal(ids("sounds").length, 36);
+  assert.equal(ids("ecg").length, 44);
   for (const [id, q] of Object.entries(questions)) {
     assert.equal(new Set(q.options).size, 4);
     assert.ok(q.compare && q.why);
@@ -117,4 +117,45 @@ test("Practice retains topic totals, clears a mistake on retry and drops invalid
     missed: [],
   });
   assert.equal(stats(c, "sounds").attempts, 1);
+});
+
+test("Exam questions carry sources and valid presentation metadata", () => {
+  const exam = Object.entries(questions).filter(([, q]) => q.presentation);
+  assert.equal(exam.length, 20);
+  assert.equal(exam.filter(([, q]) => q.presentation === "audio").length, 10);
+  assert.equal(
+    exam.filter(([, q]) => q.presentation === "strip" && q.leads).length,
+    3,
+  );
+  assert.equal(new Set(exam.map(([, q]) => q.prompt)).size, exam.length);
+  for (const [, q] of exam) {
+    assert.match(q.source.url, /^https:\/\//);
+    assert.ok(q.source.title);
+    if (q.presentation === "audio") assert.equal(q.topic, "sounds");
+    if (q.leads) {
+      assert.equal(q.topic, "ecg");
+      assert.ok(
+        q.leads.every((lead) => /^(I|II|III|aV[RL F]|V[1-6])$/.test(lead)),
+      );
+    }
+  }
+});
+
+test("Measured exam intervals fit the answer ranges for both variants", () => {
+  for (const variant of [1, 2]) {
+    const first = makeStrip(
+      assessmentRate(variant, "interval_pr"),
+      "first",
+      variant,
+    );
+    const pr = first.slots[0].q.start - first.slots[0].p.start;
+    assert.ok(pr >= 240 && pr <= 320);
+    const rhythm = makeStrip(
+      assessmentRate(variant, "interval_rate"),
+      "sinus",
+      variant,
+    );
+    const rate = 60000 / (rhythm.slots[1].q.peak - rhythm.slots[0].q.peak);
+    assert.ok(rate >= 60 && rate <= 90);
+  }
 });

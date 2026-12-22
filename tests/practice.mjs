@@ -78,7 +78,8 @@ try {
       assert.ok(await btn("Check answer").isDisabled());
       assert.equal(await q.locator("input:checked,.feedback").count(), 0);
       assert.equal(await q.getByRole("radio").count(), 4);
-      assert.equal(await q.locator("svg[role=img]").count(), sound ? 0 : 1);
+      const mediaCount = await q.locator("svg[role=img]").count();
+      if (sound) assert.equal(mediaCount, 0);
       assert.equal(
         await q.evaluate((el) => el.scrollWidth > el.clientWidth + 1),
         false,
@@ -108,6 +109,13 @@ try {
       const after = await history();
       const key = Object.keys(after).find((k) => !before[k]);
       assert.equal(questions[key].topic, topic);
+      const entry = questions[key];
+      assert.equal(
+        mediaCount,
+        sound || entry.presentation === "clinical"
+          ? 0
+          : entry.leads?.length || 1,
+      );
       assert.equal(
         await q.locator(".feedback h2").innerText(),
         questions[key].options[0],

@@ -1307,10 +1307,11 @@ function App() {
           waveforms at the same rate. Both use the shared playback clock.
         </p>
         <p>
-          Open Practice with the graduation cap. Check an answer, then select
-          Inspect in lesson to compare a separate example. Use the return arrow
-          to resume your round. Only scores and missed questions are saved in
-          this browser.
+          Open Practice with the graduation cap. Choose a topic for immediate
+          feedback, or start an exam with mixed or focused questions and an
+          optional time limit. After checking or submitting an answer, select
+          Inspect in lesson and use the return arrow to resume your review.
+          Progress is stored in this browser.
         </p>
         <p>
           Use − and + to change speed in 0.05× steps, or choose a value from
