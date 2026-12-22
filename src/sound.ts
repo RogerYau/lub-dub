@@ -32,6 +32,21 @@ export function synthesise(beat: Beat | Strip, rate: number, voice = 0) {
   const index = (ms: number) => Math.ceil((ms / beat.ms) * pcm.length);
   for (const e of beat.events) {
     if (e.chamber !== "valves") continue;
+    if (e.id === "S3" || e.id === "S4") {
+      const start = index(e.start);
+      const count = Math.min(index(e.end) - start, Math.round(hz * 0.045));
+      const f = (e.id === "S3" ? 46 : 36) * [1, 0.92, 1.08][voice];
+      for (let j = 0; j < count; j++) {
+        const t = j / hz;
+        const fade = Math.sin((Math.PI * j) / count) ** 2;
+        pcm[(start + j + pcm.length) % pcm.length] +=
+          0.35 *
+          fade *
+          (Math.sin(2 * Math.PI * f * t) +
+            0.19 * Math.sin(4 * Math.PI * f * t));
+      }
+      continue;
+    }
     if (e.id === "OS") {
       const start = index(e.start);
       const count = Math.min(index(e.end) - start, Math.round(hz * 0.027));
@@ -65,15 +80,20 @@ export function synthesise(beat: Beat | Strip, rate: number, voice = 0) {
   }
   if (!("murmur" in beat) || beat.lesion === "normal") return pcm;
   let seed = 134279 + voice * 80653;
-  const as = beat.lesion === "as",
+  const as = beat.lesion === "as" || beat.lesion === "ps",
+    ps = beat.lesion === "ps",
+    tr = beat.lesion === "tr",
     ar = beat.lesion === "ar",
     ms = beat.lesion === "ms";
   const pitch = [1, 0.91, 1.09][voice];
   const low = resonator(
-    (ms ? 46 : as ? 133 : ar ? 320 : 230) * pitch,
+    (ms ? 46 : ps ? 175 : as ? 133 : ar ? 320 : tr ? 190 : 230) * pitch,
     as ? 1.3 : 0.8,
   );
-  const high = resonator((ms ? 88 : as ? 218 : ar ? 430 : 345) * pitch, 0.85);
+  const high = resonator(
+    (ms ? 88 : ps ? 280 : as ? 218 : ar ? 430 : tr ? 290 : 345) * pitch,
+    0.85,
+  );
   const texture = resonator(71, 1.25);
   // Render cyclically from the murmur onset so an AR tail wraps seamlessly
   // through time zero. The waveform display uses these exact PCM samples.

@@ -59,6 +59,7 @@ export function Traces({
 }: Props) {
   const { beat, pcm, p, strip } = clock;
   const point = traceAt(p.t);
+  const vf = strip?.rhythm === "vf";
   const active = strip && slotAt(strip, point * strip.ms);
   const signal = useMemo(
     () =>
@@ -103,7 +104,7 @@ export function Traces({
           onClick={() => mode(false)}
         >
           <Activity />
-          ECG
+          {strip?.lead ? "ECG " + strip.lead : "ECG"}
         </button>
         <button
           aria-label="Focus sound"
@@ -133,36 +134,38 @@ export function Traces({
         onLostPointerCapture={() => dragging(false)}
       >
         {strip ? (
-          strip.slots.map((s) => (
-            <div
-              key={s.index}
-              className={
-                "stripSlot" +
-                (s === active ? " active" : "") +
-                (!s.q ? " blocked" : "")
-              }
-              style={{
-                left: format(s.start / strip.ms),
-                width: format((s.end - s.start) / strip.ms),
-              }}
-            >
-              <button
-                className="metric"
-                title={interval(s)}
-                aria-label={
-                  (s.q ? "" : "P × · ") +
-                  interval(s) +
-                  " at position " +
-                  (s.index + 1)
+          strip.slots
+            .filter((s) => !vf && (s.p || s.q))
+            .map((s) => (
+              <div
+                key={s.index}
+                className={
+                  "stripSlot" +
+                  (s === active ? " active" : "") +
+                  (!s.q ? " blocked" : "")
                 }
-                onPointerDown={(ev) => ev.stopPropagation()}
-                onClick={() => seek(stripPose(strip, (s.p ?? s.q)!.peak))}
+                style={{
+                  left: format(s.start / strip.ms),
+                  width: format((s.end - s.start) / strip.ms),
+                }}
               >
-                <span>{s.q ? (s.p ? "PR " : "RR ") : ""}</span>
-                {s.q ? Math.round((s.pr ?? s.rr)!) : "P ×"}
-              </button>
-            </div>
-          ))
+                <button
+                  className="metric"
+                  title={interval(s)}
+                  aria-label={
+                    (s.q ? "" : "P × · ") +
+                    interval(s) +
+                    " at position " +
+                    (s.index + 1)
+                  }
+                  onPointerDown={(ev) => ev.stopPropagation()}
+                  onClick={() => seek(stripPose(strip, (s.p ?? s.q)!.peak))}
+                >
+                  <span>{s.q ? (s.p ? "PR " : "RR ") : ""}</span>
+                  {s.q ? Math.round((s.pr ?? s.rr)!) : "P ×"}
+                </button>
+              </div>
+            ))
         ) : (
           <div
             className="shading"
@@ -240,20 +243,29 @@ export function Traces({
         <div className="listening">
           <button
             aria-label={
-              clock.failed
-                ? "Retry sound"
-                : clock.muted
-                  ? "Listen · Enable sound"
-                  : "Mute sound"
+              vf
+                ? "No organised heart sounds"
+                : clock.failed
+                  ? "Retry sound"
+                  : clock.muted
+                    ? "Listen · Enable sound"
+                    : "Mute sound"
             }
             title={clock.muted ? "Enable sound" : "Mute sound"}
             className="sound"
-            aria-pressed={!clock.muted}
+            disabled={vf}
+            aria-pressed={!vf && !clock.muted}
             onClick={listen}
           >
             {clock.muted ? <VolumeX /> : <Volume2 />}
             <span>
-              {clock.failed ? "Retry" : clock.muted ? "Listen" : "Mute"}
+              {vf
+                ? "Silent"
+                : clock.failed
+                  ? "Retry"
+                  : clock.muted
+                    ? "Listen"
+                    : "Mute"}
             </span>
           </button>
           <button
@@ -298,7 +310,7 @@ export function Traces({
             }}
           >
             <option value="cycle">{strip ? "Full strip" : "Full cycle"}</option>
-            {!strip && beat.lesion !== "ar" && beat.lesion !== "ms" && (
+            {!strip && !["ar", "ms", "s3", "s4"].includes(beat.lesion) && (
               <option value="systole">S1 to S2</option>
             )}
             <option value="once">Play once</option>

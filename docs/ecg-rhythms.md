@@ -1,8 +1,8 @@
-# ECG lessons · 0.6.0
+# ECG lessons · 0.10.0
 
 Open **ECG** and choose a rhythm. Each strip is an original single-lead simulation with its own repeating sequence. The close-up expands one section of the strip to fit the panel, so use the interval labels in milliseconds for comparisons. Playback speed changes elapsed listening time. It never changes the labelled PR or RR measurements.
 
-## Six exercises
+## Fourteen exercises
 
 | Case ID | Try this | Check your reading |
 | --- | --- | --- |
@@ -16,10 +16,16 @@ Open **ECG** and choose a rhythm. Each strip is an original single-lead simulati
 | tachy | Compare the shorter RR intervals and visible P waves. | Fixed study rate 120 bpm, with 1:1 conduction. |
 | first | Inspect the PR interval in successive cycles. | Study PR 260 ms, with every P wave conducted. |
 | mobitz2 | Select Blocked P and compare the conducted PR intervals. | Study atrial rate 72 bpm, mean ventricular rate 54 bpm, constant 160 ms PR on conducted beats and a dropped ventricular response. The illustrative block is below the AV node. |
+| vt | Inspect successive wide complexes. | Illustrative regular monomorphic VT at 154 bpm. The strip alone cannot establish haemodynamic status or exclude other broad-complex tachycardias. |
+| vf | Follow the disorganised trace. | No repeatable QRS, coordinated ventricular motion, effective flow or heart sounds. |
+| rbbb | Select early and delayed activation. | Illustrative V1 rSR′ morphology and delayed right ventricular activation. |
+| lbbb | Select early and delayed activation. | Illustrative V6 morphology and delayed left ventricular activation. |
+
+See [MSD ventricular tachycardia](https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/ventricular-tachycardia-vt), [ventricular fibrillation](https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/ventricular-fibrillation-vf) and [bundle branch block](https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/bundle-branch-block-and-fascicular-block). Both BBB examples show one schematic lead and are not diagnostic 12-lead recordings.
 
 See the [AV block clinical reference](https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/atrioventricular-block) and [arrhythmia overview](https://www.msdmanuals.com/professional/cardiovascular-disorders/overview-of-arrhythmias-and-conduction-disorders/overview-of-arrhythmias).
 
-Flutter, SVT, complete block and the four new ECG examples use fixed study rates. Practice changes the timing and trace amplitude. The flutter overlay only indicates repetitive atrial activation. The SVT overlay omits the atrial circuit. Complete block uses a separate atrial clock that can overlap ventricular activity.
+Flutter, SVT, complete block and the Phase 8 ECG examples use fixed study rates. VF has no organised rate. Practice changes the timing and trace amplitude. The flutter overlay only indicates repetitive atrial activation. The SVT overlay omits the atrial circuit. Complete block uses a separate atrial clock that can overlap ventricular activity.
 
 Turn on Signal to see the illustrative conduction paths. In this Mobitz I example a red cross marks block at the AV node. The atria activate, but there is no associated QRS, ventricular contraction, ejection or S1/S2 pair. With AF, changing amber shading represents disorganised atrial activity. The schematic paths are teaching aids.
 

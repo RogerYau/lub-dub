@@ -23,6 +23,7 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
   const hinge = kind === "Semilunar leaflet",
     pulm = name.includes("pulmonary"),
     av = kind === "Atrioventricular leaflet";
+  const tricuspid = name.toLowerCase().includes("tricuspid");
   const base = pulm ? new V(0.08, 0.28, 0.295) : aortic;
   const normal = pulm ? new V(-0.12, 0.88, -0.45).normalize() : axis;
   const radial = mesh.position
@@ -64,13 +65,21 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
   g.morphAttributes.position = [new T.BufferAttribute(dst, 3)];
   g.morphTargetsRelative = true;
   mesh.updateMorphTargets();
-  return (f: Frame, restricted: boolean, ar: number, ms: boolean) => {
+  return (
+    f: Frame,
+    restricted: boolean,
+    ar: number,
+    ms: boolean,
+    ps: boolean,
+    tr: number,
+  ) => {
     mesh.morphTargetInfluences![0] = hinge
       ? pulm
-        ? f.open
+        ? f.open * (ps ? 0.37 : 1)
         : f.open * (restricted ? 0.37 : 1) + 0.23 * ar
       : av
-        ? f.inflow * (ms && name.toLowerCase().includes("mitral") ? 0.32 : 1)
+        ? f.inflow * (ms && name.toLowerCase().includes("mitral") ? 0.32 : 1) +
+          (tricuspid ? 0.23 * tr : 0)
         : atrium
           ? f.atrium
           : f.vent;
@@ -83,6 +92,8 @@ export function anatomy(group: T.Group) {
     r: boolean,
     ar: number,
     ms: boolean,
+    ps: boolean,
+    tr: number,
   ) => void)[] = [];
   // Section plane passes through both ventricular cavities, looking from the front.
   const plane = new T.Plane(new V(0, 0, -1), 0.07);
@@ -111,7 +122,15 @@ export function anatomy(group: T.Group) {
     update.push(morph(obj, name, kind));
   });
   let cutaway = false;
-  return (s: Frame, cut: boolean, r: boolean, ar: number, ms: boolean) => {
+  return (
+    s: Frame,
+    cut: boolean,
+    r: boolean,
+    ar: number,
+    ms: boolean,
+    ps = false,
+    tr = 0,
+  ) => {
     if (cut !== cutaway) {
       for (const mat of clipped) {
         mat.clippingPlanes = cut ? [plane] : null;
@@ -120,14 +139,20 @@ export function anatomy(group: T.Group) {
       external.forEach((mesh) => (mesh.visible = !cut));
       cutaway = cut;
     }
-    update.forEach((fn) => fn(s, r, ar, ms));
+    update.forEach((fn) => fn(s, r, ar, ms, ps, tr));
   };
 }
 
 // Direction markers on centre lines. Paths are illustrative, not streamlines from CFD.
 export function makeFlow(scene: T.Scene) {
-  const items: ((s: Frame, r: boolean, leak: number, ar: number) => void)[] =
-    [];
+  const items: ((
+    s: Frame,
+    r: boolean,
+    leak: number,
+    ar: number,
+    ps: boolean,
+    tr: number,
+  ) => void)[] = [];
   const group = new T.Group();
   scene.add(group);
   function route(
@@ -135,7 +160,7 @@ export function makeFlow(scene: T.Scene) {
     colour: string,
     eject: boolean,
     left: boolean,
-    reverse: boolean | "aortic" = false,
+    reverse: boolean | "aortic" | "tricuspid" = false,
   ) {
     const curve = new T.CatmullRomCurve3(points.map((p) => new V(...p)));
     const guide = new T.Mesh(
@@ -163,9 +188,17 @@ export function makeFlow(scene: T.Scene) {
     const dummy = new T.Object3D(),
       up = new V(0, 1, 0),
       dir = new V();
-    items.push((s, r, leak, ar) => {
+    items.push((s, r, leak, ar, ps, tr) => {
       const op =
-        reverse === "aortic" ? ar : reverse ? leak : eject ? s.open : s.inflow;
+        reverse === "aortic"
+          ? ar
+          : reverse === "tricuspid"
+            ? tr
+            : reverse
+              ? leak
+              : eject
+                ? s.open
+                : s.inflow;
       arrows.visible = guide.visible = op > 0.03;
       guide.material.opacity = op * 0.7;
       if (!arrows.visible) return;
@@ -184,7 +217,7 @@ export function makeFlow(scene: T.Scene) {
         dummy.quaternion.setFromUnitVectors(up, dir);
         dummy.scale.setScalar(
           Math.min(1, Math.sin(Math.PI * k) * 4) *
-            (r && left && eject ? 0.72 : 1),
+            (eject && (left ? r : ps) ? 0.72 : 1),
         );
         dummy.updateMatrix();
         arrows.setMatrixAt(j, dummy.matrix);
@@ -272,8 +305,29 @@ export function makeFlow(scene: T.Scene) {
     true,
     "aortic",
   );
-  return (s: Frame, visible: boolean, r: boolean, leak: number, ar: number) => {
+  route(
+    [
+      [-0.06, -0.57, 0.44],
+      [-0.29, -0.27, 0.18],
+      [-0.56, -0.02, 0.02],
+      [-0.59, 0.31, -0.11],
+      [-0.58, 0.65, -0.1],
+    ],
+    "#ff83b7",
+    false,
+    false,
+    "tricuspid",
+  );
+  return (
+    s: Frame,
+    visible: boolean,
+    r: boolean,
+    leak: number,
+    ar: number,
+    ps = false,
+    tr = 0,
+  ) => {
     group.visible = visible;
-    if (visible) items.forEach((fn) => fn(s, r, leak, ar));
+    if (visible) items.forEach((fn) => fn(s, r, leak, ar, ps, tr));
   };
 }

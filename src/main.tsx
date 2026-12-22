@@ -499,14 +499,25 @@ function App() {
   function peak() {
     set({ t: studyPose(clock.beat), playing: false });
   }
+  const vf = p.rhythm === "vf";
   const ar = p.lesion === "ar";
   const ms = p.lesion === "ms";
-  const diastolic = ar || ms;
+  const extra = p.lesion === "s3" || p.lesion === "s4";
+  const diastolic = ar || ms || extra;
 
-  const valveName = p.mitral ? "Mitral valve" : "Aortic valve";
-  const mechanical = current?.blocked
-    ? "The ventricles continue filling while this atrial impulse is blocked."
-    : mechanics(state.i, clock.beat.lesion);
+  const valveName =
+    p.rightValve === "tricuspid"
+      ? "Tricuspid valve"
+      : p.rightValve === "pulmonary"
+        ? "Pulmonary valve"
+        : p.mitral
+          ? "Mitral valve"
+          : "Aortic valve";
+  const mechanical = vf
+    ? "Disorganised ventricular activity produces no effective ejection or cardiac output."
+    : current?.blocked
+      ? "The ventricles continue filling while this atrial impulse is blocked."
+      : mechanics(state.i, clock.beat.lesion);
   const wave =
     strip && current
       ? rhythmReading(strip, current)
@@ -517,6 +528,14 @@ function App() {
       lesion,
       mitral:
         lesion === "mr" || lesion === "ms" || (lesion === "normal" && p.mitral),
+      rightValve:
+        lesion === "tr"
+          ? "tricuspid"
+          : lesion === "ps"
+            ? "pulmonary"
+            : lesion === "normal"
+              ? p.rightValve
+              : undefined,
     });
   }
   function loopSounds() {
@@ -766,23 +785,33 @@ function App() {
                 <div className="quick">
                   <button
                     title={
-                      ms
-                        ? "Pause during mitral filling"
-                        : ar
-                          ? "Pause in early diastole"
-                          : "Pause at mid-ejection"
+                      extra
+                        ? "Pause at extra heart sound"
+                        : ms
+                          ? "Pause during mitral filling"
+                          : ar
+                            ? "Pause in early diastole"
+                            : "Pause at mid-ejection"
                     }
                     aria-label={
-                      ms
-                        ? "Pause during mitral filling"
-                        : ar
-                          ? "Pause in early diastole"
-                          : "Pause at mid-ejection"
+                      extra
+                        ? "Pause at extra heart sound"
+                        : ms
+                          ? "Pause during mitral filling"
+                          : ar
+                            ? "Pause in early diastole"
+                            : "Pause at mid-ejection"
                     }
                     onClick={peak}
                   >
                     <Scan size={15} />
-                    {ms ? "Filling" : ar ? "Diastole" : "Ejection"}
+                    {extra
+                      ? "Extra sound"
+                      : ms
+                        ? "Filling"
+                        : ar
+                          ? "Diastole"
+                          : "Ejection"}
                   </button>
                   <button
                     title={diastolic ? "Full cycle" : "Loop S1–S2"}
@@ -897,7 +926,11 @@ function App() {
             <div className="tracktop">
               <span title={mechanical}>
                 <Activity size={16} />
-                {current?.blocked ? "Blocked P" : names[state.i]}
+                {vf
+                  ? "No effective beat"
+                  : current?.blocked
+                    ? "Blocked P"
+                    : names[state.i]}
               </span>
               <small>
                 {Math.round(at)} / {Math.round(duration)} ms
@@ -941,7 +974,9 @@ function App() {
               />
             </div>
             <div className="periods">
-              {strip ? (
+              {vf ? (
+                <span>No organised ventricular complexes</span>
+              ) : strip ? (
                 strip.slots.map((s) => (
                   <button
                     key={s.index}
@@ -1018,34 +1053,39 @@ function App() {
           </div>
           <label className="rate">
             <span>
-              {p.rhythm === "mobitz" || p.rhythm === "mobitz2"
-                ? "Atrial rate"
-                : strip?.fixed
-                  ? "Fixed rate"
-                  : p.rhythm === "af"
-                    ? "Mean rate"
-                    : "Heart rate"}
+              {vf
+                ? "Heart rate"
+                : p.rhythm === "mobitz" || p.rhythm === "mobitz2"
+                  ? "Atrial rate"
+                  : strip?.fixed
+                    ? "Fixed rate"
+                    : p.rhythm === "af"
+                      ? "Mean rate"
+                      : "Heart rate"}
             </span>
             <div>
               <Heart size={17} />
               <strong>
-                {strip?.bpm ?? p.bpm} <small>bpm</small>
+                {vf ? "—" : (strip?.bpm ?? p.bpm)}{" "}
+                <small>{vf ? "no rate" : "bpm"}</small>
               </strong>
-              <input
-                aria-label={
-                  p.rhythm === "mobitz" || p.rhythm === "mobitz2"
-                    ? "Atrial rate"
-                    : p.rhythm === "af"
-                      ? "Mean heart rate"
-                      : "Heart rate"
-                }
-                type="range"
-                disabled={strip?.fixed}
-                min={Math.min(50, strip?.bpm ?? 50)}
-                max={Math.max(120, strip?.bpm ?? 120)}
-                value={strip?.bpm ?? p.bpm}
-                onChange={(e) => set({ bpm: +e.target.value })}
-              />
+              {!vf && (
+                <input
+                  aria-label={
+                    p.rhythm === "mobitz" || p.rhythm === "mobitz2"
+                      ? "Atrial rate"
+                      : p.rhythm === "af"
+                        ? "Mean heart rate"
+                        : "Heart rate"
+                  }
+                  type="range"
+                  disabled={strip?.fixed}
+                  min={Math.min(50, strip?.bpm ?? 50)}
+                  max={Math.max(120, strip?.bpm ?? 120)}
+                  value={strip?.bpm ?? p.bpm}
+                  onChange={(e) => set({ bpm: +e.target.value })}
+                />
+              )}
             </div>
           </label>
         </div>
@@ -1093,35 +1133,57 @@ function App() {
             : p.rhythm === "af"
               ? "Mean rate "
               : ""}
-          {strip?.bpm ?? p.bpm} bpm
+          {vf ? "No organised rate" : (strip?.bpm ?? p.bpm) + " bpm"}
         </div>
-        <h1>{current?.blocked ? "Blocked impulse" : names[state.i]}</h1>
+        <h1>
+          {vf
+            ? "Ventricular fibrillation"
+            : current?.blocked
+              ? "Blocked impulse"
+              : names[state.i]}
+        </h1>
         <p>{mechanical}</p>
         <h2>ECG · {wave.title}</h2>
         <p>{wave.text}</p>
         <h2>Heart sounds {audible && "· " + audible.id}</h2>
-        <p>{soundAt(clock.beat, at, audible)}</p>
+        <p>
+          {vf
+            ? "No coordinated valve sounds or effective pulse in this simulated rhythm."
+            : soundAt(clock.beat, at, audible)}
+        </p>
         {strip && current ? (
           <StripDetails strip={strip} current={current} />
         ) : (
           <>
             <h2>{valveName}</h2>
             <p>
-              {p.mitral
+              {p.rightValve === "tricuspid"
                 ? state.inflow > 0
-                  ? ms
-                    ? "The restricted mitral valve limits forward flow during filling."
-                    : "The mitral valve opens to let blood fill the left ventricle."
-                  : p.lesion === "mr" && state.i < 2
-                    ? "The leaflets fail to meet. Turn on blood flow to follow the pink arrows back to the left atrium."
-                    : "The mitral valve is closed."
-                : state.open > 0
-                  ? p.lesion === "as"
-                    ? "Restricted opening limits the path into the aorta."
-                    : "Open. Blood flows from the left ventricle into the aorta."
-                  : ar && state.i >= 2
-                    ? "The aortic valve has an incomplete seal. Pink arrows show reverse flow into the left ventricle."
-                    : "Closed. No forward flow through the aortic valve."}
+                  ? "The tricuspid valve opens during right ventricular filling."
+                  : p.lesion === "tr" && state.i < 2
+                    ? "The tricuspid leaflets fail to seal, allowing backward flow into the right atrium."
+                    : "The tricuspid valve is closed."
+                : p.rightValve === "pulmonary"
+                  ? state.open > 0
+                    ? p.lesion === "ps"
+                      ? "Restricted pulmonary leaflet opening limits right ventricular outflow."
+                      : "Blood flows through the pulmonary valve into the pulmonary trunk."
+                    : "The pulmonary valve is closed."
+                  : p.mitral
+                    ? state.inflow > 0
+                      ? ms
+                        ? "The restricted mitral valve limits forward flow during filling."
+                        : "The mitral valve opens to let blood fill the left ventricle."
+                      : p.lesion === "mr" && state.i < 2
+                        ? "The leaflets fail to meet. Turn on blood flow to follow the pink arrows back to the left atrium."
+                        : "The mitral valve is closed."
+                    : state.open > 0
+                      ? p.lesion === "as"
+                        ? "Restricted opening limits the path into the aorta."
+                        : "Open. Blood flows from the left ventricle into the aorta."
+                      : ar && state.i >= 2
+                        ? "The aortic valve has an incomplete seal. Pink arrows show reverse flow into the left ventricle."
+                        : "Closed. No forward flow through the aortic valve."}
             </p>
             <ListeningNotes beat={clock.beat} at={at} />
           </>
@@ -1168,10 +1230,12 @@ function App() {
           arrows beside the count to compare adjacent cases. The sliders button
           opens playback settings. On smaller screens the book icon opens
           teaching notes. Sinus bradycardia, sinus tachycardia, flutter, SVT and
-          complete heart block use fixed ventricular rates. Choose a numbered
-          impulse below the timeline, then P, QRS or T to pause on a wave. The
-          skip controls step through waves. The sound trace follows conducted
-          beats. Press Explain to compare intervals.
+          complete heart block use fixed example rates. Ventricular tachycardia
+          and bundle branch block also have fixed examples. VF has no organised
+          rate or effective output. Choose a numbered impulse below the
+          timeline, then P, QRS or T to pause on a wave. The skip controls step
+          through waves. The sound trace follows conducted beats. Press Explain
+          to compare intervals.
         </p>
         <p>
           Mobitz I and Mobitz II use the atrial rate. A red cross marks the
@@ -1215,10 +1279,11 @@ function App() {
         <p>
           Turn on <b>Blood flow</b> in Cutaway and pause at Ejection. Compare
           Normal with aortic stenosis (AS) or mitral regurgitation (MR). Pink
-          arrows show backward flow in MR and aortic regurgitation (AR). Tap the
-          valve image to enlarge it. Returning to Normal keeps the same valve in
-          view. Loop S1–S2 replays systole at your selected speed. For AR and
-          MS, loop the full cycle to hear diastole.
+          arrows show backward flow in MR, aortic regurgitation (AR) and
+          tricuspid regurgitation (TR). Tap the valve image to enlarge it.
+          Returning to Normal keeps the same valve in view. Loop S1–S2 replays
+          systole at your selected speed. For AR and MS, loop the full cycle to
+          hear diastole.
         </p>
         <p>
           If the 3D model cannot load, a simplified 2D diagram shows the same

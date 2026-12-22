@@ -1,6 +1,6 @@
 # Heart sound audio · 0.6.0
 
-The teaching signal combines short recorded heart sounds with an illustrative clock and generated murmurs. It is a simulation. The source recordings are from healthy volunteers. All four murmurs and the mitral opening snap are generated. Headphones help resolve low frequencies.
+The teaching signal combines short recorded heart sounds with an illustrative clock and generated murmurs. It is a simulation. The source recordings are from healthy volunteers. All six murmurs, the mitral opening snap and extra S3/S4 sounds are generated. Headphones help resolve low frequencies.
 
 ## Source and rights
 
@@ -24,6 +24,6 @@ The 8 kHz PCG channel is band-pass filtered at 43–460 Hz with additional empha
 
 ## Playback and interpretation
 
-[The renderer](../src/sound.ts) interpolates to a 24 kHz mono buffer. Each impulse fits its timed event window. Fast beats can shorten the tail. Slowing playback spaces the samples farther apart while preserving their pitch. Seeded noise through resonant filters models turbulence. AS has a rise and fall, MR a plateau and AR a decaying tail that wraps around the displayed time origin. MS uses a separate opening snap and low-frequency diastolic noise with presystolic accentuation. Each practice variant changes the noise and the underlying recording.
+[The renderer](../src/sound.ts) interpolates to a 24 kHz mono buffer. Each impulse fits its timed event window. Fast beats can shorten the tail. Slowing playback spaces the samples farther apart while preserving their pitch. Seeded noise through resonant filters models turbulence. AS has a rise and fall, MR a plateau and AR a decaying tail that wraps around the displayed time origin. MS uses a separate opening snap and low-frequency diastolic noise with presystolic accentuation. TR and PS use systolic envelopes with separate filter parameters. S3 and S4 use short low-frequency decaying impulses (approximately 46 Hz and 36 Hz in the study examples). VF has no discrete valve sound events. Each practice variant changes the noise and the underlying recording.
 
 The sound waveform shows rendered samples. The explanation diagram shows the idealised envelope. Audio level and flow markers carry no quantitative information about severity. See [lesson notes](heart-sounds.md) for clinical references and review requirements.

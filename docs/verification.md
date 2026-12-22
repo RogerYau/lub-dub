@@ -2,6 +2,11 @@
 
 22 December 2026 · Educational prototype. Clinical and learner review are pending. The app is local and GitHub Pages remains off.
 
+## Phase 8B update · 0.10.0
+
+- Added four heart sound examples and four ECG examples, including right valve detail models and generated S3/S4 impulses. VF has no organised ventricular events or effective output. BBB cases use illustrative V1 and V6.
+- 51 automated tests passed. Browser checks cover old and new cases, right-sided valve comparison, extra-sound landmarks, VF silence, lead labels, search, mobile teaching and quiz progress. Clinical review, auscultation quality checks and physical-device tests remain pending.
+
 ## Phase 8A update · 0.9.0
 
 - Added mitral stenosis and four rhythm cases. The new teaching notes and ten questions reference the clinical patterns and use separate simulated variants.

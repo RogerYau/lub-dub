@@ -12,12 +12,13 @@ export function conduction(scene: T.Scene, heart: T.Group) {
   const routes = new T.Group();
   scene.add(routes);
   const atria: T.MeshStandardMaterial[] = [],
-    ventricles: T.MeshStandardMaterial[] = [];
+    ventricles: { material: T.MeshStandardMaterial; left: boolean }[] = [];
   heart.traverse((o) => {
     if (o instanceof T.Mesh && o.userData.anatomicalGroup === "Myocardium") {
-      (o.userData.anatomicalName.includes("atrium") ? atria : ventricles).push(
-        o.material,
-      );
+      const name = o.userData.anatomicalName.toLowerCase();
+      if (name.includes("atrium")) atria.push(o.material);
+      else
+        ventricles.push({ material: o.material, left: name.includes("left") });
     }
   });
   function path(points: number[][]) {
@@ -122,15 +123,44 @@ export function conduction(scene: T.Scene, heart: T.Group) {
         );
       } else m.emissive.setHex(show && a >= 0 && a <= 1 ? 0x994712 : 0);
     });
-    for (const m of ventricles)
+    const rhythm = current && "rhythm" in current ? current.rhythm : undefined;
+    const vf = rhythm === "vf";
+    const vt = rhythm === "vt";
+    const bbb = rhythm === "lbbb" || rhythm === "rbbb";
+    const lvProgress =
+      bbb && current && "lvActivation" in current ? current.lvActivation : v;
+    const rvProgress =
+      bbb && current && "rvActivation" in current ? current.rvActivation : v;
+    ventricles.forEach(({ material: m, left }, index) => {
+      const activation = left ? lvProgress : rvProgress;
+      if (show && vf && current) {
+        const angle = current.at * (left ? 0.025 : 0.019) + index * 2.4;
+        m.emissive.setRGB(
+          0.22 + 0.18 * Math.sin(angle + Math.sin(angle * 0.9)),
+          0.07,
+          0,
+        );
+        return;
+      }
       m.emissive.setHex(
-        show && v >= 0 && v <= 1
+        show && activation >= 0 && activation <= 1
           ? 0x994712
           : show && recovery >= 0 && recovery <= 1
             ? 0x312977
             : 0,
       );
+    });
     if (!show) return;
+    if (vf || vt) {
+      stop.visible = false;
+      node.visible = false;
+      ra(-1, false);
+      la(-1, false);
+      bundle(-1, false);
+      lv(-1, false);
+      rv(-1, false);
+      return;
+    }
     const infraStop = current && "infraStop" in current && current.infraStop;
     stop.position.fromArray(infraStop ? branch : av);
     stop.visible = !!current?.avStop || !!infraStop;
@@ -142,7 +172,7 @@ export function conduction(scene: T.Scene, heart: T.Group) {
     bundle(
       infraStop && a >= 0 ? Math.max(0, Math.min(1, (a - 0.6) / 0.4)) : v * 4,
     );
-    lv((v - 0.25) / 0.75);
-    rv((v - 0.25) / 0.75);
+    lv((lvProgress - 0.25) / 0.75, rhythm !== "lbbb");
+    rv((rvProgress - 0.25) / 0.75, rhythm !== "rbbb");
   };
 }

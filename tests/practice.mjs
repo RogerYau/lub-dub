@@ -128,15 +128,18 @@ try {
   await click("Reset progress");
   await click("Clear progress");
   await click(/^Heart sounds.*questions/);
-  // At most one identification example is normal. MS has a different option set.
+  // At most one of the identification examples is normal. New prompts have distinct options.
   for (let n = 0; n < 2; n++) {
     const normal = q.locator("label").filter({ hasText: "Normal S1 and S2" });
     if (await normal.count()) await normal.click();
-    else
-      await q
-        .locator("label")
-        .filter({ hasText: "Aortic regurgitation" })
-        .click();
+    else {
+      const prompt = await q.locator("h1").innerText();
+      const question = Object.values(questions).find(
+        (item) => item.prompt === prompt,
+      );
+      assert.ok(question);
+      await q.locator("label").filter({ hasText: question.options[1] }).click();
+    }
     await click("Check answer");
     if (await q.locator(".feedback.incorrect").count()) break;
     await click("Next question");

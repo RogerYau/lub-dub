@@ -11,6 +11,38 @@ import {
 } from "./cycle";
 
 export const rhythms = {
+  vt: {
+    title: "Monomorphic ventricular tachycardia",
+    guide:
+      "The rapid, regular wide complexes have the same appearance. Activation originates in the ventricles, bypassing normal conduction from the atria.",
+    clue: "Compare the wide QRS complexes and regular RR intervals. Separate atrial waves are omitted here. A pulse may or may not be present in clinical VT.",
+    source:
+      "https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/ventricular-tachycardia-vt",
+  },
+  vf: {
+    title: "Ventricular fibrillation",
+    guide:
+      "Chaotic ventricular electrical activity produces no organised QRS complexes and no effective contraction or cardiac output.",
+    clue: "Identify the continuous irregular deflections, changing amplitude and absence of identifiable P, QRS and T waves. This rhythm causes cardiac arrest.",
+    source:
+      "https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/ventricular-fibrillation-vf",
+  },
+  rbbb: {
+    title: "Right bundle branch block",
+    guide:
+      "The left ventricle activates first; activation then spreads to the right ventricle. The QRS is wider than 120 ms.",
+    clue: "Illustrative lead V1 shows an rSR′ shape, including a late positive R′ deflection. Full diagnosis requires the other leads as well.",
+    source:
+      "https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/bundle-branch-block-and-fascicular-block",
+  },
+  lbbb: {
+    title: "Left bundle branch block",
+    guide:
+      "The right ventricle activates first; activation then spreads to the left ventricle. The QRS is wider than 120 ms.",
+    clue: "Illustrative lead V6 shows a broad, notched R wave. Full diagnosis requires the other leads as well.",
+    source:
+      "https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/bundle-branch-block-and-fascicular-block",
+  },
   sinus: {
     title: "Sinus rhythm",
     guide:
@@ -102,6 +134,29 @@ export function interval(s: Slot) {
 export function rhythmReading(strip: Strip, current: StripState) {
   const { slot, event, blocked, waiting, frame, at } = current;
   const af = strip.rhythm === "af";
+  if (strip.rhythm === "vf")
+    return {
+      title: "Disorganised ventricular activity",
+      text: rhythms.vf.guide,
+    };
+  if (strip.rhythm === "vt")
+    return {
+      title:
+        event?.id === "QRS"
+          ? "Wide ventricular complex"
+          : "Ventricular tachycardia",
+      text: rhythms.vt.guide,
+    };
+  if (strip.rhythm === "rbbb" || strip.rhythm === "lbbb") {
+    if (event?.id === "QRS")
+      return {
+        title:
+          current.v < 0.45
+            ? "Early ventricular activation"
+            : "Delayed ventricular activation",
+        text: event.text,
+      };
+  }
   if (["complete", "flutter", "svt"].includes(strip.rhythm)) {
     if (event?.id === "T") return { title: "T wave", text: event.text };
     if (strip.rhythm === "complete")
@@ -210,9 +265,19 @@ function Focus({ strip, current, seek }: FocusProps) {
     <div className={"beatFocus" + (current.blocked ? " blocked" : "")}>
       <div className="focusInfo">
         <span>
-          {s.p ? "P wave" : "Beat"} {s.index + 1} / {strip.slots.length}
+          {strip.rhythm === "vf" ? (
+            "Continuous waveform"
+          ) : (
+            <>
+              {s.p ? "P wave" : "Beat"} {s.index + 1} / {strip.slots.length}
+            </>
+          )}
         </span>
-        <strong>{interval(s)}</strong>
+        <strong>
+          {strip.rhythm === "vf"
+            ? "No organised rate"
+            : (strip.lead ? strip.lead + " · " : "") + interval(s)}
+        </strong>
       </div>
       <div className="focusTrace">
         {s.p && (
@@ -353,10 +418,29 @@ export function StripDetails({
   const lesson = rhythms[strip.rhythm];
   const { slot, blocked } = current;
   const unit = slot.p ? "PR" : "RR";
+  if (strip.rhythm === "vf")
+    return (
+      <section className="stripDetails">
+        <h2>{lesson.title}</h2>
+        <p>{lesson.clue}</p>
+        <p>
+          Variable amber shading represents disorganised ventricular activity.
+          There is no coordinated mechanical cycle.
+        </p>
+        <p>
+          <a target="_blank" rel="noreferrer" href={lesson.source}>
+            MSD Manual · {lesson.title}
+          </a>
+        </p>
+      </section>
+    );
   return (
     <section className="stripDetails">
       <h2>
         {lesson.title} · {interval(slot)}
+        {slot.q && ["vt", "rbbb", "lbbb"].includes(strip.rhythm)
+          ? " · QRS " + Math.round(slot.q.end - slot.q.start) + " ms"
+          : ""}
       </h2>
       <p>{lesson.clue}</p>
       <div className="intervalList">
@@ -376,17 +460,21 @@ export function StripDetails({
           "A cross marks an impulse without a QRS."}
       </p>
       <p>
-        {["complete", "flutter", "svt"].includes(strip.rhythm)
-          ? strip.rhythm === "complete"
-            ? "A red cross marks the block. Gold ventricular activation comes from the escape rhythm."
-            : strip.rhythm === "flutter"
-              ? "Repeating gold activation represents atrial flutter schematically. The circuit is simplified."
-              : "The overlay shows ventricular activation and recovery. Atrial timing is omitted in this example."
-          : blocked
-            ? "The red cross on the signal overlay marks the site of block in this example. No S1 or S2 is generated by this P wave."
-            : strip.rhythm === "af"
-              ? "Amber atrial shading represents disorganised electrical activity. The ventricles fill passively."
-              : "Follow the gold activation through the atria, AV node and ventricles. Violet marks ventricular recovery."}
+        {strip.rhythm === "vt"
+          ? "The gold overlay shows activation spreading from within the ventricles. Mechanical output is illustrative."
+          : ["rbbb", "lbbb"].includes(strip.rhythm)
+            ? "The overlay highlights the early ventricle before the delayed ventricle activates."
+            : ["complete", "flutter", "svt"].includes(strip.rhythm)
+              ? strip.rhythm === "complete"
+                ? "A red cross marks the block. Gold ventricular activation comes from the escape rhythm."
+                : strip.rhythm === "flutter"
+                  ? "Repeating gold activation represents atrial flutter schematically. The circuit is simplified."
+                  : "The overlay shows ventricular activation and recovery. Atrial timing is omitted in this example."
+              : blocked
+                ? "The red cross on the signal overlay marks the site of block in this example. No S1 or S2 is generated by this P wave."
+                : strip.rhythm === "af"
+                  ? "Amber atrial shading represents disorganised electrical activity. The ventricles fill passively."
+                  : "Follow the gold activation through the atria, AV node and ventricles. Violet marks ventricular recovery."}
       </p>
       <p>
         <a target="_blank" rel="noreferrer" href={lesson.source}>

@@ -14,6 +14,14 @@ export type TeachingId =
   | "tachy"
   | "first"
   | "mobitz2"
+  | "tr"
+  | "ps"
+  | "s3"
+  | "s4"
+  | "vt"
+  | "vf"
+  | "rbbb"
+  | "lbbb"
   | "record";
 
 export interface Teaching {
@@ -596,6 +604,221 @@ export const teaching: Record<TeachingId, Teaching> = {
         "Mobitz I classically shows progressive PR lengthening and a shorter PR following the pause.",
     },
     sources: [avBlock],
+  },
+  tr: {
+    overview:
+      "The classic pattern is a sustained systolic murmur at the lower left sternal edge.",
+    mechanism:
+      "During ventricular contraction, incomplete tricuspid valve closure permits backward flow from the right ventricle into the right atrium.",
+    features: [
+      { label: "Timing", detail: "Classically holosystolic, from S1 to S2." },
+      { label: "Location", detail: "Lower left sternal edge or epigastrium." },
+      {
+        label: "Inspiration",
+        detail: "Often becomes louder as right-sided venous return increases.",
+      },
+    ],
+    exam: "Compare the clinical location and response to inspiration. Synthetic audio demonstrates timing; clinical examination and echocardiography establish the cause.",
+    comparison: {
+      id: "mr",
+      label: "Mitral regurgitation",
+      detail:
+        "The classic mitral murmur is apical and may radiate to the axilla.",
+    },
+    sources: [valve("Tricuspid regurgitation", "tricuspid-regurgitation")],
+  },
+  ps: {
+    overview:
+      "A narrowed pulmonary valve produces a systolic ejection murmur that rises and falls.",
+    mechanism:
+      "Obstruction to forward flow from the right ventricle through the pulmonary valve increases ejection turbulence and right ventricular pressure.",
+    features: [
+      { label: "Timing", detail: "Occurs between S1 and S2 during ejection." },
+      { label: "Location", detail: "Upper left sternal edge." },
+      {
+        label: "Inspiration",
+        detail: "The murmur may become louder with inspiration.",
+      },
+      {
+        label: "S2",
+        detail: "Prolonged right ventricular ejection can delay P2.",
+      },
+    ],
+    exam: "Location and respiratory response help distinguish this clinical murmur from aortic stenosis. The synthetic pattern illustrates ejection timing.",
+    comparison: {
+      id: "as",
+      label: "Aortic stenosis",
+      detail:
+        "The classic aortic murmur is loudest at the upper right sternal edge and travels towards the carotids.",
+    },
+    sources: [valve("Pulmonary stenosis", "pulmonary-stenosis")],
+  },
+  s3: {
+    overview:
+      "S3 is an additional low-frequency heart sound shortly after S2 during early ventricular filling.",
+    mechanism:
+      "Rapid passive filling produces vibrations within the ventricle.",
+    features: [
+      { label: "Timing", detail: "Early diastole, after S2." },
+      { label: "Quality", detail: "Low-pitched brief sound." },
+      {
+        label: "Clinical context",
+        detail:
+          "May be physiological in children and younger adults; in older adults it can accompany ventricular dysfunction.",
+      },
+    ],
+    exam: "Listen with the bell lightly applied at the apex for a left ventricular S3. The simulation demonstrates sound timing; an actual finding requires clinical interpretation.",
+    comparison: {
+      id: "s4",
+      label: "Fourth heart sound",
+      detail: "S4 occurs just before S1 during late filling.",
+    },
+    sources: [auscultation],
+  },
+  s4: {
+    overview:
+      "S4 is a low-frequency additional heart sound immediately preceding S1.",
+    mechanism:
+      "Atrial contraction drives blood into a relatively stiff ventricle, producing vibrations during late ventricular filling.",
+    features: [
+      { label: "Timing", detail: "Late diastole, before S1." },
+      { label: "Quality", detail: "Brief and low-pitched." },
+      {
+        label: "Atrial activity",
+        detail:
+          "Depends on effective atrial contraction and is absent in atrial fibrillation.",
+      },
+    ],
+    exam: "Listen with the bell lightly applied near the apex for a left ventricular S4. The simulated audio illustrates timing; the clinical cause depends on patient assessment.",
+    comparison: {
+      id: "s3",
+      label: "Third heart sound",
+      detail: "S3 follows S2 during early passive filling.",
+    },
+    sources: [auscultation],
+  },
+  vt: {
+    overview:
+      "The illustrated ventricular tachycardia has rapid, organised wide complexes with a repeated shape.",
+    mechanism:
+      "An abnormal ventricular rhythm, often driven by re-entry, activates the ventricles rapidly through an abnormal activation sequence.",
+    features: [
+      {
+        label: "Rate and rhythm",
+        detail: "Fast, usually fairly regular ventricular activity.",
+      },
+      {
+        label: "QRS",
+        detail: "Typically broad with similar morphology from beat to beat.",
+      },
+      {
+        label: "Atrial activity",
+        detail:
+          "Independent atrial activity may be present but can be difficult to identify.",
+      },
+    ],
+    exam: "A real broad-complex tachycardia requires urgent assessment. This illustration does not establish exact circuit or pulse status; supraventricular tachycardia with aberrant conduction can resemble VT.",
+    comparison: {
+      id: "svt",
+      label: "Regular narrow-complex SVT",
+      detail:
+        "Normal routes of ventricular conduction usually produce a narrow QRS.",
+    },
+    sources: [rhythm("Ventricular tachycardia", "ventricular-tachycardia-vt")],
+  },
+  vf: {
+    overview:
+      "The illustrated trace is chaotic and lacks identifiable organised ventricular complexes.",
+    mechanism:
+      "Disorganised ventricular activation prevents coordinated contraction and effective circulation.",
+    features: [
+      {
+        label: "Activity",
+        detail: "Irregular waves of varying shape and amplitude.",
+      },
+      { label: "QRS", detail: "No discrete, recurring QRS complexes." },
+      { label: "Intervals", detail: "PR and RR intervals cannot be measured." },
+      {
+        label: "Circulation",
+        detail: "True ventricular fibrillation causes cardiac arrest.",
+      },
+    ],
+    exam: "In an actual collapse, immediate emergency assessment and resuscitation are essential. The synthetic trace illustrates VF; artefact can resemble it on a monitor.",
+    comparison: {
+      id: "vt",
+      label: "Monomorphic ventricular tachycardia",
+      detail: "Monomorphic VT has recurring organised wide complexes.",
+    },
+    sources: [
+      rhythm("Ventricular fibrillation", "ventricular-fibrillation-vf"),
+    ],
+  },
+  rbbb: {
+    overview:
+      "Right bundle branch block delays activation of the right ventricle. Sinus rhythm can continue with a widened QRS.",
+    mechanism:
+      "Activation travels promptly down the left bundle, then reaches the right ventricle by slower propagation through ventricular tissue.",
+    features: [
+      {
+        label: "QRS duration",
+        detail: "Complete RBBB has QRS duration of at least 120 ms in adults.",
+      },
+      {
+        label: "Clinical V1 morphology",
+        detail: "Often an rsR′ or rSR′ shape, with a prominent terminal R′.",
+      },
+      {
+        label: "Clinical lateral leads",
+        detail: "A broad terminal S wave is typical in leads I and V6.",
+      },
+    ],
+    exam: "The illustrative strip shows prolonged ventricular activation. Clinical recognition of bundle branch side requires comparison of appropriate leads on a 12-lead ECG.",
+    comparison: {
+      id: "lbbb",
+      label: "Left bundle branch block",
+      detail:
+        "LBBB delays activation of the left ventricle and produces different chest and lateral lead morphology.",
+    },
+    sources: [
+      {
+        title: "LITFL — Right bundle branch block",
+        url: "https://litfl.com/right-bundle-branch-block-rbbb-ecg-library/",
+      },
+    ],
+  },
+  lbbb: {
+    overview:
+      "Left bundle branch block delays activation of the left ventricle and can occur with preserved sinus rhythm.",
+    mechanism:
+      "The impulse travels down the right bundle, with delayed spread into the left ventricle through ventricular myocardium.",
+    features: [
+      {
+        label: "QRS duration",
+        detail: "Complete LBBB has QRS duration of at least 120 ms in adults.",
+      },
+      {
+        label: "Clinical V1 morphology",
+        detail: "Typically a predominantly negative QS or rS complex.",
+      },
+      {
+        label: "Clinical lateral leads",
+        detail:
+          "Broad, sometimes notched R waves in leads I, aVL and V5–V6 are characteristic.",
+      },
+    ],
+    exam: "The illustrative strip shows delayed ventricular activation. Examine the lead-specific morphology on a real 12-lead ECG to distinguish bundle branch blocks and assess clinical significance.",
+    comparison: {
+      id: "rbbb",
+      label: "Right bundle branch block",
+      detail:
+        "RBBB commonly produces a terminal R′ in V1 and broad terminal S in lateral leads.",
+    },
+    sources: [
+      {
+        title: "LITFL — Left bundle branch block",
+        url: "https://litfl.com/left-bundle-branch-block-lbbb-ecg-library/",
+      },
+    ],
   },
   record: {
     overview:

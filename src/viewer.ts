@@ -3,7 +3,7 @@ import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { anatomy, makeFlow } from "./anatomy";
-import { makeValve, makeMitral } from "./valve";
+import { makeValve, makeMitral, makeTricuspid } from "./valve";
 import { conduction } from "./conduction";
 import {
   recordIndex,
@@ -86,6 +86,22 @@ const mitralLabels: Record<View, Marker[]> = {
     ["Leaflet", 0.33, -0.66, 0.02, 1, -0.18],
   ],
 };
+const tricuspidLabels: Record<View, Marker[]> = {
+  Exterior: anchors.Exterior,
+  Cutaway: [
+    ["Tricuspid valve", -0.56, -0.02, 0.02, -1, 0.73],
+    ...anchors.Cutaway.slice(1),
+  ],
+  Valve: mitralLabels.Valve,
+};
+const pulmonaryLabels: Record<View, Marker[]> = {
+  Exterior: anchors.Exterior,
+  Cutaway: [
+    ["Pulmonary valve", 0.08, 0.28, 0.295, 1, 0.72],
+    ...anchors.Cutaway.slice(1),
+  ],
+  Valve: [["Pulmonary wall", -0.84, 0.71, 0.01, -1, 0.21], anchors.Valve[1]],
+};
 const conductionLabels: Marker[] = [
   ["AV node", -0.23, -0.025, 0.005, 1, 0.83],
   ["SA node", -0.66, 0.38, 0.02, -1, 0.4],
@@ -112,9 +128,10 @@ function annotations(host: HTMLElement) {
   return (
     camera: T.Camera,
     view: View,
-    mitral: boolean,
+    valveLabels: Record<View, Marker[]>,
     signal: boolean,
     af: boolean,
+    ventOnly: boolean,
     show: boolean,
     width: number,
     height: number,
@@ -126,10 +143,12 @@ function annotations(host: HTMLElement) {
     const sides = [0, 0];
     labels.forEach(({ g, line, point, text }, i) => {
       const a = signal
-        ? af && i === 1
-          ? anchors.Cutaway[1]
-          : conductionLabels[i]
-        : (mitral ? mitralLabels : anchors)[view][i];
+        ? ventOnly && i < 2
+          ? undefined
+          : af && i === 1
+            ? anchors.Cutaway[1]
+            : conductionLabels[i]
+        : valveLabels[view][i];
       g.style.display = "none";
       if (!a) return;
       const [name, x, y, z, side, dy] = a;
@@ -205,7 +224,9 @@ export async function viewer(
     valveScene = scene(),
     valve = makeValve();
   const mitral = makeMitral();
-  valveScene.add(valve.group, mitral.group);
+  const tricuspid = makeTricuspid();
+  const pulmonary = makeValve("pulmonary");
+  valveScene.add(valve.group, mitral.group, tricuspid.group, pulmonary.group);
   const group = asset.scene;
   heart.add(group);
   const contract = anatomy(group),
@@ -281,6 +302,7 @@ export async function viewer(
       p.rhythm,
       p.recording,
       p.mitral,
+      p.rightValve,
       p.labels,
     ].join("|");
     if (!dirty && key === old) return;
@@ -303,12 +325,26 @@ export async function viewer(
         : 0;
     const restricted = !recorded && beat.lesion === "as";
     const stenotic = !recorded && beat.lesion === "ms";
-    contract(f, p.view === "Cutaway", restricted, ar, stenotic);
-    flow(f, p.flow && !focus, restricted, leak, ar);
+    const ps = !recorded && beat.lesion === "ps";
+    const tr =
+      !recorded && beat.lesion === "tr"
+        ? beat.murmur(traceAt(p.t) * beat.ms)
+        : 0;
+    const activeRight = !strip && !recorded ? p.rightValve : undefined;
+    const showMitral = !activeRight && p.mitral;
+    const vf = strip?.rhythm === "vf";
+    contract(f, p.view === "Cutaway", restricted, ar, stenotic, ps, tr);
+    flow(f, p.flow && !focus && !vf, restricted, leak, ar, ps, tr);
     charge(p.conduction && (recorded?.marked ?? true), p.t, beat, current);
-    valve.group.visible = !p.mitral;
-    mitral.group.visible = p.mitral;
-    if (p.mitral) mitral.update(f.inflow, leak, p.flow, time, stenotic);
+    valve.group.visible = !showMitral && !activeRight;
+    mitral.group.visible = showMitral;
+    tricuspid.group.visible = activeRight === "tricuspid";
+    pulmonary.group.visible = activeRight === "pulmonary";
+    if (activeRight === "tricuspid")
+      tricuspid.update(f.inflow, tr, p.flow, time);
+    else if (activeRight === "pulmonary")
+      pulmonary.update(f.open, ps, p.flow, time);
+    else if (showMitral) mitral.update(f.inflow, leak, p.flow, time, stenotic);
     else valve.update(f.open, restricted, p.flow, time, ar);
     main.r.render(focus ? valveScene : heart, camera);
     if (detail.clientWidth) {
@@ -320,9 +356,16 @@ export async function viewer(
     mark(
       camera,
       p.view,
-      !strip && p.mitral,
+      activeRight === "tricuspid"
+        ? tricuspidLabels
+        : activeRight === "pulmonary"
+          ? pulmonaryLabels
+          : !strip && showMitral
+            ? mitralLabels
+            : anchors,
       p.conduction,
       p.rhythm === "af",
+      p.rhythm === "vf" || p.rhythm === "vt",
       p.labels,
       w,
       h,

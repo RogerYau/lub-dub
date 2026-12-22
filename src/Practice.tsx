@@ -91,7 +91,10 @@ function ExampleStrip({
           <i style={{ left: 100 * traceAt(studyWave(strip)) + "%" }} />
         )}
       </div>
-      <small>Simulated strip · {(strip.ms / 1000).toFixed(1)} s</small>
+      <small>
+        Simulated {strip.lead ? "lead " + strip.lead : "strip"} ·{" "}
+        {(strip.ms / 1000).toFixed(1)} s
+      </small>
     </div>
   );
 }

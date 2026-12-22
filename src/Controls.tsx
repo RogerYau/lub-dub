@@ -34,7 +34,7 @@ type Example = Lesion | Rhythm;
 export type Selection = Example | "record";
 type Category = "sounds" | "rhythms" | "record";
 const groups: Record<Category, Selection[]> = {
-  sounds: ["normal", "as", "mr", "ar", "ms"],
+  sounds: ["normal", "as", "mr", "ar", "ms", "tr", "ps", "s3", "s4"],
   rhythms: [
     "sinus",
     "mobitz",
@@ -45,6 +45,10 @@ const groups: Record<Category, Selection[]> = {
     "af",
     "flutter",
     "svt",
+    "vt",
+    "vf",
+    "rbbb",
+    "lbbb",
     "complete",
   ],
   record: ["record"],
@@ -55,6 +59,10 @@ const clues: Record<Selection, string> = {
   mr: "Steady from S1 to S2",
   ar: "Fades after S2",
   ms: "Opening snap and low diastolic rumble",
+  tr: "Pansystolic murmur at the lower left sternal edge",
+  ps: "Ejection murmur at the upper left sternal edge",
+  s3: "Low extra sound just after S2",
+  s4: "Low extra sound just before S1",
   sinus: "One P wave before each QRS",
   brady: "Slow, regular sinus rhythm",
   tachy: "Fast, regular sinus rhythm",
@@ -64,6 +72,10 @@ const clues: Record<Selection, string> = {
   af: "Irregular intervals with no distinct P waves",
   flutter: "Sawtooth waves · 4:1 conduction",
   svt: "Fast, regular rhythm with narrow QRS",
+  vt: "Regular broad ventricular complexes",
+  vf: "Chaotic ventricular electrical activity",
+  rbbb: "Delayed right ventricular activation",
+  lbbb: "Delayed left ventricular activation",
   complete: "Independent atrial and ventricular rhythms",
   record: "LUDB 56 · 10 seconds at 500 Hz",
 };
@@ -104,11 +116,14 @@ const Signature = memo(({ id }: { id: Selection }) => {
     );
   }
   const strip = makeStrip(72, id);
-  const end = ["sinus", "brady", "tachy"].includes(id)
-    ? Math.min(strip.ms, 4000)
-    : strip.slots[
-        id === "svt" ? 5 : id === "mobitz" || id === "mobitz2" ? 4 : 3
-      ].end;
+  const end =
+    id === "vf"
+      ? strip.ms
+      : ["sinus", "brady", "tachy"].includes(id)
+        ? Math.min(strip.ms, 4000)
+        : strip.slots[
+            id === "svt" ? 5 : id === "mobitz" || id === "mobitz2" ? 4 : 3
+          ].end;
   const line = Array.from(
     { length: 401 },
     (_, i) => `${(i * 76) / 400},${20 - 15 * stripEcg(strip, (i * end) / 400)}`,
@@ -256,6 +271,12 @@ export function CaseLibrary({
   close: () => void;
 }) {
   const [group, change] = useState<Category>(category(current));
+  const [query, search] = useState("");
+  const filtered = groups[group].filter((id) =>
+    (name(id) + " " + clues[id] + " " + id)
+      .toLowerCase()
+      .includes(query.trim().toLowerCase()),
+  );
   function navigate(e: KeyboardEvent<HTMLDivElement>) {
     const buttons = Array.from(e.currentTarget.querySelectorAll("button"));
     const i = buttons.indexOf(e.target as HTMLButtonElement);
@@ -274,13 +295,31 @@ export function CaseLibrary({
     <Sheet title="Case library" close={close}>
       <div className="seg groupTabs" role="group" aria-label="Case type">
         {(["sounds", "rhythms", "record"] as const).map((g, i) => (
-          <button key={g} aria-pressed={g === group} onClick={() => change(g)}>
+          <button
+            key={g}
+            aria-pressed={g === group}
+            onClick={() => {
+              change(g);
+              search("");
+            }}
+          >
             {["Heart sounds", "ECG rhythms", "12-lead"][i]}
           </button>
         ))}
       </div>
+      {group !== "record" && (
+        <input
+          className="caseSearch"
+          type="search"
+          aria-label="Search cases"
+          placeholder="Search cases"
+          value={query}
+          onChange={(e) => search(e.target.value)}
+        />
+      )}
       <div className="caseList" onKeyDown={navigate}>
-        {groups[group].map((id) => (
+        {filtered.length === 0 && <p>No cases match your search.</p>}
+        {filtered.map((id) => (
           <button
             key={id}
             className="caseRow"
@@ -316,6 +355,7 @@ export function Settings({
 }) {
   const { p, strip } = clock;
   const fixed = !!strip?.fixed;
+  const vf = p.rhythm === "vf";
   const rate = strip?.bpm ?? p.bpm;
   const bpmName =
     p.rhythm === "mobitz" || p.rhythm === "mobitz2"
@@ -372,9 +412,14 @@ export function Settings({
         </div>
         <div className="prefRow">
           <strong>{bpmName}</strong>
-          <output>{rate} bpm</output>
+          <output>{vf ? "No organised rate" : rate + " bpm"}</output>
         </div>
-        {fixed ? (
+        {vf ? (
+          <p>
+            Ventricular fibrillation has no effective ventricular beats. Adjust
+            playback speed to inspect the trace.
+          </p>
+        ) : fixed ? (
           <p>
             Fixed for this rhythm. Change playback speed to study it more
             slowly.
@@ -438,7 +483,7 @@ export function Settings({
             }}
           >
             <option value="cycle">{strip ? "Full strip" : "Full cycle"}</option>
-            {!strip && p.lesion !== "ar" && p.lesion !== "ms" && (
+            {!strip && !["ar", "ms", "s3", "s4"].includes(p.lesion) && (
               <option value="systole">S1 to S2</option>
             )}
             <option value="once">Play once</option>

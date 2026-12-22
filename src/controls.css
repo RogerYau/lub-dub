@@ -518,3 +518,18 @@
   color: #c1cfde;
   font-size: 12px;
 }
+
+.caseSearch {
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 12px;
+  color: #e3edf7;
+  border: 1px solid #30445a;
+  background: #0b1522;
+  border-radius: 8px;
+  font: inherit;
+}
+.caseSearch:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}

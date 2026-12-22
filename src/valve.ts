@@ -380,9 +380,10 @@ function makeLeaflet(cusp: number, bumpMap: THREE.Texture) {
   return { group, update };
 }
 
-export function makeValve() {
+export function makeValve(kind: "aortic" | "pulmonary" = "aortic") {
   const group = new THREE.Group();
-  group.name = "Aortic valve detail";
+  group.name =
+    kind === "aortic" ? "Aortic valve detail" : "Pulmonary valve detail";
   const bumpMap = tissueTexture();
   group.add(makeRoot(bumpMap));
   const cusps = [0, 1, 2].map((cusp) => makeLeaflet(cusp, bumpMap));
@@ -420,7 +421,7 @@ export function makeValve() {
     const opening = open * (restricted ? 0.37 : 1) + 0.23 * leak;
     cusps.forEach((cusp, index) => {
       const excursion = restricted ? [0.94, 1.06, 1][index] : 1;
-      cusp.update(opening * excursion, restricted);
+      cusp.update(opening * excursion, restricted && kind === "aortic");
     });
 
     particles.visible = flow && open + leak > 0.08;
@@ -542,5 +543,90 @@ export function makeMitral() {
     }
     dots.instanceMatrix.needsUpdate = true;
   }
+  return { group, update };
+}
+
+// Atrial view of the three tricuspid leaflets. Their shared radial seams
+// meet centrally during systole, with a central gap in regurgitation.
+export function makeTricuspid() {
+  const group = new THREE.Group();
+  group.name = "Tricuspid valve detail";
+  const bumpMap = tissueTexture();
+  const rim = new THREE.Mesh(
+    new THREE.TorusGeometry(1, 0.12, 24, 96),
+    new THREE.MeshStandardMaterial({
+      color: "#b65f58",
+      bumpMap,
+      bumpScale: 0.012,
+    }),
+  );
+  rim.scale.y = 0.85;
+  group.add(rim);
+  const leaves = [0, 1, 2].map((cusp) => {
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(2, 1, 48, 24),
+      new THREE.MeshStandardMaterial({
+        color: ["#ecc79e", "#dbae8a", "#e7bb92"][cusp],
+        side: THREE.DoubleSide,
+        roughness: 0.45,
+        bumpMap,
+        bumpScale: 0.008,
+      }),
+    );
+    group.add(mesh);
+    const geometry = mesh.geometry;
+    const pos = geometry.attributes.position;
+    return (open: number, leak: number) => {
+      for (let i = 0; i < pos.count; i++) {
+        const u = geometry.attributes.uv.getX(i) * 2 - 1;
+        const v = geometry.attributes.uv.getY(i);
+        const center = (cusp * TAU) / 3;
+        const theta = center + (u * Math.PI) / 3;
+        // A closed normal valve covers the orifice. The leaflets converge
+        // centrally, with a small residual gap only during regurgitation.
+        const edge = (0.73 * open + 0.19 * leak) * (1 - 0.42 * Math.abs(u));
+        const radius = 1 - v + v * edge;
+        pos.setXYZ(
+          i,
+          radius * Math.cos(theta),
+          radius * Math.sin(theta) * 0.85,
+          -v * (0.08 + 0.56 * open) * (1 - Math.abs(u)) +
+            0.12 * Math.sin(Math.PI * v),
+        );
+      }
+      pos.needsUpdate = true;
+      geometry.computeVertexNormals();
+    };
+  });
+  const material = new THREE.MeshBasicMaterial({ color: "#65deff" });
+  const dots = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(0.018, 8, 6),
+    material,
+    18,
+  );
+  dots.frustumCulled = false;
+  group.add(dots);
+  const particle = new THREE.Object3D();
+  function update(open: number, leak: number, flow: boolean, time: number) {
+    leaves.forEach((draw) => draw(open, leak));
+    dots.visible = flow && open + leak > 0.05;
+    if (!dots.visible) return;
+    material.color.set(leak ? "#ff83b7" : "#65deff");
+    for (let i = 0; i < dots.count; i++) {
+      const u = (time * 2 + i / dots.count) % 1;
+      const a = i * 2.4;
+      const radius = (leak ? 0.13 : 0.56) * Math.sqrt((i + 1) / dots.count);
+      particle.position.set(
+        Math.cos(a) * radius,
+        Math.sin(a) * radius * 0.85,
+        (u - 0.5) * (leak ? 1 : -1),
+      );
+      particle.scale.setScalar(Math.sin(u * Math.PI) * (open + leak));
+      particle.updateMatrix();
+      dots.setMatrixAt(i, particle.matrix);
+    }
+    dots.instanceMatrix.needsUpdate = true;
+  }
+  update(0, 0, false, 0);
   return { group, update };
 }

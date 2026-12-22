@@ -35,6 +35,10 @@ export function Diagram({
   const mr = beat.lesion === "mr" ? leak : 0;
   const narrow = !p.recording && beat.lesion === "as";
   const stenotic = !p.recording && beat.lesion === "ms";
+  const tr = beat.lesion === "tr" ? leak : 0;
+  const ps = !p.recording && beat.lesion === "ps";
+  const vf = p.rhythm === "vf" && !p.recording;
+
   const arrow = (
     x: number,
     y: number,
@@ -44,6 +48,7 @@ export function Diagram({
   ) =>
     p.flow &&
     !p.recording &&
+    !vf &&
     opacity > 0.03 && (
       <path
         transform={`translate(${x} ${y}) scale(1 ${d})`}
@@ -57,25 +62,31 @@ export function Diagram({
       />
     );
   const infraStop = active && "infraStop" in signal && signal.infraStop;
-  const label = infraStop
-    ? "Infranodal block"
-    : active && signal.avStop
-      ? "AV block"
-      : atria
-        ? "Atrial activity"
-        : ventricles
-          ? "Ventricular activation"
-          : recovery
-            ? "Ventricular recovery"
-            : ar > 0
-              ? "Aortic leak"
-              : mr > 0
-                ? "Mitral leak"
-                : narrow
-                  ? "Aortic stenosis"
-                  : stenotic
-                    ? "Mitral stenosis"
-                    : "";
+  const label = vf
+    ? "No effective cardiac output"
+    : tr > 0
+      ? "Tricuspid leak"
+      : ps
+        ? "Pulmonary stenosis"
+        : infraStop
+          ? "Infranodal block"
+          : active && signal.avStop
+            ? "AV block"
+            : atria
+              ? "Atrial activity"
+              : ventricles
+                ? "Ventricular activation"
+                : recovery
+                  ? "Ventricular recovery"
+                  : ar > 0
+                    ? "Aortic leak"
+                    : mr > 0
+                      ? "Mitral leak"
+                      : narrow
+                        ? "Aortic stenosis"
+                        : stenotic
+                          ? "Mitral stenosis"
+                          : "";
   return (
     <div
       className="diagram"
@@ -92,11 +103,22 @@ export function Diagram({
           const stroke = left ? "#ff8b89" : "#89b9ef",
             fill = left ? "#762e42" : "#284c78";
           const out = left ? 205 : 155;
+          const activation =
+            signal && "lvActivation" in signal
+              ? left
+                ? signal.lvActivation
+                : signal.rvActivation
+              : signal?.v;
+          const chamberActive =
+            active &&
+            typeof activation === "number" &&
+            activation >= 0 &&
+            activation <= 1;
           const opening = left
             ? f.open * (narrow ? 0.36 : 1) + ar * 0.26
-            : f.open;
+            : f.open * (ps ? 0.36 : 1);
           const gap =
-            f.inflow * (left && stenotic ? 5 : 16) + (left ? mr * 6 : 0);
+            f.inflow * (left && stenotic ? 5 : 16) + (left ? mr * 6 : tr * 6);
           return (
             <g key={x}>
               <g fill={fill} stroke={stroke} strokeWidth="3">
@@ -111,9 +133,19 @@ export function Diagram({
                   transform={`translate(${x} 199) scale(${1 - f.vent * 0.16} ${1 - f.vent * 0.19})`}
                   d="M-58 -3 Q-58 -55 0 -55 Q58 -55 58 -3 Q58 65 0 65 Q-58 65 -58 -3Z"
                   stroke={
-                    ventricles ? "#ffd274" : recovery ? "#caa7ff" : stroke
+                    vf && p.conduction
+                      ? Math.sin(at * 0.023 + (left ? 1 : 3)) > 0
+                        ? "#ffd274"
+                        : "#bd784b"
+                      : chamberActive
+                        ? "#ffd274"
+                        : recovery
+                          ? "#caa7ff"
+                          : stroke
                   }
-                  strokeWidth={ventricles || recovery ? 6 : 3}
+                  strokeWidth={
+                    chamberActive || recovery || (vf && p.conduction) ? 6 : 3
+                  }
                 />
               </g>
               <g
@@ -157,6 +189,7 @@ export function Diagram({
         })}
         {arrow(205, 129, 1, ar, "#ff83b7")}
         {arrow(247, 139, -1, mr, "#ff83b7")}
+        {arrow(113, 139, -1, tr, "#ff83b7")}
         {active && (signal.avStop || infraStop) && (
           <path
             strokeWidth="5"

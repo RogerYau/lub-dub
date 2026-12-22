@@ -46,7 +46,7 @@ export class CycleClock {
     this.beat = this.strip?.base ?? normalBeat(bpm, lesion);
     this.pcm = synthesise(this.strip ?? this.beat, rate);
     if (
-      (this.strip || lesion === "ar" || lesion === "ms") &&
+      (this.strip || ["ar", "ms", "s3", "s4"].includes(lesion)) &&
       this.loop === "systole"
     )
       this.loop = "cycle";
@@ -65,6 +65,7 @@ export class CycleClock {
     this.start = this.now;
     if (
       this.p.recording ||
+      this.strip?.rhythm === "vf" ||
       !this.ctx ||
       !this.gain ||
       this.muted ||

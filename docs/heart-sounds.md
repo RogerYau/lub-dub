@@ -1,6 +1,6 @@
-# Heart sounds lesson • 0.9.0
+# Heart sounds lesson • 0.10.0
 
-The learner should be able to locate a murmur relative to S1 and S2, name the affected valve and describe the difference from a normal beat. The five simulations share an illustrative sinus ECG, [short recorded S1 and S2 excerpts](audio.md) and generated murmurs. The anatomy credits and licences are in the [README](../README.md).
+The learner should be able to locate a murmur relative to S1 and S2, name the affected valve and describe the difference from a normal beat. The nine simulations share an illustrative sinus ECG, [short recorded S1 and S2 excerpts](audio.md) and generated murmurs. The anatomy credits and licences are in the [README](../README.md).
 
 ## Listening exercise
 
@@ -12,14 +12,23 @@ Start with the normal cycle. Enable sound, find S1 and S2 on the gold waveform, 
 | as | An ejection murmur that builds then fades | A narrower aortic orifice. Listen at the upper right sternal edge and towards the carotids. | [MSD Manual • Aortic stenosis](https://www.msdmanuals.com/professional/cardiovascular-disorders/valvular-disorders/aortic-stenosis) |
 | mr | An even blowing murmur spanning systole | A gap in the mitral seal and a pink return path to the left atrium. Listen at the apex and towards the axilla. | [Clinical Methods • Systolic Murmurs](https://www.ncbi.nlm.nih.gov/books/NBK345/) |
 | ar | A blowing murmur fading after S2 | Select Diastole and follow the pink arrows from the aorta to the left ventricle. Listen along the left sternal edge. See [Clinical Methods • Diastolic Murmurs](https://www.ncbi.nlm.nih.gov/books/NBK346/). |
-
 | ms | Opening snap and low diastolic rumble with presystolic accentuation in sinus rhythm | Select Filling and compare the restricted mitral valve with the normal valve. Listen at the apex. | [Clinical Methods • Diastolic murmurs](https://www.ncbi.nlm.nih.gov/books/NBK346/) and [StatPearls • Mitral stenosis](https://www.ncbi.nlm.nih.gov/books/NBK430742/) |
+| tr | Pansystolic murmur | Compare tricuspid sealing and follow reverse flow to the right atrium. Clinical inspiration-related changes are described in the notes. | [MSD Manual · Tricuspid regurgitation](https://www.msdmanuals.com/professional/cardiovascular-disorders/valvular-disorders/tricuspid-regurgitation) |
+| ps | Crescendo–decrescendo murmur during right ventricular ejection | Inspect restricted pulmonary valve opening. | [MSD Manual · Pulmonary stenosis](https://www.msdmanuals.com/professional/cardiovascular-disorders/valvular-disorders/pulmonary-stenosis) |
+| s3 | Low extra sound after S2 during early rapid filling | Pause at S3. This sound can be physiological or associated with volume overload and ventricular dysfunction. | [MSD Manual · Cardiac auscultation](https://www.msdmanuals.com/professional/cardiovascular-disorders/approach-to-the-cardiac-patient/cardiac-auscultation) |
+| s4 | Low extra sound before S1 during atrial contraction | Pause at S4. This illustrative sound requires organised atrial contraction. | [MSD Manual · Cardiac auscultation](https://www.msdmanuals.com/professional/cardiovascular-disorders/approach-to-the-cardiac-patient/cardiac-auscultation) |
 
 These are classic teaching patterns. Real presentations can vary. The app does not simulate listening at different chest positions, severity, pressure gradients or associated ECG changes.
 
 ## Mitral stenosis
 
 The opening snap is a short generated impulse timed after S2 as the narrowed valve opens. Low-band noise follows during diastole and increases as atrial contraction approaches. The mitral orifice excursion and forward-flow path are illustrative and do not estimate valve area or pressures. The teaching example uses sinus rhythm and mobile leaflets that can snap. In real disease, the sound varies with leaflet mobility, rate and rhythm.
+
+## Right-sided valve and extra sound examples
+
+The tricuspid detail is a simplified three-leaflet model. The pulmonary detail reuses the three-cusp semilunar valve mechanism with pulmonary labels and restricted opening. Pink arrows indicate regurgitant flow. The cutaway atlas has incomplete atrioventricular leaflet geometry, so the detailed models are separate schematics.
+
+S3 and S4 are independent generated low-frequency impulses with no murmur envelope. Their timing and audio wrap around the shared cycle while playback retains the original event pitch. The model illustrates the relevant filling phase without estimating compliance. The right-sided murmur examples describe respiratory clues in text. Dynamic respiratory modelling is planned for Phase 9.
 
 ## Simulation annotations
 

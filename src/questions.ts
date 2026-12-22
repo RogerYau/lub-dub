@@ -285,6 +285,241 @@ export const questions: Record<string, Question> = {
     compare:
       "A sinus pause would leave a gap where the next P wave was expected.",
   },
+  tr_location: {
+    topic: "sounds",
+    example: "tr",
+    kind: "Case",
+    prompt:
+      "A sustained systolic murmur is loudest at the lower left sternal edge and increases during inspiration. Which lesion fits this clinical description?",
+    options: [
+      "Tricuspid regurgitation",
+      "Mitral regurgitation",
+      "Pulmonary stenosis",
+      "Aortic stenosis",
+    ],
+    why: "The location, systolic timing and inspiratory augmentation support tricuspid regurgitation.",
+    compare: "Mitral regurgitation is classically loudest at the apex.",
+  },
+  tr_flow: {
+    topic: "sounds",
+    example: "tr",
+    kind: "Mechanism",
+    prompt:
+      "Which backward flow accounts for the illustrated tricuspid regurgitation pattern?",
+    options: [
+      "Right ventricle to right atrium during systole",
+      "Right atrium to right ventricle during diastole",
+      "Left ventricle to left atrium during systole",
+      "Pulmonary artery to right ventricle during diastole",
+    ],
+    why: "The tricuspid valve leaks as the right ventricle contracts.",
+    compare: "Pulmonary stenosis obstructs forward flow during ejection.",
+  },
+  ps_location: {
+    topic: "sounds",
+    example: "ps",
+    kind: "Case",
+    prompt:
+      "A crescendo–decrescendo murmur peaks in systole at the upper left sternal edge. It becomes louder with inspiration. Which lesion fits this clinical description?",
+    options: [
+      "Pulmonary stenosis",
+      "Aortic stenosis",
+      "Mitral stenosis",
+      "Aortic regurgitation",
+    ],
+    why: "The timing, location and respiratory response support pulmonary outflow obstruction.",
+    compare: "Aortic stenosis classically radiates towards the carotids.",
+  },
+  ps_flow: {
+    topic: "sounds",
+    example: "ps",
+    kind: "Mechanism",
+    prompt: "Which flow is restricted in this pulmonary stenosis example?",
+    options: [
+      "Right ventricle to pulmonary artery during systole",
+      "Right atrium to right ventricle during diastole",
+      "Left ventricle to aorta during systole",
+      "Pulmonary artery to right ventricle during diastole",
+    ],
+    why: "The narrowed pulmonary valve obstructs forward right ventricular ejection.",
+    compare: "Aortic stenosis affects left ventricular ejection.",
+  },
+  s3_timing: {
+    topic: "sounds",
+    example: "s3",
+    kind: "Identify",
+    prompt:
+      "Which additional sound does this example illustrate shortly after S2?",
+    options: [
+      "S3",
+      "S4",
+      "Opening snap of mitral stenosis",
+      "Systolic ejection murmur",
+    ],
+    why: "S3 is a low-frequency extra sound during early passive filling.",
+    compare: "S4 occurs in late diastole before S1.",
+  },
+  s3_mechanism: {
+    topic: "sounds",
+    example: "s3",
+    kind: "Mechanism",
+    prompt:
+      "Which phase of ventricular filling produces the third heart sound?",
+    options: [
+      "Early passive filling",
+      "Late filling with atrial contraction",
+      "Isovolumetric contraction",
+      "Mid-systolic ejection",
+    ],
+    why: "S3 occurs during rapid early filling and can have physiological or pathological associations.",
+    compare: "S4 is associated with atrial contraction.",
+  },
+  s4_timing: {
+    topic: "sounds",
+    example: "s4",
+    kind: "Identify",
+    prompt:
+      "Which additional sound does this example illustrate immediately before S1?",
+    options: ["S4", "S3", "Opening snap", "Split S2"],
+    why: "The extra low-frequency sound corresponds to late diastolic filling.",
+    compare: "S3 follows S2.",
+  },
+  s4_mechanism: {
+    topic: "sounds",
+    example: "s4",
+    kind: "Mechanism",
+    prompt: "Which event produces the fourth heart sound?",
+    options: [
+      "Atrial contraction into a relatively stiff ventricle",
+      "Rapid passive ventricular filling",
+      "Aortic valve closure",
+      "Blood ejection through the pulmonary valve",
+    ],
+    why: "S4 depends on effective atrial contraction during late filling.",
+    compare: "S3 occurs in early passive filling.",
+  },
+  vt_pattern: {
+    topic: "ecg",
+    example: "vt",
+    kind: "Identify",
+    prompt:
+      "Which illustrated rhythm is rapid and regular with recurring wide complexes?",
+    options: [
+      "Monomorphic ventricular tachycardia",
+      "Sinus bradycardia",
+      "Ventricular fibrillation",
+      "Regular narrow-complex SVT",
+    ],
+    why: "The recurring broad complexes illustrate monomorphic VT. In clinical use, SVT with aberrancy can also have a broad QRS.",
+    compare: "VF lacks organised recurring ventricular complexes.",
+  },
+  vt_mechanism: {
+    topic: "ecg",
+    example: "vt",
+    kind: "Mechanism",
+    prompt:
+      "In ventricular tachycardia, where does the rapid rhythm originate?",
+    options: [
+      "Ventricular myocardium or ventricular conduction system",
+      "Sinoatrial node",
+      "An atrial macro-re-entry circuit",
+      "A normal junctional escape pacemaker",
+    ],
+    why: "A ventricular source activates the ventricles rapidly, commonly with abnormal propagation and a broad QRS.",
+    compare: "SVT arises above the ventricles.",
+  },
+  vf_pattern: {
+    topic: "ecg",
+    example: "vf",
+    kind: "Identify",
+    prompt:
+      "Which rhythm is illustrated by chaotic electrical activity with no organised QRS complexes?",
+    options: [
+      "Ventricular fibrillation",
+      "Monomorphic ventricular tachycardia",
+      "Atrial flutter",
+      "Sinus tachycardia",
+    ],
+    why: "VF has disorganised electrical activity with no recurring ventricular complexes.",
+    compare: "Monomorphic VT has organised, repeated ventricular complexes.",
+  },
+  vf_circulation: {
+    topic: "ecg",
+    example: "vf",
+    kind: "Mechanism",
+    prompt:
+      "What happens to cardiac pumping during true ventricular fibrillation?",
+    options: [
+      "Effective ventricular output ceases",
+      "Normal ventricular filling and ejection continue",
+      "Only atrial contraction stops while ventricular ejection remains normal",
+      "Cardiac output increases with the electrical rate",
+    ],
+    why: "Chaotic ventricular activation prevents coordinated ventricular contraction and causes cardiac arrest.",
+    compare:
+      "Monomorphic VT can have a pulse, depending on haemodynamic status.",
+  },
+  rbbb_morphology: {
+    topic: "ecg",
+    example: "rbbb",
+    kind: "Case",
+    prompt:
+      "On a clinical 12-lead ECG, a QRS of 140 ms has a terminal R′ in V1 and broad terminal S in I and V6. Which conduction pattern fits?",
+    options: [
+      "Right bundle branch block",
+      "Left bundle branch block",
+      "First-degree AV block",
+      "Normal ventricular conduction",
+    ],
+    why: "These lead-specific changes are characteristic of complete RBBB.",
+    compare:
+      "LBBB commonly produces a predominantly negative V1 and broad R waves in lateral leads.",
+  },
+  rbbb_activation: {
+    topic: "ecg",
+    example: "rbbb",
+    kind: "Mechanism",
+    prompt:
+      "Which ventricular activation is delayed in right bundle branch block?",
+    options: [
+      "Right ventricular activation",
+      "Left atrial activation",
+      "Right atrial activation",
+      "Initial sinus node impulse formation",
+    ],
+    why: "The right ventricle activates later through slower ventricular propagation.",
+    compare: "LBBB delays activation of the left ventricle.",
+  },
+  lbbb_morphology: {
+    topic: "ecg",
+    example: "lbbb",
+    kind: "Case",
+    prompt:
+      "On a clinical 12-lead ECG, a QRS of 160 ms is predominantly negative in V1 with broad notched R waves in I and V6. Which conduction pattern fits?",
+    options: [
+      "Left bundle branch block",
+      "Right bundle branch block",
+      "First-degree AV block",
+      "Normal ventricular conduction",
+    ],
+    why: "This distribution of wide QRS morphology is characteristic of LBBB.",
+    compare: "RBBB commonly produces a terminal R′ in V1.",
+  },
+  lbbb_activation: {
+    topic: "ecg",
+    example: "lbbb",
+    kind: "Mechanism",
+    prompt:
+      "Which ventricular activation is delayed in left bundle branch block?",
+    options: [
+      "Left ventricular activation",
+      "Left atrial activation",
+      "Right atrial activation",
+      "Sinus node firing",
+    ],
+    why: "The left ventricle activates later as the impulse spreads from the right ventricle.",
+    compare: "RBBB delays activation of the right ventricle.",
+  },
   pulse: {
     topic: "ecg",
     example: "flutter",
