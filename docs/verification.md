@@ -2,6 +2,12 @@
 
 22 December 2026 · Educational prototype. Clinical and learner review are pending. The app is local and GitHub Pages remains off.
 
+## Phase 8A update · 0.9.0
+
+- Added mitral stenosis and four rhythm cases. The new teaching notes and ten questions reference the clinical patterns and use separate simulated variants.
+- 46 Node tests passed covering sound envelopes, opening snap, rhythm timing, conducted and blocked beats, teaching shortcuts and practice data.
+- Browser checks cover the full offline explorer, new case choices, keyboard and mobile teaching, practice, and nine viewport sizes. Independent clinical review, physical-device testing and listening validation remain pending.
+
 ## Phase 7 update · local prototype 0.8.0
 
 - Teaching notes now cover all 11 explorer examples. Desktop uses a wider teaching panel, compact preview and stable tabs. Smaller screens use a modal reader with the same lesson content. The live explanation follows the playhead.

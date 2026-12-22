@@ -34,8 +34,19 @@ type Example = Lesion | Rhythm;
 export type Selection = Example | "record";
 type Category = "sounds" | "rhythms" | "record";
 const groups: Record<Category, Selection[]> = {
-  sounds: ["normal", "as", "mr", "ar"],
-  rhythms: ["sinus", "mobitz", "af", "flutter", "svt", "complete"],
+  sounds: ["normal", "as", "mr", "ar", "ms"],
+  rhythms: [
+    "sinus",
+    "mobitz",
+    "brady",
+    "tachy",
+    "first",
+    "mobitz2",
+    "af",
+    "flutter",
+    "svt",
+    "complete",
+  ],
   record: ["record"],
 };
 const clues: Record<Selection, string> = {
@@ -43,7 +54,12 @@ const clues: Record<Selection, string> = {
   as: "Rises and falls during ejection",
   mr: "Steady from S1 to S2",
   ar: "Fades after S2",
+  ms: "Opening snap and low diastolic rumble",
   sinus: "One P wave before each QRS",
+  brady: "Slow, regular sinus rhythm",
+  tachy: "Fast, regular sinus rhythm",
+  first: "A prolonged, constant PR interval",
+  mobitz2: "Constant PR intervals with dropped QRS",
   mobitz: "Longer PR intervals, then a dropped beat",
   af: "Irregular intervals with no distinct P waves",
   flutter: "Sawtooth waves · 4:1 conduction",
@@ -88,7 +104,11 @@ const Signature = memo(({ id }: { id: Selection }) => {
     );
   }
   const strip = makeStrip(72, id);
-  const end = strip.slots[id === "svt" ? 5 : id === "mobitz" ? 4 : 3].end;
+  const end = ["sinus", "brady", "tachy"].includes(id)
+    ? Math.min(strip.ms, 4000)
+    : strip.slots[
+        id === "svt" ? 5 : id === "mobitz" || id === "mobitz2" ? 4 : 3
+      ].end;
   const line = Array.from(
     { length: 401 },
     (_, i) => `${(i * 76) / 400},${20 - 15 * stripEcg(strip, (i * end) / 400)}`,
@@ -298,7 +318,7 @@ export function Settings({
   const fixed = !!strip?.fixed;
   const rate = strip?.bpm ?? p.bpm;
   const bpmName =
-    p.rhythm === "mobitz"
+    p.rhythm === "mobitz" || p.rhythm === "mobitz2"
       ? "Atrial rate"
       : p.rhythm === "af"
         ? "Mean ventricular rate"
@@ -418,7 +438,7 @@ export function Settings({
             }}
           >
             <option value="cycle">{strip ? "Full strip" : "Full cycle"}</option>
-            {!strip && p.lesion !== "ar" && (
+            {!strip && p.lesion !== "ar" && p.lesion !== "ms" && (
               <option value="systole">S1 to S2</option>
             )}
             <option value="once">Play once</option>

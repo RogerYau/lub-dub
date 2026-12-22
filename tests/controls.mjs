@@ -113,7 +113,7 @@ for (const engine of engines) {
     );
     await press("Escape");
     await selector.press("Enter");
-    assert.equal(await p.locator(".caseRow").count(), 6);
+    assert.equal(await p.locator(".caseRow").count(), 10);
     await press("End");
     await press("Enter");
     assert.match(await selector.innerText(), /Complete heart block/);
@@ -182,7 +182,10 @@ for (const engine of engines) {
     await tap("ECG");
     await phone.setViewportSize({ width: 844, height: 390 });
     await phone.locator(".casePicker").tap();
-    await phone.locator(".caseRow").getByText("Mobitz I").tap();
+    await phone
+      .locator(".caseRow")
+      .getByText("Mobitz I", { exact: true })
+      .tap();
     assert.match(await phone.locator(".diagram").innerText(), /AV block/);
     await tap("12-lead");
     await tap("Focus lead II");

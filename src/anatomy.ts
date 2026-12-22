@@ -64,13 +64,13 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
   g.morphAttributes.position = [new T.BufferAttribute(dst, 3)];
   g.morphTargetsRelative = true;
   mesh.updateMorphTargets();
-  return (f: Frame, restricted: boolean, ar: number) => {
+  return (f: Frame, restricted: boolean, ar: number, ms: boolean) => {
     mesh.morphTargetInfluences![0] = hinge
       ? pulm
         ? f.open
         : f.open * (restricted ? 0.37 : 1) + 0.23 * ar
       : av
-        ? f.inflow
+        ? f.inflow * (ms && name.toLowerCase().includes("mitral") ? 0.32 : 1)
         : atrium
           ? f.atrium
           : f.vent;
@@ -78,7 +78,12 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
 }
 
 export function anatomy(group: T.Group) {
-  const update: ((frame: Frame, r: boolean, ar: number) => void)[] = [];
+  const update: ((
+    frame: Frame,
+    r: boolean,
+    ar: number,
+    ms: boolean,
+  ) => void)[] = [];
   // Section plane passes through both ventricular cavities, looking from the front.
   const plane = new T.Plane(new V(0, 0, -1), 0.07);
   const clipped: T.MeshStandardMaterial[] = [];
@@ -106,7 +111,7 @@ export function anatomy(group: T.Group) {
     update.push(morph(obj, name, kind));
   });
   let cutaway = false;
-  return (s: Frame, cut: boolean, r: boolean, ar: number) => {
+  return (s: Frame, cut: boolean, r: boolean, ar: number, ms: boolean) => {
     if (cut !== cutaway) {
       for (const mat of clipped) {
         mat.clippingPlanes = cut ? [plane] : null;
@@ -115,7 +120,7 @@ export function anatomy(group: T.Group) {
       external.forEach((mesh) => (mesh.visible = !cut));
       cutaway = cut;
     }
-    update.forEach((fn) => fn(s, r, ar));
+    update.forEach((fn) => fn(s, r, ar, ms));
   };
 }
 

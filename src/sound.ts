@@ -32,6 +32,21 @@ export function synthesise(beat: Beat | Strip, rate: number, voice = 0) {
   const index = (ms: number) => Math.ceil((ms / beat.ms) * pcm.length);
   for (const e of beat.events) {
     if (e.chamber !== "valves") continue;
+    if (e.id === "OS") {
+      const start = index(e.start);
+      const count = Math.min(index(e.end) - start, Math.round(hz * 0.027));
+      for (let j = 0; j < count; j++) {
+        const t = j / hz;
+        const fade = Math.min(1, j / 24, (count - j) / 48);
+        pcm[start + j] +=
+          0.57 *
+          fade *
+          Math.exp(-t * 145) *
+          (Math.sin(2 * Math.PI * 285 * t) +
+            0.45 * Math.sin(2 * Math.PI * 460 * t));
+      }
+      continue;
+    }
     const first = e.id === "S1";
     const src = pairs[voice][first ? 0 : 1];
     const length = src.length * 3;
@@ -51,14 +66,18 @@ export function synthesise(beat: Beat | Strip, rate: number, voice = 0) {
   if (!("murmur" in beat) || beat.lesion === "normal") return pcm;
   let seed = 134279 + voice * 80653;
   const as = beat.lesion === "as",
-    ar = beat.lesion === "ar";
+    ar = beat.lesion === "ar",
+    ms = beat.lesion === "ms";
   const pitch = [1, 0.91, 1.09][voice];
-  const low = resonator((as ? 133 : ar ? 320 : 230) * pitch, as ? 1.3 : 0.8);
-  const high = resonator((as ? 218 : ar ? 430 : 345) * pitch, 0.85);
+  const low = resonator(
+    (ms ? 46 : as ? 133 : ar ? 320 : 230) * pitch,
+    as ? 1.3 : 0.8,
+  );
+  const high = resonator((ms ? 88 : as ? 218 : ar ? 430 : 345) * pitch, 0.85);
   const texture = resonator(71, 1.25);
   // Render cyclically from the murmur onset so an AR tail wraps seamlessly
   // through time zero. The waveform display uses these exact PCM samples.
-  const start = index(ar ? beat.s2 : beat.close);
+  const start = index(ms ? beat.snap : ar ? beat.s2 : beat.close);
   for (let j = 0; j < pcm.length; j++) {
     const i = (start + j) % pcm.length;
     const amplitude = beat.murmur((i / pcm.length) * beat.ms);
@@ -66,9 +85,11 @@ export function synthesise(beat: Beat | Strip, rate: number, voice = 0) {
     seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
     const n = seed / 2147483648;
     const noise =
-      high(low(n)) * (as ? 3.5 : 1.75) + (as ? 0.9 : 0.15) * texture(n);
+      high(low(n)) * (ms ? 5 : as ? 3.5 : 1.75) +
+      (ms ? 1.7 : as ? 0.9 : 0.15) * texture(n);
     const mixed =
-      pcm[i] + amplitude * (as ? 0.42 : 0.34) * Math.tanh(noise * 1.8);
+      pcm[i] +
+      amplitude * (ms ? 0.55 : as ? 0.42 : 0.34) * Math.tanh(noise * 1.8);
     pcm[i] = Math.max(-0.98, Math.min(0.98, mixed));
   }
   return pcm;

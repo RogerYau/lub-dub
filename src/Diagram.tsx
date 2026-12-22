@@ -34,6 +34,7 @@ export function Diagram({
   const ar = beat.lesion === "ar" ? leak : 0;
   const mr = beat.lesion === "mr" ? leak : 0;
   const narrow = !p.recording && beat.lesion === "as";
+  const stenotic = !p.recording && beat.lesion === "ms";
   const arrow = (
     x: number,
     y: number,
@@ -55,8 +56,10 @@ export function Diagram({
         d="M0 -21V20 M-8 12L0 21L8 12"
       />
     );
-  const label =
-    active && signal.avStop
+  const infraStop = active && "infraStop" in signal && signal.infraStop;
+  const label = infraStop
+    ? "Infranodal block"
+    : active && signal.avStop
       ? "AV block"
       : atria
         ? "Atrial activity"
@@ -70,7 +73,9 @@ export function Diagram({
                 ? "Mitral leak"
                 : narrow
                   ? "Aortic stenosis"
-                  : "";
+                  : stenotic
+                    ? "Mitral stenosis"
+                    : "";
   return (
     <div
       className="diagram"
@@ -90,7 +95,8 @@ export function Diagram({
           const opening = left
             ? f.open * (narrow ? 0.36 : 1) + ar * 0.26
             : f.open;
-          const gap = f.inflow * 16 + (left ? mr * 6 : 0);
+          const gap =
+            f.inflow * (left && stenotic ? 5 : 16) + (left ? mr * 6 : 0);
           return (
             <g key={x}>
               <g fill={fill} stroke={stroke} strokeWidth="3">
@@ -151,7 +157,7 @@ export function Diagram({
         })}
         {arrow(205, 129, 1, ar, "#ff83b7")}
         {arrow(247, 139, -1, mr, "#ff83b7")}
-        {active && signal.avStop && (
+        {active && (signal.avStop || infraStop) && (
           <path
             strokeWidth="5"
             stroke="#ff8488"

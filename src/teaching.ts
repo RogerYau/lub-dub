@@ -9,6 +9,11 @@ export type TeachingId =
   | "flutter"
   | "svt"
   | "complete"
+  | "ms"
+  | "brady"
+  | "tachy"
+  | "first"
+  | "mobitz2"
   | "record";
 
 export interface Teaching {
@@ -406,6 +411,189 @@ export const teaching: Record<TeachingId, Teaching> = {
       label: "Mobitz I",
       detail:
         "Several atrial impulses still conduct and exhibit a recognisable PR progression.",
+    },
+    sources: [avBlock],
+  },
+  ms: {
+    overview:
+      "The classic mitral stenosis pattern has a prominent S1, an opening snap after S2 and a low-pitched rumble during ventricular filling. This simulation illustrates their timing.",
+    mechanism:
+      "A narrowed mitral valve restricts forward flow from the left atrium to the left ventricle. The resulting atrial pressure load drives turbulent flow during diastole. When mobile valve leaflets abruptly tense during opening, they can produce a snap.",
+    features: [
+      {
+        label: "Timing",
+        detail:
+          "The opening snap follows S2; the rumble occupies part of diastole.",
+      },
+      {
+        label: "Shape",
+        detail:
+          "Low-frequency rumble, sometimes louder just before S1 with atrial contraction in sinus rhythm.",
+      },
+      {
+        label: "Best heard",
+        detail:
+          "At the apex with the bell lightly applied, in the left lateral position.",
+      },
+      {
+        label: "Variation",
+        detail:
+          "A calcified immobile valve may lack a snap or loud S1. Presystolic accentuation can disappear in atrial fibrillation.",
+      },
+    ],
+    exam: "Distinguish a brief opening snap followed by a low rumble from the higher-frequency early diastolic murmur of aortic regurgitation. Clinical recordings and echocardiography are needed for assessment; synthesised audio illustrates the pattern.",
+    comparison: {
+      id: "ar",
+      label: "Aortic regurgitation",
+      detail:
+        "Aortic regurgitation typically begins at S2 and fades with a blowing quality.",
+    },
+    sources: [valve("Mitral stenosis", "mitral-stenosis"), auscultation],
+  },
+  brady: {
+    overview:
+      "Sinus bradycardia preserves normal atrial-to-ventricular activation at a slower adult resting rate.",
+    mechanism:
+      "The SA node initiates impulses less frequently. Each impulse still passes through the atria and AV conduction system to activate the ventricles.",
+    features: [
+      {
+        label: "Rate and rhythm",
+        detail:
+          "Generally regular, below 60 beats per minute in an adult at rest. The teaching strip uses 48 bpm.",
+      },
+      {
+        label: "P waves",
+        detail: "Each QRS is preceded by a consistent sinus P wave.",
+      },
+      {
+        label: "PR interval",
+        detail: "Often normal and constant, 120–200 ms.",
+      },
+      {
+        label: "QRS",
+        detail: "Usually narrow with intact ventricular conduction.",
+      },
+    ],
+    exam: "A slow rate may be physiological during sleep or athletic conditioning. Symptoms, medications and clinical circumstances guide interpretation. The illustrated strip demonstrates uncomplicated sinus bradycardia.",
+    comparison: {
+      id: "first",
+      label: "First-degree AV block",
+      detail:
+        "First-degree AV block has a prolonged PR interval and may occur at any sinus rate.",
+    },
+    sources: [
+      {
+        title: "LITFL — Sinus bradycardia",
+        url: "https://litfl.com/sinus-bradycardia-ecg-library/",
+      },
+      ecg,
+    ],
+  },
+  tachy: {
+    overview:
+      "Sinus tachycardia retains the usual sinus P–QRS sequence at an increased adult resting rate.",
+    mechanism:
+      "Increased SA node automaticity shortens the interval between atrial impulses. Each impulse normally conducts through the AV node to the ventricles.",
+    features: [
+      {
+        label: "Rate and rhythm",
+        detail:
+          "Generally regular, above 100 beats per minute in an adult at rest. The teaching strip uses 120 bpm.",
+      },
+      {
+        label: "P waves",
+        detail:
+          "Sinus P waves precede QRS complexes and can overlap earlier T waves at higher rates.",
+      },
+      {
+        label: "PR interval",
+        detail: "Measurable and typically constant in this simulated example.",
+      },
+      {
+        label: "QRS",
+        detail: "Usually narrow with normal ventricular conduction.",
+      },
+    ],
+    exam: "Look for sinus P waves and consider physiological or clinical drivers such as exertion, fever or pain. Gradual rate changes can help distinguish sinus tachycardia from re-entrant SVT.",
+    comparison: {
+      id: "svt",
+      label: "Regular narrow-complex SVT",
+      detail:
+        "Re-entrant SVT may conceal the P waves and often begins and ends abruptly.",
+    },
+    sources: [
+      {
+        title: "LITFL — Normal sinus rhythm",
+        url: "https://litfl.com/normal-sinus-rhythm-ecg-library/",
+      },
+      ecg,
+    ],
+  },
+  first: {
+    overview:
+      "First-degree AV block produces a prolonged delay between atrial and ventricular activation. Every P wave still conducts.",
+    mechanism:
+      "Conduction from atria to ventricles is delayed, commonly within the AV node. The delay extends the PR interval without interrupting ventricular activation.",
+    features: [
+      {
+        label: "Rate and rhythm",
+        detail:
+          "Atrial and ventricular rates match with one QRS per sinus impulse.",
+      },
+      { label: "P waves", detail: "Each P wave is followed by a QRS complex." },
+      {
+        label: "PR interval",
+        detail:
+          "Longer than 200 ms. The teaching strip uses a constant PR of 260 ms.",
+      },
+      {
+        label: "QRS",
+        detail:
+          "May be narrow or wide depending on accompanying conduction abnormalities.",
+      },
+    ],
+    exam: "Measure from the beginning of P to the beginning of QRS. At 25 mm/s, five small squares equal 200 ms. First-degree block alone does not reduce the ventricular rate.",
+    comparison: {
+      id: "mobitz",
+      label: "Mobitz I",
+      detail:
+        "Mobitz I has changing PR intervals and intermittent nonconducted P waves.",
+    },
+    sources: [avBlock],
+  },
+  mobitz2: {
+    overview:
+      "Mobitz type II second-degree AV block produces intermittent nonconducted atrial impulses with unchanged PR intervals in conducted beats.",
+    mechanism:
+      "Intermittent failure of conduction, usually in the His–Purkinje system, prevents some atrial impulses from activating the ventricles. Other impulses conduct with a stable PR interval.",
+    features: [
+      {
+        label: "Rate and rhythm",
+        detail:
+          "Regular atrial timing with intermittent ventricular pauses. The teaching strip uses an atrial rate of 72 bpm.",
+      },
+      {
+        label: "P waves",
+        detail:
+          "Sinus P waves continue on time, including those without a subsequent QRS.",
+      },
+      {
+        label: "PR interval",
+        detail:
+          "Conducted PR intervals remain unchanged before and after the pause in this example.",
+      },
+      {
+        label: "QRS",
+        detail:
+          "Often wide from associated conduction disease, though narrow complexes can also occur.",
+      },
+    ],
+    exam: "Compare conducted PR intervals on both sides of a dropped QRS. A 2:1 AV block alone cannot establish Mobitz subtype. True Mobitz II carries a risk of progression to complete block and warrants prompt clinical evaluation.",
+    comparison: {
+      id: "mobitz",
+      label: "Mobitz I",
+      detail:
+        "Mobitz I classically shows progressive PR lengthening and a shorter PR following the pause.",
     },
     sources: [avBlock],
   },

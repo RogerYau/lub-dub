@@ -12,8 +12,14 @@ Open **ECG** and choose a rhythm. Each strip is an original single-lead simulati
 | flutter | Open the rhythm name and select atrial flutter. Count four atrial cycles between consecutive R peaks. | A 300 bpm atrial rhythm with 4:1 conduction gives 75 bpm. See [atrial flutter](https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/atrial-flutter). |
 | svt | Compare the spacing and width of QRS complexes with sinus rhythm. | A rapid regular narrow-complex tachycardia at 168 bpm with no clear preceding P waves. This illustrative strip cannot establish a specific circuit. See [SVT](https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/reentrant-paroxysmal-supraventricular-tachycardias-svt). |
 | complete | Select Next P repeatedly. Compare P and QRS positions. | Nine atrial activations and five slower escape beats at 44 bpm run independently in each loop. See [AV block](https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/atrioventricular-block). |
+| brady | Compare the time between complexes with sinus rhythm. | Fixed study rate 48 bpm, with one P before each QRS. |
+| tachy | Compare the shorter RR intervals and visible P waves. | Fixed study rate 120 bpm, with 1:1 conduction. |
+| first | Inspect the PR interval in successive cycles. | Study PR 260 ms, with every P wave conducted. |
+| mobitz2 | Select Blocked P and compare the conducted PR intervals. | Study atrial rate 72 bpm, mean ventricular rate 54 bpm, constant 160 ms PR on conducted beats and a dropped ventricular response. The illustrative block is below the AV node. |
 
-The last three teaching examples use fixed rates. Practice changes the timing and trace amplitude. The flutter overlay only indicates repetitive atrial activation. The SVT overlay omits the atrial circuit. Complete block uses a separate atrial clock that can overlap ventricular activity.
+See the [AV block clinical reference](https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/atrioventricular-block) and [arrhythmia overview](https://www.msdmanuals.com/professional/cardiovascular-disorders/overview-of-arrhythmias-and-conduction-disorders/overview-of-arrhythmias).
+
+Flutter, SVT, complete block and the four new ECG examples use fixed study rates. Practice changes the timing and trace amplitude. The flutter overlay only indicates repetitive atrial activation. The SVT overlay omits the atrial circuit. Complete block uses a separate atrial clock that can overlap ventricular activity.
 
 Turn on Signal to see the illustrative conduction paths. In this Mobitz I example a red cross marks block at the AV node. The atria activate, but there is no associated QRS, ventricular contraction, ejection or S1/S2 pair. With AF, changing amber shading represents disorganised atrial activity. The schematic paths are teaching aids.
 

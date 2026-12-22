@@ -15,6 +15,7 @@ const sounds = [
   "Aortic stenosis",
   "Mitral regurgitation",
   "Aortic regurgitation",
+  "Mitral stenosis",
 ];
 const rhythms = [
   "Sinus rhythm",
@@ -23,6 +24,10 @@ const rhythms = [
   "Atrial flutter",
   "Regular narrow-complex SVT",
   "Complete heart block",
+  "Sinus bradycardia",
+  "Sinus tachycardia",
+  "First-degree AV block",
+  "Mobitz II",
 ];
 // Keep the key independent of the shuffled presentation order.
 function identify(
@@ -74,6 +79,124 @@ export const questions: Record<string, Question> = {
     "The murmur is strongest just after S2. It fades as the pressure difference between the aorta and left ventricle falls.",
     "Mitral regurgitation is also blowing, but its murmur precedes S2.",
   ),
+  mitral_filling: {
+    topic: "sounds",
+    example: "ms",
+    kind: "Identify",
+    prompt:
+      "Which classic pattern is illustrated by an opening snap after S2 and a low-pitched diastolic rumble?",
+    options: [sounds[4], sounds[3], sounds[2], sounds[1]],
+    why: "Mitral stenosis obstructs ventricular filling. A snap can occur as mobile stenotic leaflets open, followed by turbulent forward flow.",
+    compare:
+      "Aortic regurgitation characteristically has an early diastolic blowing murmur.",
+  },
+  mitral_flow: {
+    topic: "sounds",
+    example: "ms",
+    kind: "Mechanism",
+    prompt: "Which flow is restricted by this narrowed valve?",
+    options: [
+      "Left atrium to left ventricle during diastole",
+      "Left ventricle to left atrium during systole",
+      "Left ventricle to aorta during systole",
+      "Aorta to left ventricle during diastole",
+    ],
+    why: "Mitral stenosis raises resistance to forward flow through the mitral valve during ventricular filling.",
+    compare:
+      "Mitral regurgitation involves reverse flow across the mitral valve during systole.",
+  },
+  slow_sinus: identify(
+    "ecg",
+    "brady",
+    [6, 0, 8, 9],
+    "Sinus P waves conduct one-to-one at a regular rate below 60 beats per minute.",
+    "First-degree AV block is defined by a prolonged PR interval.",
+  ),
+  fast_sinus: identify(
+    "ecg",
+    "tachy",
+    [7, 4, 3, 0],
+    "A sinus P wave precedes each QRS at a rate above 100 beats per minute.",
+    "Re-entrant SVT commonly obscures its P waves.",
+  ),
+  long_pr: identify(
+    "ecg",
+    "first",
+    [8, 0, 2, 9],
+    "The PR interval exceeds 200 ms and every P wave conducts.",
+    "Mobitz I has intermittent nonconducted P waves and a changing PR interval.",
+  ),
+  dropped_fixed: identify(
+    "ecg",
+    "mobitz2",
+    [9, 2, 8, 5],
+    "A P wave fails to conduct while the conducted PR intervals remain constant.",
+    "Mobitz I typically features progressive PR lengthening followed by a shorter PR after the pause.",
+  ),
+  slow_mechanism: {
+    topic: "ecg",
+    example: "brady",
+    kind: "Mechanism",
+    prompt:
+      "What accounts for the slower rate when every sinus P wave conducts normally?",
+    options: [
+      "Reduced sinus node firing rate",
+      "Progressive AV conduction delay",
+      "Intermittent failure of AV conduction",
+      "An independent ventricular escape rhythm",
+    ],
+    why: "The SA node fires less frequently with its impulses still conducted to the ventricles.",
+    compare:
+      "Second-degree AV block can slow ventricular activation by dropping conducted beats.",
+  },
+  fast_mechanism: {
+    topic: "ecg",
+    example: "tachy",
+    kind: "Case",
+    prompt:
+      "A febrile adult has this regular rhythm, with a sinus P wave before each QRS. Which mechanism fits?",
+    options: [
+      "Increased sinus node firing",
+      "An independent ventricular escape rhythm",
+      "Complete AV conduction failure",
+      "Intermittent AV conduction failure",
+    ],
+    why: "Fever can increase sinus rate while retaining normal one-to-one conduction.",
+    compare:
+      "Complete heart block separates atrial activity from ventricular activation.",
+  },
+  first_mechanism: {
+    topic: "ecg",
+    example: "first",
+    kind: "Mechanism",
+    prompt:
+      "What explains the long PR interval when all P waves are followed by QRS complexes?",
+    options: [
+      "Delayed atrioventricular conduction",
+      "Intermittent AV conduction failure",
+      "Atrial fibrillation",
+      "Independent ventricular activation",
+    ],
+    why: "A prolonged conduction time between atrial and ventricular activation produces a long PR without dropped QRS complexes.",
+    compare:
+      "Second-degree block interrupts conduction for some atrial impulses.",
+  },
+  mobitz_two_mechanism: {
+    topic: "ecg",
+    example: "mobitz2",
+    kind: "Mechanism",
+    prompt:
+      "What produces the ventricular pause despite a P wave appearing on time?",
+    options: [
+      "Intermittent AV conduction failure",
+      "Absence of sinus impulse formation",
+      "Progressively earlier atrial depolarisation",
+      "An extra premature ventricular beat",
+    ],
+    why: "The atrial impulse occurs but fails to activate the ventricles. The stable PR intervals of conducted beats support Mobitz II in this example.",
+    compare:
+      "Mobitz I classically shows increasing PR intervals before the pause.",
+  },
   carotids: {
     topic: "sounds",
     example: "as",

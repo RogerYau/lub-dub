@@ -218,16 +218,18 @@ export function Traces({
                   onClick={() => seek(stripPose(strip, e.peak))}
                 />
               ))
-          : beat.events.map((e, i) => (
+          : beat.events.map((e) => (
               <button
                 key={e.id}
-                className={"landmark " + (i >= 3 ? "pcg" : "lead")}
+                className={
+                  "landmark " + (e.chamber === "valves" ? "pcg" : "lead")
+                }
                 style={{ left: format(e.peak / beat.ms) }}
                 title={e.text}
                 aria-label={"Inspect " + e.id}
                 onPointerDown={(ev) => ev.stopPropagation()}
                 onClick={() => {
-                  mode(i >= 3, poseAt(e.peak / beat.ms));
+                  mode(e.chamber === "valves", poseAt(e.peak / beat.ms));
                 }}
               >
                 {e.id}
@@ -296,7 +298,7 @@ export function Traces({
             }}
           >
             <option value="cycle">{strip ? "Full strip" : "Full cycle"}</option>
-            {!strip && beat.lesion !== "ar" && (
+            {!strip && beat.lesion !== "ar" && beat.lesion !== "ms" && (
               <option value="systole">S1 to S2</option>
             )}
             <option value="once">Play once</option>

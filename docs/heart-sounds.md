@@ -1,10 +1,10 @@
-# Heart sounds lesson • 0.6.0
+# Heart sounds lesson • 0.9.0
 
-The learner should be able to locate a murmur relative to S1 and S2, name the affected valve and describe the difference from a normal beat. The four simulations share an illustrative sinus ECG, [short recorded S1 and S2 excerpts](audio.md) and generated murmurs. The anatomy credits and licences are in the [README](../README.md).
+The learner should be able to locate a murmur relative to S1 and S2, name the affected valve and describe the difference from a normal beat. The five simulations share an illustrative sinus ECG, [short recorded S1 and S2 excerpts](audio.md) and generated murmurs. The anatomy credits and licences are in the [README](../README.md).
 
 ## Listening exercise
 
-Start with the normal cycle. Enable sound, find S1 and S2 on the gold waveform, then select **Loop S1–S2**. Switch between the cases as the interval repeats. Return to **Full cycle** to include diastole. Select **Ejection**, enable **Blood flow** and toggle back to Normal to compare each valve at the same instant. Select the explanation to connect the murmur to valve motion and see the envelope. The white line marks a selected instant inside systole or, for AR, diastole.
+Start with the normal cycle. Enable sound, find S1 and S2 on the gold waveform, then select **Loop S1–S2**. Switch between the cases as the interval repeats. Return to **Full cycle** to include diastole. Select **Ejection**, enable **Blood flow** and toggle back to Normal to compare each valve at the same instant. Select the explanation to connect the murmur to valve motion and see the envelope. The white line marks a selected instant inside systole or, for AR and MS, diastole.
 
 | Case ID | Listening pattern | What to look for | Clinical reading |
 | --- | --- | --- | --- |
@@ -13,7 +13,13 @@ Start with the normal cycle. Enable sound, find S1 and S2 on the gold waveform, 
 | mr | An even blowing murmur spanning systole | A gap in the mitral seal and a pink return path to the left atrium. Listen at the apex and towards the axilla. | [Clinical Methods • Systolic Murmurs](https://www.ncbi.nlm.nih.gov/books/NBK345/) |
 | ar | A blowing murmur fading after S2 | Select Diastole and follow the pink arrows from the aorta to the left ventricle. Listen along the left sternal edge. See [Clinical Methods • Diastolic Murmurs](https://www.ncbi.nlm.nih.gov/books/NBK346/). |
 
+| ms | Opening snap and low diastolic rumble with presystolic accentuation in sinus rhythm | Select Filling and compare the restricted mitral valve with the normal valve. Listen at the apex. | [Clinical Methods • Diastolic murmurs](https://www.ncbi.nlm.nih.gov/books/NBK346/) and [StatPearls • Mitral stenosis](https://www.ncbi.nlm.nih.gov/books/NBK430742/) |
+
 These are classic teaching patterns. Real presentations can vary. The app does not simulate listening at different chest positions, severity, pressure gradients or associated ECG changes.
+
+## Mitral stenosis
+
+The opening snap is a short generated impulse timed after S2 as the narrowed valve opens. Low-band noise follows during diastole and increases as atrial contraction approaches. The mitral orifice excursion and forward-flow path are illustrative and do not estimate valve area or pressures. The teaching example uses sinus rhythm and mobile leaflets that can snap. In real disease, the sound varies with leaflet mobility, rate and rhythm.
 
 ## Simulation annotations
 

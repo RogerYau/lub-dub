@@ -514,7 +514,14 @@ export function makeMitral() {
   dots.frustumCulled = false;
   group.add(dots);
   const particle = new THREE.Object3D();
-  function update(open: number, leak: number, flow: boolean, time: number) {
+  function update(
+    open: number,
+    leak: number,
+    flow: boolean,
+    time: number,
+    stenotic = false,
+  ) {
+    if (stenotic) open *= 0.32;
     leaves.forEach((draw) => draw(open, leak));
     dots.visible = flow && open + leak > 0.05;
     if (!dots.visible) return;
@@ -522,8 +529,8 @@ export function makeMitral() {
     for (let i = 0; i < dots.count; i++) {
       const u = (time * 2 + i / dots.count) % 1,
         a = i * 2.4;
-      const x = Math.cos(a) * (leak ? 0.28 : 0.6),
-        y = Math.sin(a) * (leak ? 0.06 : 0.32);
+      const x = Math.cos(a) * (leak ? 0.28 : stenotic ? 0.26 : 0.6),
+        y = Math.sin(a) * (leak ? 0.06 : stenotic ? 0.075 : 0.32);
       particle.position.set(
         x,
         y + (leak ? -0.125 : 0),

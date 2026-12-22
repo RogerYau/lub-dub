@@ -8,7 +8,7 @@ Implement in small batches, each with a learning objective, source, visual and a
 
 | Batch | Heart sounds | ECG |
 | --- | --- | --- |
-| 8A — next | Mitral stenosis (opening snap and diastolic rumble) | Sinus bradycardia and tachycardia, first-degree AV block, Mobitz II |
+| 8A — implemented in 0.9.0 | Mitral stenosis (opening snap and diastolic rumble) | Sinus bradycardia and tachycardia, first-degree AV block, Mobitz II |
 | 8B | Tricuspid regurgitation, pulmonary stenosis, S3, S4 | Monomorphic VT, VF, right and left bundle branch block |
 | 8C | Physiological S2 splitting, then abnormal splitting; MVP click and late systolic murmur; PDA continuous murmur; pericardial friction rub | Representative anterior and inferior STEMI, pericarditis, selected potassium abnormalities |
 

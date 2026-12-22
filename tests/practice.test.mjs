@@ -86,8 +86,8 @@ test("Fixed-rate examples preserve dissociation, sawtooth periodicity and narrow
   }
 });
 test("Each case has four distinct options, a comparison and two assessment arrangements", () => {
-  assert.equal(ids("sounds").length, 6);
-  assert.equal(ids("ecg").length, 8);
+  assert.equal(ids("sounds").length, 8);
+  assert.equal(ids("ecg").length, 16);
   for (const [id, q] of Object.entries(questions)) {
     assert.equal(new Set(q.options).size, 4);
     assert.ok(q.compare && q.why);

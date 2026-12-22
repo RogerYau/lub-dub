@@ -128,9 +128,15 @@ try {
   await click("Reset progress");
   await click("Clear progress");
   await click(/^Heart sounds.*questions/);
-  // Always choose the same option. At most one of these four cases is normal.
+  // At most one identification example is normal. MS has a different option set.
   for (let n = 0; n < 2; n++) {
-    await q.locator("label").filter({ hasText: "Normal S1 and S2" }).click();
+    const normal = q.locator("label").filter({ hasText: "Normal S1 and S2" });
+    if (await normal.count()) await normal.click();
+    else
+      await q
+        .locator("label")
+        .filter({ hasText: "Aortic regurgitation" })
+        .click();
     await click("Check answer");
     if (await q.locator(".feedback.incorrect").count()) break;
     await click("Next question");

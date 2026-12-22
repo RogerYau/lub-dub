@@ -19,6 +19,38 @@ export const rhythms = {
     source:
       "https://www.msdmanuals.com/professional/multimedia/image/electrocardiography-ecg-waves",
   },
+  brady: {
+    title: "Sinus bradycardia",
+    guide:
+      "The sinus node fires slowly. Each P wave is followed by a QRS complex at a regular rate below 60 bpm.",
+    clue: "Look for regular, widely spaced QRS complexes, with a consistent PR interval.",
+    source:
+      "https://www.msdmanuals.com/professional/cardiovascular-disorders/overview-of-arrhythmias-and-conduction-disorders/overview-of-arrhythmias",
+  },
+  tachy: {
+    title: "Sinus tachycardia",
+    guide:
+      "The sinus node fires more frequently than 100 times per minute. Each P wave conducts to the ventricles.",
+    clue: "The QRS complexes are regular and close together. Distinct sinus P waves precede every QRS.",
+    source:
+      "https://www.msdmanuals.com/professional/cardiovascular-disorders/overview-of-arrhythmias-and-conduction-disorders/overview-of-arrhythmias",
+  },
+  first: {
+    title: "First-degree AV block",
+    guide:
+      "Every P wave conducts to a QRS, with a constant PR interval longer than 200 ms.",
+    clue: "Measure across the long PR interval. Every atrial impulse reaches the ventricles.",
+    source:
+      "https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/atrioventricular-block",
+  },
+  mobitz2: {
+    title: "Mobitz II",
+    guide:
+      "A P wave periodically fails to conduct, with a constant PR interval before and after the pause.",
+    clue: "Compare the PR intervals on either side of the blocked P wave. The schematic shows a block in the His–Purkinje system.",
+    source:
+      "https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/atrioventricular-block",
+  },
   mobitz: {
     title: "Mobitz I",
     guide:
@@ -70,7 +102,7 @@ export function interval(s: Slot) {
 export function rhythmReading(strip: Strip, current: StripState) {
   const { slot, event, blocked, waiting, frame, at } = current;
   const af = strip.rhythm === "af";
-  if (strip.fixed) {
+  if (["complete", "flutter", "svt"].includes(strip.rhythm)) {
     if (event?.id === "T") return { title: "T wave", text: event.text };
     if (strip.rhythm === "complete")
       return event?.id === "P"
@@ -95,13 +127,16 @@ export function rhythmReading(strip: Strip, current: StripState) {
   if (blocked)
     return {
       title: "Blocked P wave",
-      text: "The atria depolarise, but the impulse stops at the AV node. No QRS, ventricular contraction or ejection follows.",
+      text:
+        strip.rhythm === "mobitz2"
+          ? "The atria depolarise. In this example the impulse is interrupted below the AV node. No QRS, ventricular contraction or ejection follows."
+          : "The atria depolarise, but the impulse stops at the AV node. No QRS, ventricular contraction or ejection follows.",
     };
   if (event?.id === "P")
     return {
       title: "P wave",
       text:
-        strip.rhythm === "sinus"
+        strip.rhythm !== "mobitz"
           ? event.text
           : slot.index > 0 && slot.index % 4 === 0
             ? "Conduction resumes after the pause. The PR interval returns to its shortest value."
@@ -110,7 +145,10 @@ export function rhythmReading(strip: Strip, current: StripState) {
   if (waiting)
     return {
       title: "AV delay",
-      text: "The impulse is delayed at the AV node. The ventricles have not yet depolarised.",
+      text:
+        strip.rhythm === "first"
+          ? "Conduction is prolonged. In this example the PR interval exceeds 200 ms, and ventricular depolarisation still follows."
+          : "The impulse travels through the AV conduction system. The ventricles have not yet depolarised.",
     };
   if (event?.id === "QRS")
     return {
@@ -266,7 +304,7 @@ export function StripPanel({
               {e.id}
             </button>
           ))}
-          {rhythm === "mobitz" &&
+          {(rhythm === "mobitz" || rhythm === "mobitz2") &&
             (blocked ? (
               <button
                 onClick={() => jump(slots[(slot.index + 1) % slots.length].q!)}
@@ -334,10 +372,11 @@ export function StripDetails({
         {slot.p
           ? "Measure from the start of P to the start of QRS."
           : "Measure between successive R peaks, including the previous loop at the strip boundary."}{" "}
-        {strip.rhythm === "mobitz" && "A cross marks an impulse without a QRS."}
+        {(strip.rhythm === "mobitz" || strip.rhythm === "mobitz2") &&
+          "A cross marks an impulse without a QRS."}
       </p>
       <p>
-        {strip.fixed
+        {["complete", "flutter", "svt"].includes(strip.rhythm)
           ? strip.rhythm === "complete"
             ? "A red cross marks the block. Gold ventricular activation comes from the escape rhythm."
             : strip.rhythm === "flutter"

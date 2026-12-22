@@ -81,7 +81,7 @@ export function conduction(scene: T.Scene, heart: T.Group) {
   node.position.fromArray(av);
   node.renderOrder = 44;
   routes.add(node);
-  // A visible stop sign at the node distinguishes block from normal delay.
+  // The cross marks the illustrated level of interruption.
   const stop = new T.Group();
   for (const angle of [-1, 1]) {
     const bar = new T.Mesh(
@@ -131,13 +131,17 @@ export function conduction(scene: T.Scene, heart: T.Group) {
             : 0,
       );
     if (!show) return;
-    stop.visible = !!current?.avStop;
+    const infraStop = current && "infraStop" in current && current.infraStop;
+    stop.position.fromArray(infraStop ? branch : av);
+    stop.visible = !!current?.avStop || !!infraStop;
     node.visible = current
       ? current.waiting && !current.blocked
       : ms > p.end && ms < q.start;
     ra(a, !af);
     la(a, !af);
-    bundle(v * 4);
+    bundle(
+      infraStop && a >= 0 ? Math.max(0, Math.min(1, (a - 0.6) / 0.4)) : v * 4,
+    );
     lv((v - 0.25) / 0.75);
     rv((v - 0.25) / 0.75);
   };

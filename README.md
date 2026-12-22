@@ -1,14 +1,14 @@
 # Lub Dub
 
-Explore heart sounds and ECG rhythms in 3D. Pause an ECG wave or heart sound to see which chambers activate, how the valves move and where blood flows. Compare normal heart sounds, aortic stenosis, mitral regurgitation and aortic regurgitation at the same heart rate.
+Explore heart sounds and ECG rhythms in 3D. Pause an ECG wave or heart sound to see which chambers activate, how the valves move and where blood flows. Compare normal heart sounds, aortic stenosis, mitral regurgitation, aortic regurgitation and mitral stenosis at the same heart rate.
 
-**Phase 7 · local educational prototype.** The 12-lead lesson uses a real ECG. The rhythm strips, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. A licence for Lub Dub’s original code has not yet been selected. The model and third-party licences are listed below.
+**Phase 8A · local educational prototype.** The 12-lead lesson uses a real ECG. The rhythm strips, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. A licence for Lub Dub’s original code has not yet been selected. The model and third-party licences are listed below.
 
 ![Aortic stenosis at mid-ejection](docs/heart-explorer.png)
 
 ## Choose a case
 
-Open the case name in the side panel or select **Cases**. The library groups four heart sounds, six ECG rhythms and one recorded 12-lead example. Each entry has a short clue. The small simulated traces show the characteristic shape. The check marks the current selection.
+Open the case name in the side panel or select **Cases**. The library groups five heart sounds, ten ECG rhythms and one recorded 12-lead example. Each entry has a short clue. The small simulated traces show the characteristic shape. The check marks the current selection.
 
 ![Choosing an ECG rhythm](docs/case-library.png)
 
@@ -24,11 +24,21 @@ On a larger screen, the right panel keeps the live explanation and valve or ECG 
 
 On phones and smaller tablets, select the book icon beside the case settings to open the teaching reader. Selecting a landmark closes the reader and pauses the model at that instant. The recorded 12-lead example uses the same teaching structure with shortcuts to the selected lead's closest annotations.
 
-The notes cover the 11 current examples. Their content remains stable throughout playback and is excluded from practice questions until the learner returns to the explorer. Independent clinical review remains pending.
+The notes cover the 16 current examples. Their content remains stable throughout playback and is excluded from practice questions until the learner returns to the explorer. Independent clinical review remains pending.
+
+## New in Phase 8A
+
+- Mitral stenosis illustrates reduced mitral valve opening and diastolic filling, with a generated opening snap, low-pitched rumble and presystolic accentuation. Use Full cycle to hear the complete pattern.
+- Sinus bradycardia and tachycardia illustrate regular conduction at 48 and 120 bpm in the study examples. First-degree AV block has a consistently prolonged PR interval. Mobitz II uses a constant PR for conducted beats and periodic non-conducted P waves, with illustrative infranodal block.
+- Every new example includes teaching notes, landmark shortcuts, comparison links and two assessment questions. The new ECG examples use fixed study rates and distinct practice variants.
+
+![Mitral stenosis during filling](docs/mitral-stenosis.png)
+
+![Mobitz II with a non-conducted P wave](docs/mobitz-ii.png)
 
 ## Practice
 
-Open **Practice** using the graduation cap. Each round starts with identification and ends with a short case and a mechanism question. Choose from six heart sound questions or eight ECG questions. The quiz hides the explorer and its labels until you check an answer. Select **Inspect in lesson** to compare a separate example at the key moment, then **Return to quiz** to resume the same question.
+Open **Practice** using the graduation cap. Each round starts with identification and continues with clinical cases and mechanism questions. Choose from eight heart sound questions or 16 ECG questions. The quiz hides the explorer and its labels until you check an answer. Select **Inspect in lesson** to compare a separate example at the key moment, then **Return to quiz** to resume the same question.
 
 ![Answer feedback after choosing atrial fibrillation on a flutter strip](docs/practice.png)
 
@@ -82,7 +92,7 @@ Run `npm run test:clock` after generating the offline build. The Chrome test com
 
 - `src/clock.ts` anchors playback to the Web Audio clock after sound is enabled. The muted initial view uses monotonic time. Seeking or pausing stops the scheduled source. Switching speed regenerates the synthetic buffer at the new duration while preserving sample pitch. Backgrounding the app or suspending an active audio context pauses playback.
 - `src/cycle.ts` stores events in milliseconds with separate atrial and ventricular timings. The traces start in late filling so P, QRS and T fit in one view. The anatomy uses the start of ventricular contraction as its origin. Conversion helpers connect the two. The chart scales to fit a beat or a strip and is unsuitable for clinical measurements.
-- `src/sound.ts` mixes recorded S1 and S2 excerpts with three generated murmur envelopes. The ECG is deliberately shared across the four cases so the valve comparison isolates the mechanical and acoustic changes.
+- `src/sound.ts` mixes recorded S1 and S2 excerpts with four generated murmur envelopes and an opening snap. The ECG is deliberately shared across the five cases so the valve comparison isolates the mechanical and acoustic changes.
 
 - `src/cycle.ts` maps a normalised cycle to illustrative motion weights, with independent atrial and ventricular motion. It is not a pressure, volume or electrophysiology solver. The initial rate is 72 bpm and playback defaults to half speed. Reduced motion starts paused.
 - `src/main.tsx` drives time independently of rendering. `src/Controls.tsx` shares a case picker and settings across the simulations. `src/Diagram.tsx` reads the same state if anatomy loading or WebGL fails.

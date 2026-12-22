@@ -307,7 +307,7 @@ export function Practice({
               Choose a topic
             </h1>
             <p>
-              Identify a sound or strip, then apply what you heard or saw to two
+              Identify a sound or strip, then apply what you heard or saw to
               short cases.
             </p>
             <div className="topics">

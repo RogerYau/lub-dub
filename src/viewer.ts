@@ -302,12 +302,13 @@ export async function viewer(
         ? beat.murmur(traceAt(p.t) * beat.ms)
         : 0;
     const restricted = !recorded && beat.lesion === "as";
-    contract(f, p.view === "Cutaway", restricted, ar);
+    const stenotic = !recorded && beat.lesion === "ms";
+    contract(f, p.view === "Cutaway", restricted, ar, stenotic);
     flow(f, p.flow && !focus, restricted, leak, ar);
     charge(p.conduction && (recorded?.marked ?? true), p.t, beat, current);
     valve.group.visible = !p.mitral;
     mitral.group.visible = p.mitral;
-    if (p.mitral) mitral.update(f.inflow, leak, p.flow, time);
+    if (p.mitral) mitral.update(f.inflow, leak, p.flow, time, stenotic);
     else valve.update(f.open, restricted, p.flow, time, ar);
     main.r.render(focus ? valveScene : heart, camera);
     if (detail.clientWidth) {

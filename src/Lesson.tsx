@@ -33,6 +33,15 @@ export const lessons = {
     site: "Listen along the left sternal edge with the patient leaning forward in end-expiration.",
     clue: "Find S2 first. The murmur is loudest just after it and fades towards the next S1.",
   },
+  ms: {
+    title: "Mitral stenosis",
+    summary:
+      "After S2, the narrowed mitral leaflets open with a snap. Forward filling produces a low rumble that intensifies with atrial contraction.",
+    timing:
+      "An opening snap followed by a low-pitched diastolic rumble with presystolic accentuation in sinus rhythm.",
+    site: "Listen with the bell lightly applied at the apex, with the patient lying on their left side.",
+    clue: "Listen for the snap after S2 and the rumble growing louder just before the next S1.",
+  },
   mr: {
     title: "Mitral regurgitation",
     summary:
@@ -50,7 +59,9 @@ export function soundAt(beat: Beat, at: number, audible?: CycleEvent) {
       ? "Turbulent flow through the narrowed aortic valve produces an ejection murmur."
       : beat.lesion === "ar"
         ? "Aortic blood returns to the left ventricle through the leaking valve."
-        : "Blood leaking into the left atrium produces a blowing murmur.";
+        : beat.lesion === "ms"
+          ? "Forward flow through the narrowed mitral valve produces a low diastolic rumble."
+          : "Blood leaking into the left atrium produces a blowing murmur.";
   return (
     [audible?.text, murmur && noise].filter(Boolean).join(" ") ||
     "No sound is playing at this point in the simulated beat."
@@ -96,7 +107,7 @@ export function Moment({
         aria-live={playing ? "off" : "polite"}
       >
         {text
-          .split(/\b(S1|S2|QRS|P|T)\b/)
+          .split(/\b(S1|S2|OS|QRS|P|T)\b/)
           .map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part))}
       </span>
     </button>
@@ -105,7 +116,7 @@ export function Moment({
 
 export function ListeningNotes({ beat, at }: { beat: Beat; at: number }) {
   const lesson = lessons[beat.lesion];
-  const ar = beat.lesion === "ar";
+  const ar = beat.lesion === "ar" || beat.lesion === "ms";
   const from = ar ? beat.s2 : beat.close;
   const span = ar ? beat.ms - beat.s2 + beat.close : beat.s2 - beat.close;
   const cursor = (200 * ((at - from + beat.ms) % beat.ms)) / span;
@@ -129,6 +140,15 @@ export function ListeningNotes({ beat, at }: { beat: Beat; at: number }) {
             fill="none"
           />
           <polygon points={outline} fill="currentColor" opacity=".78" />
+          {beat.lesion === "ms" && (
+            <line
+              x1={(200 * (beat.snap - from)) / span}
+              x2={(200 * (beat.snap - from)) / span}
+              y1="3"
+              y2="37"
+              stroke="currentColor"
+            />
+          )}
           {cursor > 0 && cursor < 200 && (
             <line
               stroke="#fff"

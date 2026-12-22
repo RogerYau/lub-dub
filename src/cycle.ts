@@ -44,7 +44,7 @@ export function sample(t: number, bpm: number) {
 }
 export type View = "Exterior" | "Cutaway" | "Valve";
 export type Frame = ReturnType<typeof sample>;
-export type Lesion = "normal" | "as" | "mr" | "ar";
+export type Lesion = "normal" | "as" | "mr" | "ar" | "ms";
 export interface Playback {
   t: number;
   playing: boolean;
@@ -75,7 +75,7 @@ export function traceAt(t: number) {
 export function poseAt(x: number) {
   return (x + 1 - onset) % 1;
 }
-export type Mark = "P" | "QRS" | "T" | "S1" | "S2";
+export type Mark = "P" | "QRS" | "T" | "S1" | "S2" | "OS";
 export interface CycleEvent {
   id: Mark;
   start: number;
@@ -140,10 +140,32 @@ export function normalBeat(bpm: number, lesion: Lesion = "normal") {
     },
   ];
   const opening = close + ms * phases(bpm)[1];
+  const filling = close + ms * phases(bpm)[3];
+  const snap = filling + 12;
+  if (lesion === "ms")
+    events.push({
+      id: "OS",
+      start: snap - 4,
+      peak: snap,
+      end: snap + 23,
+      chamber: "valves",
+      text: "The narrowed mitral leaflets tense abruptly as they open, producing an opening snap.",
+    });
   // Classic teaching examples. Leave a short quiet interval before S2 in AS.
   const start = lesion === "as" ? opening : events[3].start;
   const end = lesion === "as" ? s2 - (s2 - opening) * 0.07 : s2;
   function murmur(at: number) {
+    if (lesion === "ms") {
+      const elapsed = (at - snap + ms) % ms;
+      const duration = ms - snap + close;
+      if (elapsed >= duration) return 0;
+      const u = elapsed / duration;
+      return (
+        smooth(elapsed / 26) *
+        (0.62 - 0.32 * u + 0.63 * smooth((u - 0.72) / 0.25)) *
+        smooth((duration - elapsed) / 12)
+      );
+    }
     if (lesion === "ar") {
       const diastole = ms - s2 + close;
       const u = ((at - s2 + ms) % ms) / diastole;
@@ -155,14 +177,16 @@ export function normalBeat(bpm: number, lesion: Lesion = "normal") {
       ? Math.sin(Math.PI * u) ** 1.4
       : smooth(u / 0.055) * smooth((1 - u) / 0.055);
   }
-  return { ms, events, close, s2, opening, lesion, murmur };
+  return { ms, events, close, s2, opening, filling, snap, lesion, murmur };
 }
 export type Beat = ReturnType<typeof normalBeat>;
 export function studyPose(beat: Beat) {
   const at =
-    beat.lesion === "ar"
-      ? (beat.s2 + 0.24 * (beat.ms - beat.s2 + beat.close)) % beat.ms
-      : (beat.opening + beat.s2) / 2;
+    beat.lesion === "ms"
+      ? (beat.snap + 0.35 * (beat.ms - beat.snap + beat.close)) % beat.ms
+      : beat.lesion === "ar"
+        ? (beat.s2 + 0.24 * (beat.ms - beat.s2 + beat.close)) % beat.ms
+        : (beat.opening + beat.s2) / 2;
   return poseAt(at / beat.ms);
 }
 export function loopRange(beat: Beat, loop: Repeat): [number, number] {
@@ -185,10 +209,14 @@ export function ecgAt(beat: Beat, ms: number) {
 export function describe(t: number, beat: Beat, preferSound: boolean) {
   const at = traceAt(t) * beat.ms;
   const markers = beat.events.filter((e) => at >= e.start && at <= e.end);
-  return markers.find((e) => (e.chamber === "valves") === preferSound);
+  return markers
+    .filter((e) => (e.chamber === "valves") === preferSound)
+    .sort((a, b) => Math.abs(a.peak - at) - Math.abs(b.peak - at))[0];
 }
 
 export function mechanics(i: number, lesion: Lesion) {
+  if (lesion === "ms" && i >= 3)
+    return "Forward flow through the narrowed mitral opening produces a rumble during ventricular filling.";
   if (lesion === "ar" && i >= 2)
     return "As the ventricles relax and fill, some aortic blood returns through the incomplete seal.";
   if (lesion === "mr" && i <= 1)
@@ -225,10 +253,24 @@ export function electricalState(beat: Beat, at: number) {
 
 // The ECG clock spans a whole strip. Event times are absolute simulated ms.
 // An atrial impulse is independent of whether a ventricular response follows.
-export type Rhythm = "sinus" | "mobitz" | "af" | "flutter" | "svt" | "complete";
+export type Rhythm =
+  | "sinus"
+  | "brady"
+  | "tachy"
+  | "first"
+  | "mobitz"
+  | "mobitz2"
+  | "af"
+  | "flutter"
+  | "svt"
+  | "complete";
 // These examples have fixed ventricular rates to preserve the teaching pattern.
 // Each column is an independent arrangement for study or for practice.
 const fixed: Partial<Record<Rhythm, number[]>> = {
+  brady: [48, 52, 44],
+  tachy: [120, 110, 125],
+  first: [72, 66, 78],
+  mobitz2: [72, 66, 78],
   flutter: [75, 72, 78],
   svt: [168, 160, 176],
   complete: [44, 48, 42],
@@ -253,6 +295,15 @@ export function makeStrip(requested: number, rhythm: Rhythm, variant = 0) {
   const base = normalBeat(bpm);
   const { ms } = base;
   const [p, q, t, s1, s2] = base.events;
+  const sinusPattern = [
+    "sinus",
+    "brady",
+    "tachy",
+    "first",
+    "mobitz",
+    "mobitz2",
+  ].includes(rhythm);
+  const dropped = rhythm === "mobitz" || rhythm === "mobitz2";
   // AF intervals average one nominal cycle, including across the loop.
   const lengths =
     rhythm === "af"
@@ -262,7 +313,7 @@ export function makeStrip(requested: number, rhythm: Rhythm, variant = 0) {
           [1.2, 0.89, 1.12, 0.8, 0.95, 1.04],
         ][variant]
       : (Array(
-          rhythm === "mobitz"
+          dropped
             ? 8
             : rhythm === "complete"
               ? 5
@@ -283,14 +334,19 @@ export function makeStrip(requested: number, rhythm: Rhythm, variant = 0) {
     const end = start + scale * ms;
     const slot: Slot = { index, start, end };
     slots.push(slot);
-    if (rhythm === "sinus" || rhythm === "mobitz") {
+    if (sinusPattern) {
       slot.p = shift(
         p,
-        start + (rhythm === "mobitz" ? ms * 0.04 - p.start : 0),
+        start + (dropped || rhythm === "first" ? ms * 0.04 - p.start : 0),
       );
+      if (rhythm === "tachy") {
+        slot.p.start = start + q.start - 125;
+        slot.p.peak = slot.p.start + 40;
+        slot.p.end = slot.p.start + 80;
+      }
       events.push(slot.p);
     }
-    if (rhythm !== "mobitz" || index % 4 !== 3) {
+    if (!dropped || index % 4 !== 3) {
       let close = start + base.close;
       if (rhythm === "mobitz") {
         // Shorten the illustrative delays at faster atrial rates.
@@ -301,6 +357,10 @@ export function makeStrip(requested: number, rhythm: Rhythm, variant = 0) {
         ][index % 4];
         close = slot.p!.start + pr + (base.close - q.start);
       }
+      if (rhythm === "first" || rhythm === "mobitz2") {
+        const pr = rhythm === "first" ? 260 + variant * 20 : 160 + variant * 10;
+        close = slot.p!.start + pr + (base.close - q.start);
+      }
       if (rhythm === "af" || rhythm === "svt" || rhythm === "flutter")
         close = start + 0.154 * ms;
       const delta = close - base.close;
@@ -308,6 +368,7 @@ export function makeStrip(requested: number, rhythm: Rhythm, variant = 0) {
       const recovery = Math.min(base.s2 + delta, end - (s2.end - s2.start) - 1);
       slot.close = close;
       slot.q = shift(q, delta);
+      if (rhythm === "tachy") slot.q.end = slot.q.start + 82;
       slot.t = shift(t, recovery - base.s2);
       slot.s1 = shift(s1, delta);
       slot.s2 = shift(s2, recovery - base.s2);
@@ -334,6 +395,15 @@ export function makeStrip(requested: number, rhythm: Rhythm, variant = 0) {
   );
   return {
     bpm,
+    atrialBpm:
+      rhythm === "complete"
+        ? (60000 * independent.length) / start
+        : rhythm === "flutter"
+          ? bpm * 4
+          : rhythm === "af" || rhythm === "svt"
+            ? undefined
+            : bpm,
+    ventricularBpm: (60000 * conducted.length) / start,
     rhythm,
     slots,
     events,
@@ -396,11 +466,11 @@ function flutterPhase(strip: Strip, at: number) {
 }
 export function studyWave(strip: Strip) {
   const e =
-    strip.rhythm === "mobitz"
+    strip.rhythm === "mobitz" || strip.rhythm === "mobitz2"
       ? strip.slots[3].p!
       : strip.rhythm === "complete"
         ? strip.independent[1]
-        : strip.rhythm === "sinus"
+        : ["sinus", "brady", "tachy", "first"].includes(strip.rhythm)
           ? strip.slots[1].p!
           : strip.slots[2].q!;
   return stripPose(strip, e.peak);
@@ -456,13 +526,15 @@ export function stripState(strip: Strip, at: number) {
   const avStop = complete
     ? !!p && at >= p.peak && at < p.end + 75
     : blocked && at >= p!.start;
+  const infraStop = strip.rhythm === "mobitz2" && avStop;
   return {
     slot,
     af: strip.rhythm === "af",
     frame,
     blocked,
     waiting,
-    avStop,
+    avStop: avStop && !infraStop,
+    infraStop,
     a,
     v,
     recovery,
@@ -574,6 +646,13 @@ export function assessmentRate(variant: number, id: string) {
 export function teachingLandmarks(beat: Beat, strip?: Strip) {
   const beatMark = (id: Mark) =>
     poseAt(beat.events.find((e) => e.id === id)!.peak / beat.ms);
+  if (!strip && beat.lesion === "ms")
+    return [
+      { label: "S1", pose: beatMark("S1") },
+      { label: "S2", pose: beatMark("S2") },
+      { label: "Opening snap", pose: beatMark("OS") },
+      { label: "Diastolic rumble", pose: studyPose(beat) },
+    ];
   if (!strip && beat.lesion === "ar")
     return [
       { label: "S1", pose: beatMark("S1") },
@@ -595,6 +674,28 @@ export function teachingLandmarks(beat: Beat, strip?: Strip) {
   });
   const first = strip.slots[0];
   switch (strip.rhythm) {
+    case "brady":
+    case "tachy":
+      return [
+        mark("P", first.p!),
+        mark("QRS", first.q!),
+        mark("Next QRS", strip.slots[1].q!),
+      ];
+    case "first":
+      return [
+        mark("P", first.p!),
+        {
+          label: "Long PR",
+          pose: stripPose(strip, (first.p!.end + first.q!.start) / 2),
+        },
+        mark("QRS", first.q!),
+      ];
+    case "mobitz2":
+      return [
+        mark("Conducted P", strip.slots[2].p!),
+        mark("Blocked P wave", strip.slots[3].p!),
+        mark("Next QRS", strip.slots[4].q!),
+      ];
     case "sinus":
       return [mark("P", first.p!), mark("QRS", first.q!), mark("T", first.t!)];
     case "mobitz":

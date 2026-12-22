@@ -234,7 +234,7 @@ function App() {
     const strip = clock.strip!;
     if (!p.playing)
       seek(
-        strip.fixed
+        strip.fixed || rhythm === "mobitz2" || rhythm === "first"
           ? studyWave(strip)
           : stripPose(
               strip,
@@ -500,6 +500,8 @@ function App() {
     set({ t: studyPose(clock.beat), playing: false });
   }
   const ar = p.lesion === "ar";
+  const ms = p.lesion === "ms";
+  const diastolic = ar || ms;
 
   const valveName = p.mitral ? "Mitral valve" : "Aortic valve";
   const mechanical = current?.blocked
@@ -513,15 +515,16 @@ function App() {
     if (p.rhythm) mode(true);
     set({
       lesion,
-      mitral: lesion === "mr" || (lesion === "normal" && p.mitral),
+      mitral:
+        lesion === "mr" || lesion === "ms" || (lesion === "normal" && p.mitral),
     });
   }
   function loopSounds() {
     set({
       playing: false,
-      t: poseAt(loopRange(clock.beat, "systole")[0]),
+      t: poseAt(loopRange(clock.beat, diastolic ? "cycle" : "systole")[0]),
     });
-    clock.repeat(ar ? "cycle" : "systole");
+    clock.repeat(diastolic ? "cycle" : "systole");
     set({ playing: true });
     void clock.sound(true).then(refresh);
   }
@@ -763,23 +766,31 @@ function App() {
                 <div className="quick">
                   <button
                     title={
-                      ar ? "Pause in early diastole" : "Pause at mid-ejection"
+                      ms
+                        ? "Pause during mitral filling"
+                        : ar
+                          ? "Pause in early diastole"
+                          : "Pause at mid-ejection"
                     }
                     aria-label={
-                      ar ? "Pause in early diastole" : "Pause at mid-ejection"
+                      ms
+                        ? "Pause during mitral filling"
+                        : ar
+                          ? "Pause in early diastole"
+                          : "Pause at mid-ejection"
                     }
                     onClick={peak}
                   >
                     <Scan size={15} />
-                    {ar ? "Diastole" : "Ejection"}
+                    {ms ? "Filling" : ar ? "Diastole" : "Ejection"}
                   </button>
                   <button
-                    title={ar ? "Full cycle" : "Loop S1–S2"}
-                    aria-label={ar ? "Full cycle" : "Loop S1–S2"}
+                    title={diastolic ? "Full cycle" : "Loop S1–S2"}
+                    aria-label={diastolic ? "Full cycle" : "Loop S1–S2"}
                     onClick={loopSounds}
                   >
                     <AudioLines size={15} />
-                    {ar ? "Full cycle" : "Loop S1–S2"}
+                    {diastolic ? "Full cycle" : "Loop S1–S2"}
                   </button>
                 </div>
               </div>
@@ -1007,10 +1018,10 @@ function App() {
           </div>
           <label className="rate">
             <span>
-              {strip?.fixed
-                ? "Fixed rate"
-                : p.rhythm === "mobitz"
-                  ? "Atrial rate"
+              {p.rhythm === "mobitz" || p.rhythm === "mobitz2"
+                ? "Atrial rate"
+                : strip?.fixed
+                  ? "Fixed rate"
                   : p.rhythm === "af"
                     ? "Mean rate"
                     : "Heart rate"}
@@ -1022,7 +1033,7 @@ function App() {
               </strong>
               <input
                 aria-label={
-                  p.rhythm === "mobitz"
+                  p.rhythm === "mobitz" || p.rhythm === "mobitz2"
                     ? "Atrial rate"
                     : p.rhythm === "af"
                       ? "Mean heart rate"
@@ -1077,7 +1088,7 @@ function App() {
         </IconButton>
         <div className="eyebrow">
           At {Math.round(at)} ms ·{" "}
-          {p.rhythm === "mobitz"
+          {p.rhythm === "mobitz" || p.rhythm === "mobitz2"
             ? "Atrial rate "
             : p.rhythm === "af"
               ? "Mean rate "
@@ -1098,7 +1109,9 @@ function App() {
             <p>
               {p.mitral
                 ? state.inflow > 0
-                  ? "The mitral valve opens to let blood fill the left ventricle."
+                  ? ms
+                    ? "The restricted mitral valve limits forward flow during filling."
+                    : "The mitral valve opens to let blood fill the left ventricle."
                   : p.lesion === "mr" && state.i < 2
                     ? "The leaflets fail to meet. Turn on blood flow to follow the pink arrows back to the left atrium."
                     : "The mitral valve is closed."
@@ -1154,18 +1167,18 @@ function App() {
           Select the case name to choose a heart sound or ECG rhythm. Use the
           arrows beside the count to compare adjacent cases. The sliders button
           opens playback settings. On smaller screens the book icon opens
-          teaching notes. Flutter, SVT and complete heart block use fixed
-          ventricular rates. Choose a numbered impulse below the timeline, then
-          P, QRS or T to pause on a wave. The skip controls step through waves.
-          The sound trace follows conducted beats. Press Explain to compare
-          intervals.
+          teaching notes. Sinus bradycardia, sinus tachycardia, flutter, SVT and
+          complete heart block use fixed ventricular rates. Choose a numbered
+          impulse below the timeline, then P, QRS or T to pause on a wave. The
+          skip controls step through waves. The sound trace follows conducted
+          beats. Press Explain to compare intervals.
         </p>
         <p>
-          Mobitz I uses the atrial rate. A red cross marks the blocked impulse.
-          AF uses the mean ventricular rate and amber shading shows disorganised
-          atrial activation. The strips repeat and illustrate a single lead.
-          Heart sounds mode returns to a separate sinus beat for valve
-          comparisons.
+          Mobitz I and Mobitz II use the atrial rate. A red cross marks the
+          blocked impulse. AF uses the mean ventricular rate and amber shading
+          shows disorganised atrial activation. The strips repeat and illustrate
+          a single lead. Heart sounds mode returns to a separate sinus beat for
+          valve comparisons.
         </p>
         <p>
           Select <b>Listen</b> for audio. The gold trace shows the played
@@ -1204,8 +1217,8 @@ function App() {
           Normal with aortic stenosis (AS) or mitral regurgitation (MR). Pink
           arrows show backward flow in MR and aortic regurgitation (AR). Tap the
           valve image to enlarge it. Returning to Normal keeps the same valve in
-          view. Loop S1–S2 replays systole at your selected speed. For AR, loop
-          the full cycle to hear diastole.
+          view. Loop S1–S2 replays systole at your selected speed. For AR and
+          MS, loop the full cycle to hear diastole.
         </p>
         <p>
           If the 3D model cannot load, a simplified 2D diagram shows the same
