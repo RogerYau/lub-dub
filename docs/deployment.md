@@ -1,6 +1,6 @@
-# Running locally and publishing later
+# Running locally and publishing the prototype
 
-The app is local. This repository has no active deployment workflow. The app uses relative paths and needs a static host. It has no application server, user accounts or secrets.
+The app runs locally and can be deployed as a public educational-prototype demo on GitHub Pages. It uses relative paths and a static host, with no application server, user accounts or secrets.
 
 ## Local rehearsal
 
@@ -30,56 +30,16 @@ LUB_DUB_URL=http://127.0.0.1:4188/lub-dub/ node tests/controls.mjs
 
 Confirm that the model loads in 3D, the heart sounds play after a user gesture and a refresh keeps the correct URL. Test offline use separately by opening the standalone HTML with networking disabled. Stop the local server with Control-C.
 
-## Optional GitHub Pages deployment
+## GitHub Pages
 
-[GitHub Pages supports public repositories on GitHub Free](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site). For the existing repository the expected project path is `/lub-dub/`. The [Vite deployment guide](https://vite.dev/guide/static-deploy.html) covers project paths. The current relative base works at that path. Publishing makes the interactive app publicly accessible.
+Original software is licensed under PolyForm Noncommercial 1.0.0. The current adapted BodyParts3D geometry is distributed under CC BY 4.0. Preserve the licence and attribution of every third-party asset and historically licensed documentation image when preparing a release. See the [asset provenance register](asset-provenance.md). The configured project URL is [rogeryau.github.io/lub-dub](https://rogeryau.github.io/lub-dub/). Clinical review, learner evaluation and physical-device validation remain pending.
 
-1. Review the [release checklist](verification.md), outstanding clinical and device checks, licence decision and attribution requirements with the project owner. Keep the educational prototype disclosure in the app.
-2. Once publication is authorised, push the reviewed source to the default branch. In the repository settings, open **Pages** and select **GitHub Actions** as the source.
-3. Copy the following example to `.github/workflows/pages.yml` and commit it on the default branch. This example uses a manual trigger. Review the [GitHub Pages workflow guidance](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) when enabling it.
+The [Publish Lub Dub workflow](../.github/workflows/pages.yml) is manually triggered on the default branch. It installs the pinned dependencies, runs the Node and standalone browser suites, and publishes only the production files, original software licence and third-party notices. The optional standalone HTML is available from a local build. The Guide links to the corresponding tagged source.
 
-```yaml
-name: Publish Lub Dub
-on:
-  workflow_dispatch:
-permissions:
-  contents: read
-concurrency:
-  group: pages
-  cancel-in-progress: false
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm test
-      - run: npm run offline
-      - run: npm run test:browser
-      - run: rm dist/Lub-Dub.html
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: dist
-  deploy:
-    needs: build
-    permissions:
-      pages: write
-      id-token: write
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.publish.outputs.page_url }}
-    steps:
-      - id: publish
-        uses: actions/deploy-pages@v4
-```
+1. Complete the [verification record](verification.md) for the version being published. Commit and tag the reviewed source.
+2. In GitHub **Settings → Pages**, select **GitHub Actions** as the source if it is not already configured.
+3. In **Actions**, choose **Publish Lub Dub**, then **Run workflow** on the default branch. Check that the build and deploy jobs succeed. The [GitHub Pages workflow guidance](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) describes these actions.
+4. Open the public URL in a fresh browser session. Confirm the model, CSS, JavaScript and credits load, test playback, mobile orientation, practice scoring and a hard refresh. A new origin has its own local progress.
+5. If checks fail, use **Settings → Pages → Unpublish site** or restore the last tested revision and run the workflow again.
 
-4. In **Actions**, choose **Publish Lub Dub**, then **Run workflow** on the reviewed default branch. Check the URL printed by the deploy job. Never upload the repository root as the site.
-5. Before sharing, repeat the local checks against that URL in a fresh browser profile. Check CSS, JavaScript and `heart.glb` in the network panel. Check the Guide credits, mobile orientation, practice scoring and a hard refresh. A new origin has its own local progress.
-6. If checks fail, use **Settings → Pages → Unpublish site** or restore the last tested revision and run the workflow again. Keep the public link unannounced until checks pass.
-
-This workflow is documentation only. The local rehearsal does not test GitHub permissions, Actions runners or live hosting.
+Publication makes the interactive educational prototype accessible to anyone with the URL. The source-available licence, source-linked release, model and data attribution, and existing educational disclosures will be included.

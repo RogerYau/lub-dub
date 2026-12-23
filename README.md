@@ -2,9 +2,11 @@
 
 Explore heart sounds and ECG rhythms in 3D. Pause an ECG wave or heart sound to see which chambers activate, how the valves move and where blood flows. Compare normal heart sounds, aortic stenosis, mitral regurgitation, aortic regurgitation and mitral stenosis at the same heart rate.
 
-**Phase 10 · local educational prototype.** The recorded 12-lead lesson uses a real ECG. The rhythm strips, additional 12-lead views, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. A licence for Lub Dub’s original code has not yet been selected. The model and third-party licences are listed below.
+**Educational prototype · Phase 11.** The recorded 12-lead lesson uses a real ECG. The rhythm strips, additional 12-lead views, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. Lub Dub’s original software is licensed under PolyForm Noncommercial 1.0.0. The current model is adapted directly from BodyParts3D under CC BY 4.0. Historical screenshots document earlier versions of the prototype. The individual asset licences are listed below.
 
-![Aortic stenosis at mid-ejection](docs/heart-explorer.png)
+![Aortic stenosis at mid-ejection with the BodyParts3D heart](docs/bodyparts3d-heart.png)
+
+**34 lessons** (33 simulated, one recorded) · **80 practice and exam questions** · browser-based and offline. Read the [portfolio case study](docs/portfolio.md), [asset provenance](docs/asset-provenance.md) or [run locally](#run).
 
 ## Choose a case
 
@@ -135,7 +137,7 @@ See the [lesson notes](docs/heart-sounds.md) for the simulated timings, sources 
 
 ## Verify and contribute
 
-See the [verification record](docs/verification.md), [contribution guide](CONTRIBUTING.md) and [local rehearsal and optional deployment instructions](docs/deployment.md). The prototype is local. No publishing workflow runs on a commit. See the [roadmap for Phases 8–11](docs/roadmap.md).
+See the [verification record](docs/verification.md), [contribution guide](CONTRIBUTING.md) and [local rehearsal and deployment instructions](docs/deployment.md). Run the app locally or visit the [public educational prototype](https://rogeryau.github.io/lub-dub/). GitHub Pages is published via a manually triggered workflow. See the [roadmap for Phases 8–11](docs/roadmap.md).
 
 ## Synchronisation tests
 
@@ -150,23 +152,28 @@ Run `npm run test:clock` after generating the offline build. The Chrome test com
 - `src/cycle.ts` maps a normalised cycle to illustrative motion weights, with independent atrial and ventricular motion. It is not a pressure, volume or electrophysiology solver. The initial rate is 72 bpm and playback defaults to half speed. Reduced motion starts paused.
 - `src/main.tsx` drives time independently of rendering. `src/Controls.tsx` shares a case picker and settings across the simulations. `src/Diagram.tsx` reads the same state if anatomy loading or WebGL fails.
 - `src/viewer.ts` manages two WebGL surfaces, the camera and projected landmarks. `src/anatomy.ts` applies relative morph targets, an anterior section plane and directional markers. A section can expose uncapped edges. Labels are teaching landmarks and can overlap or be occluded at unusual angles.
-- The source includes three aortic and three pulmonary leaflets, but only three atrioventricular leaflet meshes in total. The mitral and tricuspid valves are incomplete. Chamber deformation and leaflet travel are approximations.
+- The BodyParts3D model provides three aortic, three pulmonary, two mitral and three tricuspid leaflets. The source ventricular cavities are adapted into illustrative ventricular walls. Chamber deformation, wall thickness and leaflet travel are approximations.
 - `src/valve.ts` generates separate three-cusp aortic and two-leaflet mitral study models with fixed attachment curves. Restriction changes excursion and texture, with no severity scale or measured pressure gradient. It is not a patient-specific zoom of the asset.
 - Verify the opening motion, labels and timing with a clinician before teaching. An actual phone rotation test with flow enabled, a recording and an uncoached learner comparison are outstanding. Record device, browser, frame rate and clarity, with a proposed target of at least 30 fps. The browser tests emulate screen sizes only.
 
 ## Rebuild the anatomy
 
-The bundled `public/heart.glb` contains 41 structures and approximately 140,000 triangles. Its x-axis points to the patient's left, y superiorly and z anteriorly. To regenerate it use the [pinned atlas archive](https://github.com/Z-Anatomy/Models-of-human-anatomy/blob/bb293be456f6d2245191f37752d14ec76894740d/Z-Anatomy.zip). Verify the ZIP SHA-256 as `e029688545627bd0214b269e1063143abb580aad72b2c2445d6d8a9a0d9da736`. Extract Z-Anatomy/Startup.blend without installing the template. With Blender's Python module (tested with bpy 5.3.1), run `python tools/extract_heart.py /path/to/Startup.blend public/heart.glb`. The script disables embedded scripts. Review any geometry or name changes against the hard-coded teaching landmarks.
+The bundled `public/heart.glb` uses BodyParts3D v4.0 cardiovascular elements. Its x-axis points to the patient's left, y superiorly and z anteriorly. To regenerate it, download the [original BodyParts3D v4.0 99% OBJ archive](https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/partof_BP3D_4.0_obj_99.zip) and run the dependency-free Python 3 extractor from the project directory.
+
+```sh
+python3 tools/extract_heart.py /path/to/partof_BP3D_4.0_obj_99.zip public/heart.glb
+```
+
+The extractor also accepts a directory of original `FJ*.obj` element files. The selected element IDs, coordinate transform, vessel truncation and illustrative ventricular-wall construction are defined in [the script](tools/extract_heart.py). Keep the source archive outside the repository. Review geometry or name changes against the teaching landmarks and rerun the model and browser checks.
 
 ## Credits and release status
 
-The adapted model is distributed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Credit Z-Anatomy by Gauthier Kervyn and contributors and BodyParts3D by Kousaku Okubo and the Database Center for Life Science. The extraction isolates the heart, trims vessels, adds wall thickness, reduces geometry and changes materials. Lub Dub adds animation and viewing overlays. See the [atlas licensing guidance](https://docs.google.com/document/d/1peWW_7IiVgTTAwcI_auv38YSJ6qGWRuTMxzzhkRpXIk/edit?tab=t.0) and [project repository](https://github.com/Z-Anatomy/Models-of-human-anatomy).
+The current model is adapted directly from [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/desc.html). BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International. The [official licence](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html) and [26 November 2026 notice](https://dbarchive.biosciencedbc.jp/update_histories/180) confirm that the downloads are now covered by [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), including OBJ files with older CC BY-SA 2.1 Japan headers. Lub Dub adapts the geometry and materials and adds illustrative motion and viewing overlays.
 
-The [original atlas revision](https://github.com/Z-Anatomy/Models-of-human-anatomy/blob/bb293be456f6d2245191f37752d14ec76894740d/Readme.md) requests these credits.
-
-- BodyParts3D – The Database Center for Life Science – [CC BY-SA 2.1 Japan](https://creativecommons.org/licenses/by-sa/2.1/jp/)
-- Z-Anatomy – The libre 3D atlas of anatomy – [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-
-The adapted GLB and rendered anatomy screenshots remain under CC BY-SA 4.0. The open source dependencies and fonts retain the licences in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt). Preserve these notices when sharing builds.
+Historical screenshots in this README and its supporting documentation show the earlier model adapted from [Z-Anatomy by Gauthier Kervyn and contributors](https://github.com/Z-Anatomy/Models-of-human-anatomy/tree/bb293be456f6d2245191f37752d14ec76894740d), based on BodyParts3D by Kousaku Okubo and the Database Center for Life Science. Those rendered anatomy images are available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and retain the original atlas's [BodyParts3D CC BY-SA 2.1 Japan](https://creativecommons.org/licenses/by-sa/2.1/jp/) credit. The [asset provenance register](docs/asset-provenance.md) lists asset-specific attribution, source licence details and open rights questions. The open source dependencies and fonts retain the licences in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt). Preserve the relevant notices when sharing builds or images.
 
 See [ECG waves](https://www.msdmanuals.com/professional/multimedia/image/electrocardiography-ecg-waves) and [heart sound timing](https://pmc.ncbi.nlm.nih.gov/articles/PMC7199391/). Further educational references include [Physiology, Cardiac Cycle](https://www.ncbi.nlm.nih.gov/books/NBK459327/) and [Aortic Stenosis Overview](https://www.heart.org/en/health-topics/heart-valve-problems-and-disease/heart-valve-problems-and-causes/problem-aortic-valve-stenosis).
+
+## Original software licence
+
+Copyright © 2026 Roger Yau. Lub Dub’s original software is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE), which permits noncommercial purposes and the other purposes specified in its terms, including qualifying personal and organisational uses. Uses outside the permitted purposes require separate permission. Redistribution requires preserving the original-software terms (or their URL) and Required Notice. The current adapted model remains CC BY 4.0. Historical Z-Anatomy-derived anatomy screenshots remain CC BY-SA 4.0. PhysioNet source material and dependencies retain their individual licences. See the [third-party notices](THIRD_PARTY_NOTICES.txt) and [asset provenance](docs/asset-provenance.md). The Guide in the app includes the licence, credits, and a link to the corresponding tagged source.

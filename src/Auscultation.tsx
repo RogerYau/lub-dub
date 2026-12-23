@@ -80,6 +80,7 @@ export function Auscultation({
         <div className="ausc-layout">
           <div
             className="ausc-chest"
+            role="group"
             aria-label="Anterior chest, patient’s right on the left"
           >
             <svg viewBox="0 0 200 200" aria-hidden="true">
@@ -120,7 +121,7 @@ export function Auscultation({
                     key={site.id}
                     style={{ left: x + "%", top: y + "%" }}
                     title={site.name}
-                    aria-label={site.name + " listening site"}
+                    aria-label={`${index + 1}. ${site.name} listening site`}
                     aria-pressed={listening.site === site.id}
                     onClick={() => select(site.id)}
                   >

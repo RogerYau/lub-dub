@@ -44,7 +44,7 @@ export interface Teaching {
 }
 
 const merck =
-  "https://www.merckmanuals.com/professional/cardiovascular-disorders/";
+  "https://www.msdmanuals.com/professional/cardiovascular-disorders/";
 const auscultation = {
   title: "Merck Manual — Cardiac auscultation",
   url: merck + "approach-to-the-cardiac-patient/cardiac-auscultation",
@@ -747,7 +747,7 @@ export const teaching: Record<TeachingId, Teaching> = {
         detail: "Irregular waves of varying shape and amplitude.",
       },
       { label: "QRS", detail: "No discrete, recurring QRS complexes." },
-      { label: "Intervals", detail: "PR and RR intervals cannot be measured." },
+      { label: "Intervals", detail: "No discrete P waves or QRS complexes for PR or RR measurement." },
       {
         label: "Circulation",
         detail: "True ventricular fibrillation causes cardiac arrest.",
@@ -855,10 +855,9 @@ export const teaching: Record<TeachingId, Teaching> = {
     },
     sources: [
       {
-        title: "Merck Manual — Cardiovascular examination",
+        title: "MSD Manual — Cardiac auscultation",
         url:
-          merck +
-          "approach-to-the-cardiac-patient/introduction-to-the-cardiac-patient",
+          merck + "approach-to-the-cardiac-patient/cardiac-auscultation",
       },
     ],
   },
@@ -887,10 +886,9 @@ export const teaching: Record<TeachingId, Teaching> = {
     },
     sources: [
       {
-        title: "Merck Manual — Cardiovascular examination",
+        title: "MSD Manual — Cardiac auscultation",
         url:
-          merck +
-          "approach-to-the-cardiac-patient/introduction-to-the-cardiac-patient",
+          merck + "approach-to-the-cardiac-patient/cardiac-auscultation",
       },
     ],
   },
@@ -923,10 +921,9 @@ export const teaching: Record<TeachingId, Teaching> = {
     },
     sources: [
       {
-        title: "Merck Manual — Cardiovascular examination",
+        title: "MSD Manual — Cardiac auscultation",
         url:
-          merck +
-          "approach-to-the-cardiac-patient/introduction-to-the-cardiac-patient",
+          merck + "approach-to-the-cardiac-patient/cardiac-auscultation",
       },
     ],
   },
@@ -955,10 +952,9 @@ export const teaching: Record<TeachingId, Teaching> = {
     },
     sources: [
       {
-        title: "Merck Manual — Cardiovascular examination",
+        title: "MSD Manual — Cardiac auscultation",
         url:
-          merck +
-          "approach-to-the-cardiac-patient/introduction-to-the-cardiac-patient",
+          merck + "approach-to-the-cardiac-patient/cardiac-auscultation",
       },
     ],
   },
@@ -993,10 +989,9 @@ export const teaching: Record<TeachingId, Teaching> = {
     },
     sources: [
       {
-        title: "Merck Manual — Cardiovascular examination",
+        title: "MSD Manual — Cardiac auscultation",
         url:
-          merck +
-          "approach-to-the-cardiac-patient/introduction-to-the-cardiac-patient",
+          merck + "approach-to-the-cardiac-patient/cardiac-auscultation",
       },
     ],
   },

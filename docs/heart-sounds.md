@@ -34,7 +34,7 @@ The opening snap is a short generated impulse timed after S2 as the narrowed val
 
 ## Right-sided valve and extra sound examples
 
-The tricuspid detail is a simplified three-leaflet model. The pulmonary detail reuses the three-cusp semilunar valve mechanism with pulmonary labels and restricted opening. Pink arrows indicate regurgitant flow. The cutaway atlas has incomplete atrioventricular leaflet geometry, so the detailed models are separate schematics.
+The tricuspid detail is a simplified three-leaflet model. The pulmonary detail reuses the three-cusp semilunar valve mechanism with pulmonary labels and restricted opening. Pink arrows indicate regurgitant flow. The BodyParts3D cutaway has individual valve leaflet meshes. The detailed valve studies use separate schematics with illustrative motion.
 
 S3 and S4 are independent generated low-frequency impulses with no murmur envelope. Their timing and audio wrap around the shared cycle while playback retains the original event pitch. The model illustrates the relevant filling phase without estimating compliance. The right-sided murmur examples describe respiratory clues in text. Dynamic respiratory modelling is planned for Phase 9.
 
@@ -56,6 +56,6 @@ The [24 kHz audio mix](audio.md) uses recorded heart sounds and simulated turbul
 ## Review record
 
 - **Engineering** • Automated checks cover phase selection, murmur boundaries, sample levels, matching playback position and explanation changes. A browser test cannot assess timbre on a phone speaker.
-- **Clinical reviewer** • Unassigned. Review pending. Check the leaflet excursion, direction of flow, landmarks, timing, tone and wording against reference recordings and the clinical reading above. The mitral detail is a separate two-leaflet schematic. The atlas has incomplete atrioventricular leaflets.
+- **Clinical reviewer** • Unassigned. Review pending. Check the leaflet excursion, direction of flow, landmarks, timing, tone and wording against reference recordings and the clinical reading above. The mitral detail is a separate two-leaflet schematic. The BodyParts3D cutaway includes individual atrioventricular leaflets with illustrative motion.
 - **Learner review** • Pending. Ask a learner to locate each murmur, name the valve and describe the timing without prompts. Record missed distinctions and any controls they could not find.
 - **Distractors** • See [practice cases](../src/questions.ts) for alternative diagnoses and mechanism questions.

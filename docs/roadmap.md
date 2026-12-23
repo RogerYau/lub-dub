@@ -1,6 +1,6 @@
 # Lub Dub roadmap
 
-Lub Dub is a free, local-first portfolio project intended for eventual open-source release. The original source-code licence is undecided. The application remains an educational prototype pending clinical review. This roadmap follows the Phase 7 teaching improvements and assumes the existing browser-only architecture.
+Lub Dub is a free, local-first portfolio project intended for a public source-available release under non-commercial terms. The Phase 11 model is adapted directly from BodyParts3D under CC BY 4.0. The application remains an educational prototype pending clinical review. This roadmap follows the Phase 7 teaching improvements and assumes the existing browser-only architecture.
 
 ## Phase 8 · Expand the clinical library
 
@@ -49,9 +49,9 @@ Clinical references for the above curriculum: [cardiac auscultation](https://www
 
 - Finish the [verification checklist](verification.md), real-device tests, keyboard navigation and offline/static-host checks.
 - Obtain and record clinical and learner feedback. Correct teaching errors, retain an educational prototype disclosure, and document review status for each case.
-- Choose and apply a licence for original code (MIT or Apache-2.0 are candidates). Inventory asset rights independently with version, attribution, modifications and redistribution terms. Keep third-party notices in the standalone and distributed build.
+- Original software is licensed under PolyForm Noncommercial 1.0.0. The replacement BodyParts3D model is distributed under CC BY 4.0. Earlier Z-Anatomy screenshots retain CC BY-SA 4.0. The asset provenance register records version, attribution, modifications and redistribution terms. Keep third-party notices in the standalone and distributed build.
 - Finalise README screenshots, local setup, case catalogue and contribution guidance. Test a clean clone and offline build. Confirm existing tests with `npm test`, `npm run offline` and `npm run test:browser`.
-- Rehearse locally using [deployment.md](deployment.md). GitHub Pages is the candidate free host once the owner has selected a licence and authorised public release.
+- Rehearse locally using [deployment.md](deployment.md). GitHub Pages is configured for a clearly labelled educational-prototype demo. The Phase 11 release has passed local engineering verification.
 
 ## Sources and audio quality
 

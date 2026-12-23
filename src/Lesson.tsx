@@ -36,7 +36,7 @@ export const lessons = {
   ms: {
     title: "Mitral stenosis",
     summary:
-      "After S2, the narrowed mitral leaflets open with a snap. Forward filling produces a low rumble that intensifies with atrial contraction.",
+      "After S2, mobile narrowed mitral leaflets can produce an opening snap. In this example, forward filling produces a low rumble that intensifies with atrial contraction.",
     timing:
       "An opening snap followed by a low-pitched diastolic rumble with presystolic accentuation in sinus rhythm.",
     site: "Listen with the bell lightly applied at the apex, with the patient lying on their left side.",

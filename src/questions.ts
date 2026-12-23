@@ -368,7 +368,7 @@ export const questions: Record<string, Question> = {
     example: "s3",
     kind: "Identify",
     prompt:
-      "Which additional sound does this example illustrate shortly after S2?",
+      "Which low-frequency extra sound does this example illustrate shortly after S2?",
     options: [
       "S3",
       "S4",
@@ -628,7 +628,7 @@ export const questions: Record<string, Question> = {
       "Earlier in systole",
       "Later in systole",
       "Into early diastole",
-      "After the next S1",
+      "At the next atrial contraction",
     ],
     why: "With reduced ventricular volume, prolapse can occur earlier in systole.",
     compare: "The opening snap of mitral stenosis occurs in diastole.",
@@ -861,7 +861,7 @@ export const questions: Record<string, Question> = {
     example: "as",
     kind: "Identify",
     presentation: "audio",
-    prompt: "Listen to the recording. Which description best fits the murmur?",
+    prompt: "Listen to the simulated sound. Which description best fits the murmur?",
     options: [
       "Crescendo–decrescendo systolic murmur",
       "Pansystolic murmur",
@@ -895,7 +895,7 @@ export const questions: Record<string, Question> = {
     kind: "Identify",
     presentation: "audio",
     prompt:
-      "Listen to several cycles. Which murmur contour fits the recording?",
+      "Listen to several cycles. Which murmur contour fits the simulated sound?",
     options: [
       "Early diastolic decrescendo",
       "Mid-systolic crescendo–decrescendo",
@@ -912,7 +912,7 @@ export const questions: Record<string, Question> = {
     kind: "Identify",
     presentation: "audio",
     prompt:
-      "Listen to the recording. Which combination is most characteristic?",
+      "Listen to the simulated sound. Which combination is most characteristic?",
     options: [
       "Opening snap and diastolic rumble",
       "Mid-systolic click and late murmur",
@@ -928,7 +928,7 @@ export const questions: Record<string, Question> = {
     example: "s3",
     kind: "Identify",
     presentation: "audio",
-    prompt: "Identify the extra low-pitched sound in the recording.",
+    prompt: "Identify the extra low-pitched sound in the simulated example.",
     options: ["S3", "S4", "Opening snap", "Ejection click"],
     why: "S3 occurs soon after S2 in rapid filling.",
     compare: "S4 precedes S1 during atrial contraction.",

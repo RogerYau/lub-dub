@@ -13,20 +13,21 @@ const palette: Record<string, string> = {
   "Coronary artery": "#fa8b68",
   "Cardiac vein": "#668ed2",
 };
-const aortic = new V(-0.126, 0.229, -0.042),
-  axis = new V(-0.242, 0.97, 0.03).normalize();
+const aortic = new V(-0.084, 0.227, -0.016),
+  axis = new V(-0.433, 0.892, 0.13).normalize();
 // Use the same displacement field on the surface vessels and myocardium.
 // Each morph is calculated once from the source, never from the previous frame.
 function morph(mesh: T.Mesh, name: string, kind: string) {
   const g = mesh.geometry,
     pos = g.getAttribute("position");
+  const anatomicalName = name.toLowerCase();
   const hinge = kind === "Semilunar leaflet",
-    pulm = name.includes("pulmonary"),
+    pulm = anatomicalName.includes("pulmonary"),
     av = kind === "Atrioventricular leaflet";
-  const tricuspid = name.toLowerCase().includes("tricuspid");
-  const mitral = av && name.toLowerCase().includes("mitral");
-  const base = pulm ? new V(0.08, 0.28, 0.295) : aortic;
-  const normal = pulm ? new V(-0.12, 0.88, -0.45).normalize() : axis;
+  const tricuspid = anatomicalName.includes("tricuspid");
+  const mitral = av && anatomicalName.includes("mitral");
+  const base = pulm ? new V(0.058, 0.403, 0.414) : aortic;
+  const normal = pulm ? new V(0.259, 0.965, 0.03).normalize() : axis;
   const radial = mesh.position
     .clone()
     .sub(base)
@@ -36,7 +37,7 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
     v = new V(),
     d = new V(),
     out = new V(),
-    atrium = name.includes("atrium");
+    atrium = anatomicalName.includes("atrium");
   const dst = new Float32Array(pos.count * 3);
   const prolapseTarget = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {
@@ -91,8 +92,7 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
         ? pulmonaryOpen * (ps ? 0.37 : 1)
         : f.open * (restricted ? 0.37 : 1) + 0.23 * ar
       : av
-        ? f.inflow * (ms && name.toLowerCase().includes("mitral") ? 0.32 : 1) +
-          (tricuspid ? 0.23 * tr : 0)
+        ? f.inflow * (ms && mitral ? 0.32 : 1) + (tricuspid ? 0.23 * tr : 0)
         : atrium
           ? f.atrium
           : f.vent;
@@ -253,7 +253,7 @@ export function makeFlow(scene: T.Scene) {
       [0.53, -0.67, 0.08],
       [0.34, -0.42, 0.005],
       [0.07, -0.07, -0.04],
-      [-0.126, 0.23, -0.04],
+      [-0.084, 0.227, -0.016],
       [-0.255, 0.69, 0.14],
       [-0.24, 1.04, 0.03],
       [-0.12, 1.26, -0.4],
@@ -267,9 +267,9 @@ export function makeFlow(scene: T.Scene) {
     [
       [-0.16, -0.57, 0.45],
       [0.07, -0.23, 0.5],
-      [0.09, 0.28, 0.3],
-      [0.07, 0.62, 0.13],
-      [0.045, 0.77, -0.19],
+      [0.058, 0.403, 0.414],
+      [0.044, 0.731, 0.265],
+      [0.194, 0.83, -0.299],
       [0.37, 0.64, -0.73],
     ],
     "#65deff",
@@ -280,7 +280,7 @@ export function makeFlow(scene: T.Scene) {
     [
       [0.22, 0.27, -0.64],
       [0.05, 0.07, -0.48],
-      [0.19, -0.23, -0.25],
+      [0.178, -0.291, -0.213],
       [0.41, -0.54, -0.07],
       [0.55, -0.71, 0.09],
     ],
@@ -292,7 +292,7 @@ export function makeFlow(scene: T.Scene) {
     [
       [-0.58, 1.07, -0.1],
       [-0.59, 0.31, -0.11],
-      [-0.56, -0.02, 0.02],
+      [-0.409, -0.319, 0.243],
       [-0.29, -0.27, 0.18],
       [-0.06, -0.57, 0.44],
     ],
@@ -305,7 +305,7 @@ export function makeFlow(scene: T.Scene) {
     [
       [0.48, -0.59, -0.07],
       [0.26, -0.31, -0.22],
-      [0.12, -0.06, -0.37],
+      [0.178, -0.291, -0.213],
       [0.21, 0.17, -0.56],
       [0.33, 0.34, -0.64],
     ],
@@ -318,7 +318,7 @@ export function makeFlow(scene: T.Scene) {
     [
       [-0.24, 1.04, 0.03],
       [-0.255, 0.69, 0.14],
-      [-0.126, 0.23, -0.04],
+      [-0.084, 0.227, -0.016],
       [0.07, -0.07, -0.04],
       [0.34, -0.42, 0.005],
       [0.53, -0.67, 0.08],
@@ -332,7 +332,7 @@ export function makeFlow(scene: T.Scene) {
     [
       [-0.06, -0.57, 0.44],
       [-0.29, -0.27, 0.18],
-      [-0.56, -0.02, 0.02],
+      [-0.409, -0.319, 0.243],
       [-0.59, 0.31, -0.11],
       [-0.58, 0.65, -0.1],
     ],

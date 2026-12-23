@@ -72,7 +72,7 @@ export const rhythms = {
   rbbb: {
     title: "Right bundle branch block",
     guide:
-      "The left ventricle activates first; activation then spreads to the right ventricle. The QRS is wider than 120 ms.",
+      "The left ventricle activates first; activation then spreads to the right ventricle. Complete bundle branch block has a QRS duration of at least 120 ms in adults.",
     clue: "Illustrative lead V1 shows an rSR′ shape, including a late positive R′ deflection. Full diagnosis requires the other leads as well.",
     source:
       "https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/bundle-branch-block-and-fascicular-block",
@@ -80,7 +80,7 @@ export const rhythms = {
   lbbb: {
     title: "Left bundle branch block",
     guide:
-      "The right ventricle activates first; activation then spreads to the left ventricle. The QRS is wider than 120 ms.",
+      "The right ventricle activates first; activation then spreads to the left ventricle. Complete bundle branch block has a QRS duration of at least 120 ms in adults.",
     clue: "Illustrative lead V6 shows a broad, notched R wave. Full diagnosis requires the other leads as well.",
     source:
       "https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/bundle-branch-block-and-fascicular-block",
@@ -358,7 +358,7 @@ function Focus({ strip, current, seek }: FocusProps) {
             e && (
               <button
                 key={e.peak}
-                style={{ left: pct(e.peak) }}
+                style={{ left: `clamp(15px, ${pct(e.peak)}, calc(100% - 15px))` }}
                 className="landmark"
                 onClick={() => seek(stripPose(strip, e.peak))}
                 aria-label={

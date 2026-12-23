@@ -171,6 +171,7 @@ interface HeadProps {
   select: (id: Selection) => void;
   open: () => void;
   settings: () => void;
+  guide: () => void;
   teaching: ReactNode;
 }
 export function CaseHead({
@@ -178,6 +179,7 @@ export function CaseHead({
   select,
   open,
   settings,
+  guide,
   teaching,
 }: HeadProps) {
   const list = groups[category(current)];
@@ -187,10 +189,14 @@ export function CaseHead({
   return (
     <div className="intro caseHead">
       <div className="caseMeta">
-        <span>
-          {sound ? "Heart sound" : "ECG rhythm"}
-          <span> · Simulated</span>
-        </span>
+        <button
+          className="prototype"
+          onClick={guide}
+          aria-haspopup="dialog"
+          aria-label="Educational prototype. Read the guide and limitations."
+        >
+          Educational prototype
+        </button>
         <div>
           <button
             onClick={() => move(-1)}

@@ -27,4 +27,9 @@ if (!code || html.match(/(?:href|src)="\.\/assets\//))
 // Third-party notices ship in the Guide in both builds.
 if (!code.includes("EPHNOGRAM") || !code.includes("Manrope Project Authors"))
   throw Error("Missing third-party notices");
+if (
+  !code.includes("PolyForm Noncommercial License 1.0.0") ||
+  !code.includes("archive/refs/tags/v")
+)
+  throw Error("Missing original software licence or corresponding source link");
 fs.writeFileSync(process.argv[2] || "dist/Lub-Dub.html", html);

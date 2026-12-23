@@ -1,6 +1,6 @@
 # Contributing to Lub Dub
 
-Lub Dub is a local educational prototype. The original code licence is undecided. Check [third-party notices](THIRD_PARTY_NOTICES.txt) and discuss rights with the maintainer before proposing external material. Keep real patient information out of reports, screenshots and fixtures.
+Lub Dub is an educational prototype. Original software is licensed under [PolyForm Noncommercial 1.0.0](LICENSE). The BodyParts3D-derived model is distributed under CC BY 4.0; earlier Z-Anatomy-derived images have separate attribution and licence requirements. Check the [asset provenance register](docs/asset-provenance.md) and [third-party notices](THIRD_PARTY_NOTICES.txt) and discuss rights with the maintainer before proposing external material. Keep real patient information out of reports, screenshots and fixtures.
 
 ## Make a change
 
@@ -11,3 +11,5 @@ Lub Dub is a local educational prototype. The original code licence is undecided
 5. In the proposed change include a summary, test results, limitations and screenshots for interface changes. Identify which checks ran in emulation and which ran on hardware.
 
 Do not include the full source atlas, downloaded datasets, build output or personal practice history. The anatomical model, font, sounds and ECG have separate credit requirements.
+
+When adding a third-party asset, document its version, source, applicable terms, required attribution, exact tracked file and processing steps in the provenance register. Retain notices in the in-app Guide for assets used in distributed builds.

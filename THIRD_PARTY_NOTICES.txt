@@ -258,16 +258,36 @@ ECGPCG0003, ECGPCG0006 and ECGPCG0007 were extracted, filtered, windowed,
 compressed and normalised in src/tones.ts. Timing and murmurs are simulated.
 Arsalan Kazemnejad, Peiman Gordany and Reza Sameni (2021). PhysioNet.
 https://doi.org/10.13026/tjtq-5911
+Kazemnejad, Gordany and Sameni, An open-access simultaneous ECG and PCG
+database, bioRxiv (2021). DOI 10.1101/2021.05.17.444563.
+Sameni, Open-Source Electrophysiological Toolbox (OSET), v3.14.
+https://github.com/alphanumericslab/OSET
 https://physionet.org/content/ephnogram/1.0.0/
 https://physionet.org/content/ephnogram/1.0.0/LICENSE.txt
 https://opendatacommons.org/licenses/by/1-0/
 
 Heart geometry and its adaptation in public/heart.glb
+BodyParts3D, © The Database Center for Life Science licensed under CC
+Attribution 4.0 International.
+Lub Dub adapts the BodyParts3D v4.0 OBJ elements via coordinate
+normalisation, vessel trimming and grouping, illustrative ventricular-wall
+construction, display materials and recomputed normals. The application
+adds illustrative motion and overlays. The adapted model is under CC BY 4.0.
+https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/partof_BP3D_4.0_obj_99.zip
+The LSDB Archive notice of 26 November 2026 confirms current CC BY 4.0
+terms even where the downloaded OBJ files display obsolete licence headers.
+https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html
+https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
+https://dbarchive.biosciencedbc.jp/update_histories/180
+https://creativecommons.org/licenses/by/4.0/
+
+Historical anatomy screenshots and source revisions using the prior model
 Z-Anatomy by Gauthier Kervyn and contributors, based on BodyParts3D by
-Kousaku Okubo and the Database Center for Life Science. Lub Dub isolates
-the heart, trims vessels, adds thickness, reduces geometry, changes
-materials and adds motion and overlays. Adapted model under CC BY-SA 4.0.
+Kousaku Okubo and the Database Center for Life Science. Lub Dub isolated
+the heart, trimmed vessels, added thickness, reduced geometry, changed
+materials and added motion and overlays. The earlier adapted model and
+its anatomy screenshots retain CC BY-SA 4.0.
 https://github.com/Z-Anatomy/Models-of-human-anatomy/tree/bb293be456f6d2245191f37752d14ec76894740d
 https://creativecommons.org/licenses/by-sa/4.0/
-BodyParts3D licence in the original atlas
+BodyParts3D credit in the original atlas: CC BY-SA 2.1 Japan
 https://creativecommons.org/licenses/by-sa/2.1/jp/

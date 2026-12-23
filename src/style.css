@@ -1005,3 +1005,42 @@ dialog::backdrop {
     height: 14px;
   }
 }
+
+.landscapePrototype {
+  display: none;
+}
+@media (max-width: 880px) and (orientation: portrait),
+  (max-width: 690px),
+  (max-height: 540px) {
+  .landscapePrototype {
+    display: flex;
+    position: absolute;
+    z-index: 3;
+    right: 7px;
+    top: 48px;
+    width: 92px;
+    min-height: 24px;
+    padding: 3px 4px;
+    border: 1px solid #345064;
+    border-radius: 6px;
+    background: #102331ed;
+    color: #b9c9dc;
+    font-size: 10px;
+    line-height: 1.15;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .landscapePrototype.soundPrototype {
+    top: 112px;
+  }
+}
+
+@media (max-width: 880px) and (orientation: portrait), (max-width: 549px) {
+  .landscapePrototype,
+  .landscapePrototype.soundPrototype {
+    top: 48px;
+    left: 65px;
+    right: auto;
+    width: 72px;
+  }
+}

@@ -73,6 +73,13 @@
 }
 .focusTrace .landmark {
   top: 0;
+  min-height: 24px;
+}
+@media (min-height: 691px) and (min-width: 881px) {
+  /* Adjacent wave peaks can be closer than the minimum hit target. */
+  .focusTrace .landmark:nth-of-type(even) {
+    top: 24px;
+  }
 }
 .focusTrace strong {
   position: absolute;
@@ -276,7 +283,7 @@
     height: 34px;
   }
   .stepSpeed button {
-    width: 23px;
+    width: 24px;
   }
   .stepSpeed select {
     font-size: 12px;
@@ -326,7 +333,7 @@
     display: none;
   }
   .stepSpeed button {
-    width: 22px;
+    width: 24px;
   }
   .stepSpeed select {
     width: 47px;
@@ -337,7 +344,7 @@
 }
 @media (max-width: 360px) and (orientation: portrait) {
   .stepSpeed button {
-    width: 19px;
+    width: 24px;
   }
   .stepSpeed select {
     width: 43px;
@@ -374,7 +381,7 @@
     height: 32px;
   }
   .stepSpeed button {
-    width: 20px;
+    width: 24px;
   }
   .stepSpeed select {
     width: 44px;

@@ -7,7 +7,7 @@ import {
 } from "./cycle";
 
 // Stylised routes in the extracted heart's model space. These lines are
-// diagrammatic overlays. Z-Anatomy supplies the chamber meshes only.
+// diagrammatic overlays. BodyParts3D supplies the chamber geometry.
 export function conduction(scene: T.Scene, heart: T.Group) {
   const routes = new T.Group();
   scene.add(routes);

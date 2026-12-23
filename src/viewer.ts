@@ -66,7 +66,7 @@ const anchors: Record<View, Marker[]> = {
     ["Left ventricle", 0.75, -0.5, 0.25, 1, -0.19],
   ],
   Cutaway: [
-    ["Aortic valve", -0.12, 0.23, 0.01, 1, 0.7],
+    ["Aortic valve", -0.084, 0.227, -0.016, 1, 0.7],
     ["Right atrium", -0.63, 0.07, 0, -1, 0.12],
     ["Left ventricle", 0.52, -0.55, 0, 1, -0.11],
     ["Right ventricle", -0.29, -0.57, 0, -1, -0.27],
@@ -79,7 +79,7 @@ const anchors: Record<View, Marker[]> = {
 const mitralLabels: Record<View, Marker[]> = {
   Exterior: anchors.Exterior,
   Cutaway: [
-    ["Mitral valve", 0.12, -0.06, -0.37, 1, 0.79],
+    ["Mitral valve", 0.178, -0.291, -0.213, 1, 0.79],
     ...anchors.Cutaway.slice(1),
   ],
   Valve: [
@@ -90,7 +90,7 @@ const mitralLabels: Record<View, Marker[]> = {
 const tricuspidLabels: Record<View, Marker[]> = {
   Exterior: anchors.Exterior,
   Cutaway: [
-    ["Tricuspid valve", -0.56, -0.02, 0.02, -1, 0.73],
+    ["Tricuspid valve", -0.409, -0.319, 0.243, -1, 0.73],
     ...anchors.Cutaway.slice(1),
   ],
   Valve: mitralLabels.Valve,
@@ -98,7 +98,7 @@ const tricuspidLabels: Record<View, Marker[]> = {
 const pulmonaryLabels: Record<View, Marker[]> = {
   Exterior: anchors.Exterior,
   Cutaway: [
-    ["Pulmonary valve", 0.08, 0.28, 0.295, 1, 0.72],
+    ["Pulmonary valve", 0.058, 0.403, 0.414, 1, 0.72],
     ...anchors.Cutaway.slice(1),
   ],
   Valve: [["Pulmonary wall", -0.84, 0.71, 0.01, -1, 0.21], anchors.Valve[1]],

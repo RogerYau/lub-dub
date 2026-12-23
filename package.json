@@ -1,6 +1,6 @@
 {
   "name": "lub-dub",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -28,5 +28,6 @@
     "prettier": "^3.10.3",
     "typescript": "~5.9.2",
     "vite": "^7.1.4"
-  }
+  },
+  "license": "PolyForm-Noncommercial-1.0.0"
 }

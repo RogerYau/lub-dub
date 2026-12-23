@@ -44,7 +44,7 @@
 }
 .ausc-layout {
   display: grid;
-  grid-template-columns: minmax(150px, 1fr) 1.3fr;
+  grid-template-columns: minmax(240px, 1fr) 1.2fr;
   gap: 14px;
   align-items: center;
 }
@@ -62,8 +62,8 @@
   position: absolute;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  width: 30px;
-  height: 30px;
+  width: 24px;
+  height: 24px;
   display: grid;
   place-items: center;
 }
@@ -105,7 +105,7 @@
   font-size: 0.72rem;
   color: #adc0cd;
 }
-@media (max-width: 420px) {
+@media (max-width: 560px) {
   .ausc-dialog {
     padding: 10px;
   }
@@ -113,7 +113,7 @@
     grid-template-columns: 1fr;
   }
   .ausc-chest {
-    width: 180px;
+    width: min(240px, 100%);
     margin: auto;
   }
   .ausc-sites {

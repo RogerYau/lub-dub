@@ -2,6 +2,12 @@
 
 22 December 2026 · Educational prototype. Clinical and learner review are pending. The app is local and GitHub Pages remains off.
 
+## Phase 11 update · 0.14.0
+
+- Replaced the atlas with an independently extracted BodyParts3D 4.0 model under CC BY 4.0. The new GLB contains 45 meshes, 116,809 triangles and all eleven valve leaflets. Ventricular wall offsets and animations are illustrative. Added structural tests for attribution, named anatomy and geometric coordinates.
+- The original software is licensed under PolyForm Noncommercial 1.0.0. See the [asset provenance](asset-provenance.md), [clinical review register](clinical-review.md) and [accessibility review](accessibility-review.md).
+- All 71 Node tests, a fresh dependency installation, the production and standalone builds, and the complete Chrome browser suite passed. Desktop and mobile screenshots verified the new model, cutaway, valve labels and flow overlay. Independent clinician and learner evaluation and testing on physical mobile devices remain pending.
+
 ## Phase 10 update · 0.13.0
 
 - Added 20 questions to the existing bank, for 80 questions (36 heart sounds and 44 ECG). New assessment media include site-specific teaching audio, actual simulated PR/RR measurements and simultaneous twelve-lead patterns with individual lead focus.

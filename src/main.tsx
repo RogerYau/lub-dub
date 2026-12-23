@@ -1,4 +1,6 @@
 import notices from "../THIRD_PARTY_NOTICES.txt?raw";
+import codeLicence from "../LICENSE?raw";
+import { version } from "../package.json";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -736,6 +738,19 @@ function App() {
               <PhysiologyPanel clock={clock} seek={seek} refresh={refresh} />
             </div>
           )}
+          {!p.recording && (
+            <button
+              className={
+                "prototype landscapePrototype" +
+                (soundMode ? " soundPrototype" : "")
+              }
+              aria-label="Educational prototype. Read the guide and limitations."
+              aria-haspopup="dialog"
+              onClick={help}
+            >
+              Educational prototype
+            </button>
+          )}
           <div className="tools">
             <IconButton title="Zoom in" action={() => api.current?.zoom(1.18)}>
               <Plus />
@@ -843,6 +858,7 @@ function App() {
             open={openLibrary}
             select={selectExample}
             settings={() => showPanel("settings")}
+            guide={help}
             teaching={<TeachingButton open={openTeaching} />}
           />
           {comparingLeads && strip && current ? (
@@ -1290,8 +1306,27 @@ function App() {
         </div>
         <h1>Follow the heartbeat</h1>
         <p>
-          Educational prototype · Simulations and illustrative motion have not
-          been clinically reviewed.
+          Educational prototype for learning and revision. Simulations and
+          illustrative motion await independent clinical review. For educational
+          use only, not for patient care or diagnosis.
+        </p>
+        <p className="compact">
+          Lub Dub v{version} ·{" "}
+          <a
+            href={`https://github.com/RogerYau/lub-dub/tree/v${version}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Source code and documentation
+          </a>{" "}
+          ·{" "}
+          <a
+            href={`https://github.com/RogerYau/lub-dub/archive/refs/tags/v${version}.zip`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Download source
+          </a>
         </p>
         <p>
           Choose 12-lead to compare available simulated leads for morphology
@@ -1399,10 +1434,10 @@ function App() {
         ))}
         <p className="credits">
           Educational prototype with illustrative timing, motion and flow. The
-          enlarged valve is a separate simplified model. The cutaway has
-          incomplete mitral and tricuspid leaflets. Gold markers trace the
-          oxygenated path and blue markers the deoxygenated path. No clinical
-          validation.{" "}
+          enlarged valve is a separate simplified model. The cutaway shows
+          illustrative leaflet motion and chamber deformation. Gold markers
+          trace the oxygenated path and blue markers the deoxygenated path. No
+          clinical validation.{" "}
           <a
             href="https://www.ncbi.nlm.nih.gov/books/NBK459327/"
             target="_blank"
@@ -1422,25 +1457,35 @@ function App() {
         <p className="credits">
           Adapted from{" "}
           <a
-            href="https://github.com/Z-Anatomy/Models-of-human-anatomy"
+            href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html"
             target="_blank"
             rel="noreferrer"
           >
-            Z-Anatomy
-          </a>{" "}
-          by Gauthier Kervyn and contributors, based on BodyParts3D by Kousaku
-          Okubo and the Database Center for Life Science (CC BY-SA 2.1 Japan in
-          the original atlas). Extracted, recoloured and animated for Lub Dub.
-          Model under{" "}
-          <a
-            href="https://creativecommons.org/licenses/by-sa/4.0/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            CC BY-SA 4.0
+            BodyParts3D
           </a>
-          .
+          , © The Database Center for Life Science, licensed under{" "}
+          <a
+            href="https://creativecommons.org/licenses/by/4.0/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            CC Attribution 4.0 International
+          </a>
+          . Direct-source cardiac geometry adapted, recoloured and animated for
+          Lub Dub. The model retains its CC BY 4.0 terms.
         </p>
+        <p className="credits">
+          Original software copyright © 2026 Roger Yau. The original software is
+          licensed under the PolyForm Noncommercial License 1.0.0, permitting
+          non-commercial use, modification and sharing. Commercial use outside
+          the permitted purposes requires separate permission. The anatomical
+          model, recordings, fonts and other third-party material retain their
+          respective terms.
+        </p>
+        <details className="notices">
+          <summary>Original software licence (PolyForm Noncommercial)</summary>
+          <pre>{codeLicence}</pre>
+        </details>
         <details className="notices">
           <summary>Credits and third-party licences</summary>
           <pre>{notices}</pre>
