@@ -154,7 +154,7 @@ try {
   await click("Mute sound");
   await p.getByLabel("Loop range").selectOption("cycle");
   await choose("Normal cycle");
-  await click("Cases");
+  await p.locator(".casePicker").click();
   await p.locator(".caseRow").filter({ hasText: "Aortic stenosis" }).click();
   assert.equal(
     await p.locator(".casePicker span").innerText(),
@@ -267,7 +267,7 @@ try {
           return r.height > 0 && r.width > 0;
         };
         const phoneScroll = matchMedia(
-          "(max-width: 600px) and (orientation: portrait)",
+          "(max-width: 940px) and (orientation: portrait), (max-width: 760px), (max-height: 540px)",
         ).matches;
         const outside = [
           ...document.querySelectorAll("button,input,select,canvas"),
@@ -275,7 +275,7 @@ try {
           .filter(inc)
           .filter(
             (el) =>
-              !el.closest(".teachingScroll") &&
+              !el.closest(".teachingPanel") &&
               !(phoneScroll && el.closest(".workspaceBody")),
           ) // Contents scroll within the teaching panel.
           .filter((el) => {
@@ -423,7 +423,7 @@ try {
         )) {
           const r = el.getBoundingClientRect();
           const phoneScroll = matchMedia(
-            "(max-width: 600px) and (orientation: portrait)",
+            "(max-width: 940px) and (orientation: portrait), (max-width: 760px), (max-height: 540px)",
           ).matches;
           if (!r.width || !r.height || el.closest(".teachingScroll")) continue;
           const inPhoneScroll = phoneScroll && el.closest(".workspaceBody");

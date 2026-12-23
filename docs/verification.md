@@ -2,6 +2,12 @@
 
 22 December 2026 · Educational prototype. Clinical and learner review are pending. The app is local and GitHub Pages remains off.
 
+## Cross-device UI and UX review · 0.17.0
+
+- The shared learning shell now has defined header, workspace and transport areas. The explorer groups case selection, model, traces and explanation consistently, with a collapsible camera toolbar on compact screens. The MI atlas stays below the header and scrolls to its final educational note even after visiting the recorded or schematic 12-lead page.
+- 81 Node tests, production and standalone builds, and the complete Chrome browser regression suite passed. The new layout test exercised all learning areas across seven viewport sizes. WebKit iPhone emulation also verified the MI layout at three different viewport heights.
+- The project owner confirmed physical iPhone sound output in v0.16.0. Physical-device testing of the revised layout and independent clinical and learner review remain pending. See the [UI and UX review](ui-ux-review.md).
+
 ## Page navigation and phone polish · 0.16.0
 
 - Dedicated MI and 12-lead learning pages support direct navigation and browser history. All nineteen simulated cases have simultaneous lead-specific schematic morphology, a shared multi-beat display and in-page lead focus. Recorded ECG calibration and source data remain independently preserved.

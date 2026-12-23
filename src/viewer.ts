@@ -174,26 +174,17 @@ function annotations(host: HTMLElement) {
       v.set(x, y + dy, z).project(camera);
       const fromLeft = side < 0,
         idx = fromLeft ? 0 : 1;
-      const ty =
-        width < 480 && i < 2 && view === "Exterior"
-          ? Math.max(79, (height - width * 0.87) / 2 + (i === 1 ? 33 : 0))
-          : Math.max(
-              width < 480 && height < 350 && i === 0 ? 150 : 78,
-              Math.min(height - 77, ((1 - v.y) * height) / 2),
-            );
-      const edge =
+      const ty = Math.max(22, Math.min(height - 22, ((1 - v.y) * height) / 2));
+      const tx =
         width * 0.5 +
         side * Math.min(width * (small ? 0.46 : 0.39), height * 0.5 + 55);
-      // Leave the vertical camera toolbar clear at tablet widths.
-      const tx =
-        fromLeft && Math.abs(ty - height / 2) < 110 ? Math.max(edge, 82) : edge;
       const inner = tx - side * (name.length * (small ? 5.7 : 6.85) + 12);
       const end = inner + side * 3;
       if (
         (inner - px) * side < 4 ||
         Math.abs(sides[idx] - ty) < 23 ||
-        py < 54 ||
-        py > height - 52 ||
+        py < 16 ||
+        py > height - 16 ||
         (small &&
           width < 480 &&
           ((fromLeft && Math.abs(ty - height / 2) < 91) || i > 1))
@@ -271,10 +262,8 @@ export async function viewer(
     w = host.clientWidth;
     h = host.clientHeight;
     const narrow = w < 570;
-    const room = Math.max(
-      narrow ? 0.66 : 0.56,
-      Math.min(0.77, 1 - (h < 500 ? 112 : 158) / (h || 1)),
-    );
+    // The model now has a dedicated viewport with controls outside it.
+    const room = narrow || h < 350 ? 0.86 : 0.79;
     const span = p.view === "Valve" ? 2.72 : 2.92;
     main.size(
       Math.max(

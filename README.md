@@ -2,7 +2,7 @@
 
 Explore heart sounds and ECG rhythms in 3D. Pause an ECG wave or heart sound to see which chambers activate, how the valves move and where blood flows. Compare normal heart sounds, aortic stenosis, mitral regurgitation, aortic regurgitation and mitral stenosis at the same heart rate.
 
-**Educational prototype · v0.16.0.** The recorded 12-lead lesson uses a real ECG. The rhythm strips, additional 12-lead views, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. Lub Dub’s original software is licensed under PolyForm Noncommercial 1.0.0. The current model is adapted directly from BodyParts3D under CC BY 4.0. Historical screenshots document earlier versions of the prototype. The individual asset licences are listed below.
+**Educational prototype · v0.17.0.** The recorded 12-lead lesson uses a real ECG. The rhythm strips, additional 12-lead views, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. Lub Dub’s original software is licensed under PolyForm Noncommercial 1.0.0. The current model is adapted directly from BodyParts3D under CC BY 4.0. Historical screenshots document earlier versions of the prototype. The individual asset licences are listed below.
 
 ![Aortic stenosis at mid-ejection with the BodyParts3D heart](docs/bodyparts3d-heart.png)
 
@@ -16,7 +16,7 @@ Open the dedicated **MI** page to compare six conventional infarct regions on th
 
 ## Choose a case
 
-Open the case name in the side panel or select **Cases**. The library groups fourteen heart sounds, nineteen ECG rhythms and morphology examples and one recorded 12-lead example. Each entry has a short clue. Search within the selected category to find a case by name or clue. The small simulated traces show the characteristic shape. The check marks the current selection.
+Open the case name above the model, or select **Cases** from the 12-lead page. The library groups fourteen heart sounds, nineteen ECG rhythms and morphology examples and one recorded 12-lead example. Each entry has a short clue. Search within the selected category to find a case by name or clue. The small simulated traces show the characteristic shape. The check marks the current selection.
 
 ![Choosing an ECG rhythm](docs/case-library.png)
 
@@ -30,7 +30,9 @@ On a larger screen, the right panel keeps the live explanation and valve or ECG 
 
 ![Aortic stenosis recognition notes with waveform and model](docs/teaching-panel.png)
 
-On phones and smaller tablets, the navigation and playback controls remain visible while the model, case explanation and traces scroll vertically. Tap **Listen** in the phone header to activate audio. Select the book icon beside the case settings to open the teaching reader. Selecting a landmark closes the reader and pauses the model at that instant. The recorded 12-lead example uses the same teaching structure with shortcuts to the selected lead's closest annotations.
+On phones and smaller tablets, the navigation and playback controls remain visible while the case, heart, traces and explanations scroll vertically. Tap **Listen** alongside the transport controls to activate audio. Open **Camera** to access zoom, rotation and reset. Select the book icon beside the case settings to open the teaching reader. Selecting a landmark closes the reader and pauses the model at that instant. The recorded 12-lead example uses the same teaching structure with shortcuts to the selected lead's closest annotations.
+
+See the [cross-device UI and UX review](docs/ui-ux-review.md) for current layouts and verification.
 
 The notes cover all 34 current examples. Their content remains stable throughout playback and is excluded from practice questions until the learner returns to the explorer. Independent clinical review remains pending.
 

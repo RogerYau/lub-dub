@@ -197,7 +197,6 @@ interface HeadProps {
   select: (id: Selection) => void;
   open: () => void;
   settings: () => void;
-  guide: () => void;
   teaching: ReactNode;
 }
 export function CaseHead({
@@ -205,7 +204,6 @@ export function CaseHead({
   select,
   open,
   settings,
-  guide,
   teaching,
 }: HeadProps) {
   const list = groups[category(current)];
@@ -214,15 +212,29 @@ export function CaseHead({
   const move = (d: number) => select(list[(i + d + list.length) % list.length]);
   return (
     <div className="intro caseHead">
-      <div className="caseMeta">
+      <h1>
         <button
-          className="prototype"
-          onClick={guide}
+          className="casePicker"
+          aria-label={
+            (sound ? "Choose heart sound" : "Choose ECG rhythm") +
+            ", " +
+            name(current)
+          }
           aria-haspopup="dialog"
-          aria-label="Educational prototype. Read the guide and limitations."
+          onClick={open}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+              e.preventDefault();
+              move(e.key === "ArrowLeft" ? -1 : 1);
+            }
+          }}
         >
-          Educational prototype
+          <Signature id={current} />
+          <span>{name(current)}</span>
+          <ChevronDown size={19} />
         </button>
+      </h1>
+      <div className="caseMeta">
         <div>
           <button
             onClick={() => move(-1)}
@@ -253,28 +265,6 @@ export function CaseHead({
           </button>
         </div>
       </div>
-      <h1>
-        <button
-          className="casePicker"
-          aria-label={
-            (sound ? "Choose heart sound" : "Choose ECG rhythm") +
-            ", " +
-            name(current)
-          }
-          aria-haspopup="dialog"
-          onClick={open}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-              e.preventDefault();
-              move(e.key === "ArrowLeft" ? -1 : 1);
-            }
-          }}
-        >
-          <Signature id={current} />
-          <span>{name(current)}</span>
-          <ChevronDown size={19} />
-        </button>
-      </h1>
     </div>
   );
 }

@@ -1,12 +1,5 @@
 import { useMemo, useState, type PointerEvent } from "react";
-import {
-  Activity,
-  AudioLines,
-  Repeat as RepeatIcon,
-  Volume2,
-  VolumeX,
-  Info,
-} from "lucide-react";
+import { Activity, AudioLines, Repeat as RepeatIcon, Info } from "lucide-react";
 import { signalPoints, interval } from "./Rhythm";
 import {
   slotAt,
@@ -86,11 +79,6 @@ export function Traces({
         Math.max(0, Math.min(0.999999, (e.clientX - rect.x) / rect.width)),
       ),
     );
-  }
-  function listen() {
-    if (clock.muted && !p.playing) clock.change({ playing: true });
-    void clock.sound(clock.muted).then(redraw);
-    redraw();
   }
   return (
     <section
@@ -244,33 +232,6 @@ export function Traces({
       </div>
       <div className="extras">
         <div className="listening">
-          <button
-            aria-label={
-              vf
-                ? "No organised heart sounds"
-                : clock.failed
-                  ? "Retry sound"
-                  : clock.muted
-                    ? "Listen · Enable sound"
-                    : "Mute sound"
-            }
-            title={clock.muted ? "Enable sound" : "Mute sound"}
-            className="sound"
-            disabled={vf}
-            aria-pressed={!vf && !clock.muted}
-            onClick={listen}
-          >
-            {clock.muted ? <VolumeX /> : <Volume2 />}
-            <span>
-              {vf
-                ? "Silent"
-                : clock.failed
-                  ? "Retry"
-                  : clock.muted
-                    ? "Listen"
-                    : "Mute"}
-            </span>
-          </button>
           <button
             className="volBtn"
             onClick={() => show(!volumePanel)}

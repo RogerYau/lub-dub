@@ -1,6 +1,6 @@
 {
   "name": "lub-dub",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "offline": "npm run build && node tools/standalone.mjs",
-    "test:browser": "node tests/browser.mjs && node --experimental-strip-types tests/practice.mjs && node tests/controls.mjs && node tests/teaching.mjs && node tests/phase8-browser.mjs && node tests/phase8b-browser.mjs && node tests/phase8c-browser.mjs && node tests/auscultation.mjs && node tests/physiology.mjs && node --experimental-strip-types tests/exam.mjs && node tests/mi-browser.mjs && node tests/mobile-audio.mjs",
+    "test:browser": "node tests/browser.mjs && node --experimental-strip-types tests/practice.mjs && node tests/controls.mjs && node tests/teaching.mjs && node tests/phase8-browser.mjs && node tests/phase8b-browser.mjs && node tests/phase8c-browser.mjs && node tests/auscultation.mjs && node tests/physiology.mjs && node --experimental-strip-types tests/exam.mjs && node tests/mi-browser.mjs && node tests/mobile-audio.mjs && node tests/layout-browser.mjs",
     "test:clock": "node tests/audio-clock.mjs",
     "test:engines": "node tests/controls.mjs --engines"
   },

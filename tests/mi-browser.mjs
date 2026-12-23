@@ -68,7 +68,7 @@ try {
   await page.setViewportSize({ width: 844, height: 390 });
   await button("MI territories").click();
   await page.waitForSelector(".miModel canvas");
-  await button("Inferior").click();
+  await page.getByLabel("Select infarct territory").selectOption("inferior");
   await page
     .getByRole("button", { name: "Explore inferior STEMI ECG" })
     .click();

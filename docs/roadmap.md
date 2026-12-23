@@ -65,6 +65,12 @@ Clinical references for the above curriculum: [cardiac auscultation](https://www
 - Increase myocardial territory contrast and highlight candidate coronary vessel meshes, and section valve leaflets and adjacent anatomy consistently.
 - Refine phone portrait navigation, scrollable content, safe areas, fixed playback and explicit audio activation/retry. See [the responsive review](responsive-review.md).
 
+## Cross-device learning workspace · v0.17.0
+
+- Reorganise the explorer around case selection, model, traces, teaching and persistent playback. Keep camera and overlay settings together, and group audio controls with the transport.
+- Use dedicated responsive layouts for desktop, laptop, tablets and phone portrait and landscape. Fix the MI header and scrolling conflict after visiting either 12-lead view.
+- Owner confirmed audio output on a physical iPhone in v0.16.0. See the [UI and UX review](ui-ux-review.md) for the layout changes and verification.
+
 ## Sources and audio quality
 
 | Resource | Potential use | Rights and constraints |

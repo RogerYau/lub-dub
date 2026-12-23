@@ -1,408 +1,1062 @@
-/* The four learning areas share a persistent navigation bar. */
-.app.miPage {
-  grid-template-rows: 62px minmax(0, 1fr);
+/*
+ * Shared learning shell. This file owns page layout, breakpoints and viewport
+ * sizing; component styles own their individual controls and teaching media.
+ */
+.app.learningApp:not(.immersive) {
+  height: 100vh;
+  height: 100dvh;
   min-height: 0;
-}
-.workspaceBody {
-  display: contents;
-}
-.app.miPage > .workspaceBody,
-.app.miPage > footer {
-  display: none;
-}
-.app.miPage > header {
-  display: flex;
-}
-.app.miPage > header .library {
-  visibility: hidden;
-}
-.app.miPage > .miAtlas {
-  display: block;
-  width: 100%;
-  max-width: none;
-  max-height: none;
-  min-height: 0;
-  overflow: auto;
-  padding: 0 max(20px, calc((100vw - 1250px) / 2)) 20px;
+  display: grid;
+  grid-template-rows: max-content minmax(0, 1fr) max-content;
+  grid-template-areas: "navigation" "workspace" "playback";
+  overflow: hidden;
   background: var(--bg);
 }
-.miPage .miAnatomy {
-  min-height: clamp(420px, 65dvh, 680px);
-}
-.miPage .miLesson {
-  align-self: start;
-  padding: 12px 0;
-}
-.miPage .miLegend {
+.app.learningApp > header {
+  grid-area: navigation;
+  position: relative;
+  z-index: 10;
   display: grid;
-  grid-template-columns: 11px auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "brand navigation actions";
   align-items: center;
-  gap: 5px 8px;
-  color: #ecf1f7;
-  background: #0a1724dc;
-  padding: 8px;
-  border-radius: 6px;
-  max-width: 65%;
+  gap: 16px;
+  min-width: 0;
+  padding: max(10px, env(safe-area-inset-top))
+    max(20px, env(safe-area-inset-right)) 10px
+    max(20px, env(safe-area-inset-left));
+  background: #0a121e;
+  border-bottom: 1px solid var(--line);
 }
-.miPage .miLegend .miRegionSwatch {
-  background: #ffb000;
+.learningApp header .logo {
+  grid-area: brand;
+  font-size: 23px;
+  gap: 7px;
+  white-space: nowrap;
 }
-.miPage .miLegend .miArterySwatch {
-  background: #44eafa;
+.learningApp header .logo svg {
+  display: block;
+  width: 29px;
 }
-.miPage .miArtery b {
-  color: #54e7f0;
+.learningApp header .modes {
+  grid-area: navigation;
+  position: static;
+  transform: none;
+  translate: none;
+  justify-self: center;
+  display: flex;
+  gap: 3px;
+  margin: 0;
+  min-width: 0;
 }
-
-/* ECG-first page, with an independent rhythm/source selector and full lead grid. */
-.app.twelveLeadPage:not(.miPage):not(.immersive) {
-  grid-template-rows: 62px minmax(0, 1fr) 91px;
+.learningApp header .modes button {
+  flex: none;
+  min-height: 38px;
+  padding: 8px clamp(9px, 1.1vw, 16px);
+  font-size: 13px;
 }
-.app.twelveLeadPage:not(.miPage) .workspaceBody > .monitor {
+.learningApp header .modes button svg {
   display: none;
 }
-.app.twelveLeadPage:not(.miPage):not(.immersive) .explorerPage {
-  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-  grid-template-areas: "paper heart";
+.headerActions {
+  grid-area: actions;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: flex-end;
 }
-.twelveLeadPage .stage {
-  grid-area: heart;
+.learningApp .headerActions > button {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 7px 9px;
+  margin: 0;
+  font-size: 13px;
 }
-.twelveLeadPage .comparePanel {
-  grid-area: paper;
-  border-right: 1px solid var(--line);
-  border-left: none;
+.learningApp .headerActions .library {
+  display: none;
 }
-.twelveLeadPage .simLeadComparison {
+.learningApp:is(.recording, .twelveLeadPage) .headerActions .library {
+  display: flex;
+}
+.learningApp.miPage .headerActions .library {
+  display: none;
+}
+.learningApp .headerActions .guide {
+  color: #b8c8db;
+}
+.learningApp .headerActions .practiceBtn {
+  background: #152b36;
+  color: var(--mint);
+}
+
+/* Both the atlas and the explorer occupy the same explicit scrollable area. */
+.app.learningApp > .workspaceBody,
+.app.learningApp > .miAtlas {
+  grid-area: workspace;
+  position: relative;
+  display: block;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+}
+.app.learningApp.miPage {
+  grid-template-rows: max-content minmax(0, 1fr);
+  grid-template-areas: "navigation" "workspace";
+}
+.app.learningApp.miPage > .workspaceBody,
+.app.learningApp.miPage > footer {
+  display: none;
+}
+.app.learningApp.immersive {
+  height: 100dvh;
+  min-height: 0;
+  display: grid;
+  overflow: hidden;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "workspace" "playback";
+}
+.app.learningApp.immersive > header {
+  display: none;
+}
+
+/* Heart sound and rhythm study. Case selection is consistently first; the
+ * waveform sits beneath the heart and the current explanation beside it. */
+.app.learningApp:not(.recording):not(.twelveLeadPage) .explorerPage {
+  display: grid;
+  height: 100%;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) clamp(330px, 32vw, 450px);
+  grid-template-rows: auto minmax(280px, 1fr) auto;
+  grid-template-areas: "case case" "model lesson" "traces lesson";
+  gap: 0;
+}
+.learningApp .caseBar {
+  grid-area: case;
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--line);
+  background: #0d1622;
+}
+.learningApp .caseBar:empty {
+  display: none;
+}
+.learningApp .caseBar .caseHead {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  max-width: 1500px;
+  margin: 0 auto;
+}
+.learningApp .caseBar h1 {
+  flex: 1;
+  min-width: 0;
+  max-width: 460px;
+}
+.learningApp .casePicker {
+  min-height: 42px;
+  padding: 9px 12px;
+  font-size: 17px;
+  border-radius: 8px;
+}
+.learningApp .casePicker span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.learningApp .casePicker .signature {
+  width: 39px;
+}
+.learningApp .caseMeta {
+  flex: 1;
+  justify-content: flex-start;
+  gap: 10px;
+  margin: 0;
+}
+.learningApp .caseMeta .prototype {
+  display: inline-flex;
+  flex: 0 1 auto;
+  font-size: 11px;
+  white-space: nowrap;
+  color: #a6b6c8;
+}
+.learningApp .caseMeta > div {
+  margin-left: 0;
+  gap: 3px;
+}
+.learningApp .caseMeta button:not(.prototype) {
+  min-width: 34px;
+  height: 34px;
+}
+.learningApp .caseMeta .adjust,
+.learningApp .teachingTrigger {
+  border: 1px solid var(--line);
+  background: #152337;
+  border-radius: 7px;
+  color: var(--mint);
+}
+
+/* One anatomy card with predictable rows. No controls overlap the canvas. */
+.learningApp .stage {
+  grid-area: model;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: #0d1826;
+}
+.learningApp .stage::before {
+  display: none;
+}
+.learningApp .stageTop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 49px;
+  flex: none;
+  padding: 6px 12px;
+  border-bottom: 1px solid #203247;
+}
+.learningApp .views {
+  position: static;
+  inset: auto;
+  translate: none;
+  transform: none;
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #2d4255;
+  border-radius: 9px;
+  background: #0b1420;
+  box-shadow: none;
+}
+.learningApp .views button {
+  min-height: 34px;
+  padding: 6px 11px;
+  font-size: 12px;
+}
+.learningApp .views button svg {
+  width: 15px;
+}
+.learningApp .modelViewport {
+  flex: 1 1 auto;
+  position: relative;
+  min-height: 200px;
+  overflow: hidden;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 47%, #1d3449, #0b1623 78%);
+}
+.learningApp #model {
+  position: absolute;
+  inset: 0;
+}
+.learningApp .diagram {
+  inset: 6px 8px;
+}
+.learningApp .diagramTag {
+  top: 6px;
+  z-index: 2;
+}
+.learningApp .load {
+  z-index: 2;
+}
+.learningApp .stageControls {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  gap: 5px 12px;
+  padding: 7px 12px;
+  background: #0d1826;
+  border-top: 1px solid #203247;
+}
+.learningApp .tools,
+.learningApp .viewbar {
+  position: static;
+  inset: auto;
+  translate: none;
+  transform: none;
+  flex-direction: row;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  min-width: 0;
+  gap: 5px;
+  pointer-events: auto;
+}
+.learningApp .tools .icon:nth-child(3) {
+  margin: 0;
+}
+.learningApp .tools .icon:nth-child(3)::before {
+  display: none;
+}
+.learningApp .tools .icon,
+.learningApp .turns .icon {
+  width: 32px;
+  height: 34px;
+}
+.learningApp .turns {
+  display: flex;
+  gap: 1px;
+}
+.learningApp .turns > :is(span, svg) {
+  display: none;
+}
+.learningApp .switches {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.learningApp .switch {
+  min-height: 33px;
+  padding: 5px 6px;
+  gap: 6px;
+  color: #c5d2e2;
+  font-size: 12px;
+}
+.learningApp .switch svg {
+  width: 14px;
+  height: 14px;
+}
+.learningApp .cameraToggle {
+  display: none;
+}
+.learningApp .studyTools {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px;
+  margin: 0;
+  flex: none;
+  grid-column: 1/-1;
+}
+.learningApp .studyTools > button {
+  flex: 1;
+  min-height: 36px;
+  white-space: nowrap;
+}
+.learningApp .compactQuiz,
+.learningApp .miCompact,
+.learningApp .compactRecord,
+.learningApp .landscapePrototype,
+.learningApp .alternateRecord {
+  display: none;
+}
+
+/* Learning panel, with compact supplementary media. */
+.app.learningApp:not(.recording):not(.twelveLeadPage) aside {
+  grid-area: lesson;
+  min-height: 0;
+  min-width: 0;
+  padding: 16px;
+  border-left: 1px solid var(--line);
+  background: #0d1622;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(90px, 29%);
+  grid-template-rows: auto auto auto minmax(120px, 1fr);
+  align-content: start;
+  align-items: start;
+  justify-content: stretch;
+  gap: 12px;
+  overflow-y: auto;
+}
+.app.learningApp:not(.recording):not(.twelveLeadPage) aside > .switchCase {
+  grid-area: 1 / 1 / 2 / -1;
+}
+.app.learningApp:not(.recording):not(.twelveLeadPage) aside > .moment {
+  grid-area: 2 / 1;
+  min-height: 118px;
+  height: auto;
+  overflow: visible;
+  padding: 13px;
+  flex: none;
+}
+.app.learningApp:not(.recording):not(.twelveLeadPage)
+  aside
+  > :is(.inset, .beatFocus) {
+  grid-area: 2 / 2;
+  width: 100%;
+  height: 100%;
+  min-height: 98px;
+  max-height: 145px;
+  margin: 0;
+}
+.app.learningApp:not(.recording):not(.twelveLeadPage) aside > .teachingPanel {
+  grid-area: 4 / 1 / 5 / -1;
+  display: flex;
+  min-height: 0;
+  max-height: none;
+}
+.learningApp aside > .studyTools {
+  grid-area: 3 / 1 / 4 / -1;
+}
+.app.learningApp:not(.recording):not(.twelveLeadPage)
+  aside.noValvePreview
+  > .moment,
+.app.learningApp.fallback:not(.recording):not(.twelveLeadPage) aside > .moment {
+  grid-column: 1/-1;
+}
+.learningApp .momentHeader {
+  min-width: 0;
+}
+.learningApp .momentHeader strong {
+  font-size: 15px;
+}
+.learningApp .meaning {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.learningApp .quick button {
+  min-height: 40px;
+  padding: 6px 8px;
+}
+.learningApp .teachingPanel .teachingScroll {
+  min-height: 0;
+}
+
+/* Traces are part of the learning workspace, not another global toolbar. */
+.learningApp .monitor {
+  grid-area: traces;
+  min-height: 128px;
+  padding: 9px 12px;
+  grid-template-columns: 54px minmax(0, 1fr) 104px;
   gap: 9px;
+  border-top: 1px solid #283647;
 }
-.twelveLeadPage .simLeadGrid {
+.learningApp .channel button {
+  font-size: 12px;
+  gap: 4px;
+}
+.learningApp .channel button svg {
+  display: none;
+}
+.learningApp .extras {
+  padding-left: 8px;
+  font-size: 12px;
+}
+.learningApp .extras .listening {
+  min-height: 26px;
+}
+.learningApp .extras .volBtn {
+  display: none;
+  min-width: 26px;
+  width: auto;
+  height: 25px;
+  padding: 3px;
+  font-size: 13px;
+}
+.learningApp .vol input {
+  width: 65px;
+}
+.learningApp .repeat,
+.learningApp .explain {
+  min-height: 26px;
+}
+
+/* Persistent playback: transport and audio belong together. */
+.app.learningApp > footer {
+  grid-area: playback;
+  position: relative;
+  z-index: 7;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-areas: "play sound timeline options";
+  gap: 10px 16px;
+  align-items: center;
+  min-width: 0;
+  padding: 10px max(20px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  background: #101b2a;
+  border-top: 1px solid #304157;
+}
+.learningApp footer .transport {
+  grid-area: play;
+  gap: 1px;
+}
+.learningApp footer .transport .icon:not(.play) {
+  width: 33px;
+  height: 36px;
+}
+.learningApp footer .play {
+  width: 46px;
+  height: 46px;
+}
+.learningApp footer :is(.timeline, .recordTimeline) {
+  grid-area: timeline;
+  min-width: 0;
+}
+.learningApp footer .options {
+  grid-area: options;
+  gap: 14px;
+  min-width: 0;
+}
+.learningApp footer .listenToggle {
+  grid-area: sound;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 38px;
+  min-width: 72px;
+  padding: 7px 9px;
+  border: 1px solid #705838;
+  border-radius: 8px;
+  color: #ffd18b;
+  background: #2b251d;
+  font-size: 13px;
+}
+.learningApp footer .listenToggle svg {
+  width: 16px;
+}
+.learningApp footer .listenToggle[aria-pressed="true"] {
+  background: #42321e;
+  border-color: #a07b43;
+}
+.learningApp.recording > footer {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "play timeline options";
+}
+.learningApp footer .speed select {
+  min-width: 60px;
+}
+.learningApp footer .rate input {
+  width: clamp(60px, 6vw, 108px);
+}
+
+/* Twelve-lead pages retain their independent source selector and lead focus. */
+.app.learningApp.twelveLeadPage:not(.miPage) .explorerPage {
+  min-height: 100%;
+  grid-template-columns: minmax(0, 1.45fr) minmax(330px, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "lesson model";
+}
+.app.learningApp.twelveLeadPage aside.comparePanel {
+  grid-area: lesson;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 16px;
+  overflow-y: auto;
+  border-right: 1px solid var(--line);
+  border-left: 0;
+}
+.learningApp .simLeadGrid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-.twelveLeadPage .simLeadGrid.focusedLead {
-  grid-template-columns: minmax(0, 1fr);
+.learningApp .simLeadGrid.focusedLead {
+  grid-template-columns: 1fr;
 }
-.twelveLeadPage .simLeadGrid.focusedLead .simLeadTrace {
-  height: clamp(150px, 30dvh, 340px);
+.learningApp .simLeadGrid.focusedLead .simLeadTrace {
+  height: clamp(150px, 30dvh, 320px);
 }
-.simAllLeads {
+.learningApp .simAllLeads {
   justify-content: flex-start;
   color: var(--mint);
-  padding: 7px;
+  padding: 8px;
   border: 1px solid var(--line);
 }
-.leadCaseSelect {
+.learningApp .leadCaseSelect {
   display: grid;
   gap: 4px;
   min-width: 0;
-  color: #a9bed3;
+  color: #b9c9dc;
   font-size: 12px;
   font-weight: 700;
 }
-.leadCaseSelect select {
+.learningApp .leadCaseSelect select,
+.learningApp .miRegionSelect select {
   width: 100%;
   min-width: 0;
-  min-height: 38px;
+  min-height: 42px;
   border: 1px solid #34536b;
   border-radius: 8px;
-  background: #15263a;
+  background: #152637;
   color: var(--text);
-  padding: 8px;
-  font-size: 14px;
+  padding: 9px;
+  font-size: 16px;
 }
-.recordPanel {
+.app.learningApp.recording .explorerPage {
+  min-height: 100%;
+  grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "paper model" "paper notes";
+}
+.learningApp.recording .stageTop,
+.learningApp.recording .stageControls {
+  display: none;
+}
+.learningApp.recording .stage {
+  grid-area: model;
+  height: auto;
+}
+.learningApp.recording .recordPanel {
   grid-template-rows: auto auto auto minmax(0, 1fr) clamp(62px, 12vh, 140px);
 }
-.headerListen {
-  display: none;
+.learningApp.recording .recordPanel.widePaper {
+  grid-area: 1/1/-1/-1;
 }
 
-/* Phone portrait prioritises legible controls and permits normal page scrolling. */
-@media (max-width: 600px) and (orientation: portrait) {
-  .app:not(.immersive) {
-    height: 100dvh;
-    min-height: 0;
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    overflow: hidden;
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-  }
-  .app:not(.immersive) > header {
-    position: relative;
-    z-index: 10;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto auto auto;
-    grid-template-rows: 40px 42px;
-    gap: 3px 7px;
-    padding: env(safe-area-inset-top, 0px)
-      max(10px, env(safe-area-inset-right, 0px)) 5px
-      max(10px, env(safe-area-inset-left, 0px));
-    background: #0a121ef7;
-  }
-  .app > header .logo {
-    font-size: 18px;
-    gap: 5px;
-  }
-  .app > header .logo svg {
-    display: inline;
-    width: 29px;
-  }
-  .app > header .library {
-    display: flex;
-    padding: 6px;
-    min-height: 36px;
-  }
-  .app > header .library span,
-  .app > header .library svg:last-child {
-    display: none;
-  }
-  .app > header .modes {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    width: 100%;
-    position: static;
-    transform: none;
-    margin: 0;
-    justify-content: stretch;
-    gap: 4px;
-  }
-  .app > header .modes button {
-    flex: 1 1 0;
-    justify-content: center;
-    font-size: 12px;
-    white-space: nowrap;
-    padding: 9px 4px;
-    min-height: 38px;
-  }
-  .app > header .practiceBtn {
-    margin: 0;
-    min-height: 36px;
-  }
-  .app > header .guide {
-    margin: 0;
-    min-height: 36px;
-  }
-  .headerListen {
-    display: flex;
-    grid-row: 1;
-    grid-column: 5;
-    min-height: 34px;
-    padding: 6px 8px;
-    border: 1px solid #79603d;
-    color: #ffcf7c;
-    background: #33281c;
-    font-size: 12px;
-    gap: 4px;
-  }
-  .headerListen svg {
-    width: 14px;
-  }
-  .app.recording .headerListen,
-  .app.miPage .headerListen {
-    visibility: hidden;
-  }
-  .app:not(.recording):not(.miPage) .monitor .sound {
-    display: none;
-  }
-  .app:not(.miPage):not(.immersive) > .workspaceBody {
-    display: block;
-    overflow-y: auto;
-    overflow-x: hidden;
-    min-height: 0;
-    overscroll-behavior: contain;
-  }
-  .app:not(.recording):not(.miPage) .explorerPage {
-    display: flex;
-    flex-direction: column;
-  }
-  .app:not(.recording):not(.miPage) .stage {
-    min-height: 260px;
-    height: clamp(260px, 43svh, 370px);
-    flex: none;
-  }
-  .app:not(.recording):not(.miPage) aside {
-    min-height: auto;
-    padding: 12px;
-    gap: 8px 12px;
-  }
-  .app:not(.recording) .monitor {
-    min-height: 118px;
-  }
-  .app:not(.immersive) > footer {
-    position: relative;
-    z-index: 7;
-    background: #0a121efa;
-    padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
-  }
-  .app.miPage:not(.immersive) {
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  .app.miPage > .miAtlas {
-    padding: 0 0 18px;
-    overflow: auto;
-  }
-  .app.miPage .miLayout {
-    grid-template-columns: 1fr;
-  }
-  .app.miPage .miAnatomy {
-    min-height: 350px;
-    height: 350px;
-  }
-  .miPage .miLesson {
-    padding: 4px 0;
-  }
-  .app.twelveLeadPage:not(.miPage):not(.immersive) {
-    grid-template-rows: auto minmax(0, 1fr) auto;
-  }
-  .app.twelveLeadPage:not(.miPage):not(.immersive) .explorerPage {
-    display: flex;
-    flex-direction: column;
-  }
-  .twelveLeadPage .comparePanel {
-    order: 0;
-    overflow: visible !important;
-  }
-  .twelveLeadPage .stage {
-    order: 1;
-  }
-  .twelveLeadPage .simLeadGrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .twelveLeadPage .simLeadTrace {
-    height: 65px;
-  }
-  .twelveLeadPage .simLeadGrid.focusedLead {
-    grid-template-columns: 1fr;
-  }
-  .app.recording:not(.immersive) {
-    grid-template-rows: auto minmax(0, 1fr) auto;
-  }
-  .app.recording:not(.immersive) .explorerPage {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 250px auto;
-    grid-template-areas: "paper" "heart" "notes";
-  }
-  .app.recording .recordPanel {
-    grid-template-rows: auto auto auto minmax(300px, auto) 65px;
-    padding: 12px;
-    border: 0;
-  }
-  .recording .stage {
-    min-height: 240px;
-  }
-  .recordPanel .leadMatrix {
-    grid-template: repeat(6, minmax(72px, auto)) / repeat(2, minmax(0, 1fr));
-  }
-  .app .recordPanel.widePaper {
-    grid-area: paper;
-  }
+/* MI learning page uses its own content grid and shares the shell. */
+.app.learningApp.miPage > .miAtlas {
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0 max(16px, calc((100vw - 1260px) / 2)) 20px;
+  background: var(--bg);
 }
-@media (max-width: 360px) and (orientation: portrait) {
-  .app:not(.immersive) > header {
-    gap: 3px;
-    padding-inline: 6px;
-  }
-  .app > header .logo svg {
-    width: 24px;
-  }
-  .app > header .logo {
-    font-size: 16px;
-  }
-  .headerListen {
-    font-size: 11px;
-    padding-inline: 5px;
-  }
-  .app > header .modes button {
-    font-size: 11px;
-  }
+.learningApp .miHeader {
+  padding: 18px 0 14px;
 }
-@media (max-height: 540px) and (orientation: landscape) {
-  .app.miPage {
-    grid-template-rows: 44px minmax(0, 1fr);
-  }
-  .app.miPage > header {
-    display: flex;
-  }
-  .app.miPage .miAnatomy {
-    min-height: 260px;
-    height: 260px;
-  }
-  .app.miPage .miLayout {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .app.miPage .miAtlas {
-    padding: 0 6px 12px;
-  }
-  .app.twelveLeadPage:not(.miPage):not(.immersive) {
-    grid-template-rows: minmax(0, 1fr) 70px;
-  }
-  .app.twelveLeadPage:not(.miPage):not(.immersive) .explorerPage {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  }
-  .twelveLeadPage .simLeadGrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .twelveLeadPage .simLeadGrid.focusedLead {
-    grid-template-columns: 1fr;
-  }
-  .recordPanel {
-    grid-template-rows: auto auto auto minmax(0, 1fr) 45px;
-  }
-  .leadCaseSelect select {
-    min-height: 30px;
-    font-size: 12px;
-    padding: 5px;
-  }
+.learningApp .miHeader h1 {
+  font-size: 25px;
+  margin: 0;
 }
-
-.twelveLeadPage .turns span {
+.learningApp .miEyebrow {
   display: none;
 }
-.twelveLeadPage .viewbar {
-  gap: 5px;
+.learningApp .miRegions {
+  padding: 12px 0;
+  gap: 7px;
+  display: flex;
+  flex-wrap: wrap;
 }
-.twelveLeadPage .viewbar .switch {
-  padding: 6px 7px;
-  font-size: 11px;
+.learningApp .miRegionSelect {
+  display: none;
+}
+.learningApp .miLayout {
+  display: grid;
+  gap: 14px 24px;
+  padding: 0;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: "model summary" "model leads";
+  align-items: start;
+}
+.learningApp .miAnatomy {
+  grid-area: model;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: clamp(440px, 70dvh, 665px);
+  padding: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #101e2d;
+}
+.learningApp .miView {
+  position: static;
+  inset: auto;
+  padding: 9px;
+  display: flex;
+  justify-content: center;
+  border-bottom: 1px solid var(--line);
+}
+.learningApp .miViewport {
+  flex: 1 1 auto;
+  position: relative;
+  min-height: 220px;
+  background: radial-gradient(ellipse, #20364a, #0c1725 76%);
+}
+.learningApp .miModel {
+  position: absolute;
+  inset: 0;
+}
+.learningApp .miModelControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+}
+.learningApp .miCamera,
+.learningApp .miLegend {
+  position: static;
+  inset: auto;
+  max-width: none;
+}
+.learningApp .miCamera {
+  display: flex;
   gap: 4px;
+  order: 2;
 }
-.twelveLeadPage .viewbar .switch svg {
-  display: none;
+.learningApp .miLegend {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 7px;
+  color: #d1dfeb;
+  font-size: 11px;
+  order: 1;
 }
-.twelveLeadPage .viewbar .switches {
-  gap: 2px;
+.learningApp .miLegend .miRegionSwatch {
+  background: #ffb000;
 }
-@media (max-width: 600px) and (orientation: portrait) {
-  .app.twelveLeadPage:not(.miPage):not(.immersive) .explorerPage {
-    min-height: auto;
-  }
-  .twelveLeadPage .comparePanel {
-    padding-bottom: 15px;
-  }
-  .twelveLeadPage .stage {
-    margin-top: 4px;
-  }
-  .twelveLeadPage .simLeadGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .twelveLeadPage .simLeadGrid.focusedLead {
-    grid-template-columns: 1fr;
-  }
-  .app.recording .recordPanel {
-    grid-template-rows: auto auto auto minmax(440px, auto) 75px;
-  }
+.learningApp .miLegend .miArterySwatch {
+  background: #44eafa;
 }
-.miCoronaryHint {
+.learningApp .miSummary {
+  grid-area: summary;
+  padding: 6px 0 0;
+}
+.learningApp .miSummary h2 {
+  font-size: 21px;
+}
+.learningApp .miSummary p {
+  margin: 7px 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.learningApp .miArtery b {
+  color: #54e7f0;
+}
+.learningApp .miLesson {
+  grid-area: leads;
+  padding: 0;
+  align-self: start;
+}
+.learningApp .miDisclaimer {
+  margin: 14px 0 0;
+}
+.learningApp .miCoronaryHint {
   color: #80dee5;
   font-size: 12px;
 }
-@media (orientation: landscape) and (max-height: 540px) {
-  .app > .workspaceBody {
-    padding-inline: env(safe-area-inset-left, 0px)
-      env(safe-area-inset-right, 0px);
+
+/* Tablet portrait, short laptop and phone stack the learning regions in a
+ * single scroll container. Header and playback are separate grid rows. */
+@media (max-width: 940px) and (orientation: portrait),
+  (max-width: 760px),
+  (max-height: 540px) {
+  .app.learningApp > header {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    grid-template-areas: "brand actions" "navigation navigation";
+    gap: 5px 8px;
+    padding: max(6px, env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right)) 6px
+      max(12px, env(safe-area-inset-left));
   }
-}
-@media (max-width: 600px) and (orientation: portrait) {
-  .app.recording .heartTools {
+  .learningApp header .logo {
+    font-size: 18px;
+  }
+  .learningApp header .logo svg {
+    width: 25px;
+  }
+  .learningApp header .modes {
+    justify-self: stretch;
+    width: 100%;
+    gap: 4px;
+  }
+  .learningApp header .modes button {
+    flex: 1;
+    min-width: 0;
+    min-height: 38px;
+    padding: 7px 5px;
+    font-size: 12px;
+  }
+  .learningApp .headerActions {
+    gap: 5px;
+  }
+  .learningApp .headerActions > button {
+    min-height: 36px;
+    padding: 6px;
+  }
+  .learningApp .headerActions > button span,
+  .learningApp .headerActions > .icon {
+    display: none;
+  }
+  .learningApp .headerActions .library svg:last-child {
+    display: none;
+  }
+  .app.learningApp:not(.recording):not(.twelveLeadPage) .explorerPage {
+    height: auto;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+    grid-template-areas: "case" "model" "traces" "lesson";
+  }
+  .learningApp .caseBar {
+    padding: 8px 12px;
+  }
+  .learningApp .caseBar .caseHead {
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+  }
+  .learningApp .caseBar h1 {
+    max-width: none;
+  }
+  .learningApp .casePicker {
+    min-height: 40px;
+    font-size: 16px;
+    padding: 7px 10px;
+  }
+  .learningApp .caseMeta {
+    flex: none;
+    gap: 4px;
+    min-height: 32px;
+  }
+  .learningApp .caseMeta > div > span {
+    display: none;
+  }
+  .learningApp .caseMeta .prototype {
+    display: inline-flex;
+    font-size: 10px;
+  }
+  .learningApp .caseMeta button:not(.prototype) {
+    height: 32px;
+    min-width: 32px;
+  }
+  .learningApp .teachingTrigger {
+    display: flex;
+  }
+  .learningApp .stage {
+    height: auto;
+  }
+  .learningApp .stageTop {
+    min-height: 44px;
+    padding: 4px 8px;
+  }
+  .learningApp .views {
+    width: min(100%, 440px);
+  }
+  .learningApp .views button {
+    flex: 1;
+    min-height: 33px;
+    padding: 5px 8px;
+  }
+  .learningApp .modelViewport {
+    flex: none;
+    height: clamp(215px, 34dvh, 380px);
+    min-height: 0;
+  }
+  .learningApp .stageControls {
+    padding: 5px 8px;
+    gap: 4px 8px;
+  }
+  .learningApp .cameraToggle {
+    display: flex;
+    gap: 4px;
+    min-height: 35px;
+    padding: 5px 7px;
+    border: 1px solid #2b4056;
+    color: #c5d2e2;
+    font-size: 11px;
+  }
+  .learningApp .stageControls:not(.cameraOpen) .tools,
+  .learningApp .stageControls:not(.cameraOpen) .turns {
+    display: none;
+  }
+  .learningApp .stageControls.cameraOpen .tools {
+    display: flex;
+    flex: 1;
+    justify-content: flex-end;
+  }
+  .learningApp .stageControls.cameraOpen .viewbar {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .learningApp .stageControls .switches {
+    gap: 2px;
+  }
+  .learningApp .stageControls .switch {
+    font-size: 11px;
+    gap: 4px;
+    padding: 5px 4px;
+  }
+  .learningApp .stageControls .switch svg {
+    display: none;
+  }
+  .learningApp .stageControls .switch i {
+    width: 25px;
+  }
+  .learningApp .stageControls .viewbar {
+    flex: 1;
+    justify-content: flex-end;
+  }
+  .learningApp .monitor {
+    min-height: 112px;
+    grid-template-columns: 44px minmax(0, 1fr) 60px;
+    padding: 7px 9px;
+    gap: 5px;
+  }
+  .learningApp .extras {
+    padding-left: 4px;
+  }
+  .learningApp .extras .volBtn {
+    display: flex;
+    min-width: 32px;
+  }
+  .learningApp .extras .repeat,
+  .learningApp .extras .explain {
+    font-size: 11px;
+  }
+  .app.learningApp:not(.recording):not(.twelveLeadPage) aside {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px;
+    gap: 10px;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+  .app.learningApp:not(.recording):not(.twelveLeadPage) aside > .moment {
+    min-height: auto;
+    height: auto;
+    padding: 13px;
+    order: 0;
+  }
+  .app.learningApp:not(.recording):not(.twelveLeadPage) aside > .switchCase {
+    order: 1;
+  }
+  .app.learningApp:not(.recording):not(.twelveLeadPage) aside > .inset {
+    display: none;
+  }
+  .app.learningApp:not(.recording):not(.twelveLeadPage) aside > .beatFocus {
+    order: 2;
+    display: flex;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    padding: 8px;
+  }
+  .learningApp .beatFocus .focusTrace {
+    display: none;
+  }
+  .learningApp .beatFocus .focusInfo {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+  .learningApp aside .studyTools {
+    order: 3;
+  }
+  .app.learningApp:not(.recording):not(.twelveLeadPage) aside > .teachingPanel {
+    display: none;
+  }
+  .app.learningApp > footer {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-areas: "timeline timeline timeline" "play sound options";
+    gap: 5px 8px;
+    padding: 6px max(10px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+  .learningApp footer .transport .icon:not(.play) {
+    width: 27px;
+    height: 33px;
+  }
+  .learningApp footer .play {
+    width: 42px;
+    height: 42px;
+  }
+  .learningApp footer .listenToggle {
+    font-size: 12px;
+    min-width: 64px;
+    min-height: 38px;
+    padding: 5px 7px;
+  }
+  .learningApp footer .listenToggle svg {
+    width: 14px;
+  }
+  .learningApp footer .options {
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .learningApp footer .rate input {
+    display: none;
+  }
+  .learningApp footer .rate strong {
+    font-size: 12px;
+    min-width: 0;
+  }
+  .learningApp footer .rate svg {
+    display: none;
+  }
+  .learningApp footer .options label > span,
+  .learningApp footer .speed > span {
+    display: none;
+  }
+  .learningApp footer .tracktop {
+    font-size: 11px;
+  }
+  .learningApp footer .periods button {
+    font-size: 10px;
+  }
+  .learningApp footer .periods {
+    min-height: 21px;
+  }
+  .learningApp footer .rail {
+    height: 21px;
+  }
+  .learningApp footer .stepSpeed {
+    min-width: 0;
+  }
+  .learningApp footer .stepSpeed button {
+    width: 22px;
+  }
+  .learningApp footer .speed select {
+    min-width: 45px;
+    width: 48px;
+  }
+  .app.learningApp.recording > footer {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "timeline timeline" "play options";
+  }
+  .app.learningApp.twelveLeadPage:not(.miPage) .explorerPage {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    grid-template-areas: "lesson" "model";
+  }
+  .app.learningApp.twelveLeadPage aside.comparePanel {
+    overflow: visible;
+    border: 0;
+    padding: 12px;
+  }
+  .learningApp .simLeadGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .learningApp .simLeadGrid.focusedLead {
+    grid-template-columns: 1fr;
+  }
+  .learningApp .simLeadTrace {
+    height: 65px;
+  }
+  .app.learningApp.recording .explorerPage {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    grid-template-areas: "paper" "model" "notes";
+  }
+  .learningApp.recording .recordPanel {
+    padding: 12px;
+    grid-template-rows: auto auto auto minmax(400px, auto) 72px;
+    border: 0;
+  }
+  .learningApp.recording .recordPanel .leadMatrix {
+    grid-template: repeat(6, minmax(64px, auto)) / repeat(2, minmax(0, 1fr));
+  }
+  .learningApp.recording .recordPanel.widePaper {
+    grid-area: paper;
+  }
+  .learningApp.recording .heartTools {
     position: static;
     width: 100%;
     left: auto;
@@ -410,7 +1064,307 @@
     justify-content: flex-start;
     padding: 8px 12px;
   }
-  .app.recording .recLesson {
+  .learningApp.recording .recLesson {
     padding: 8px 12px;
   }
+  .app.learningApp.miPage > .miAtlas {
+    padding: 0 12px 16px;
+  }
+  .learningApp .miHeader {
+    padding: 12px 0 9px;
+  }
+  .learningApp .miHeader h1 {
+    font-size: 22px;
+  }
+  .learningApp .miRegions {
+    display: none;
+  }
+  .learningApp .miRegionSelect {
+    display: grid;
+    gap: 5px;
+    font-size: 12px;
+    color: #bdccdb;
+    margin: 12px 0;
+  }
+  .learningApp .miLayout {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
+    grid-template-areas: "summary" "model" "leads";
+    gap: 12px;
+  }
+  .learningApp .miSummary h2 {
+    font-size: 18px;
+  }
+  .learningApp .miSummary p {
+    margin: 5px 0;
+    font-size: 13px;
+  }
+  .learningApp .miAnatomy {
+    height: auto;
+    min-height: 0;
+  }
+  .learningApp .miViewport {
+    flex: none;
+    height: clamp(255px, 40dvh, 375px);
+    min-height: 0;
+  }
+  .learningApp .miModelControls {
+    gap: 8px;
+  }
+  .learningApp .miLegend {
+    font-size: 10px;
+    flex: 1;
+  }
+  .learningApp .miCamera button {
+    width: 32px;
+    height: 32px;
+    padding: 5px;
+  }
+  .learningApp .miLead {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 0;
+    padding: 4px;
+  }
+  .learningApp .miLead svg {
+    height: 28px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .app.learningApp > header {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto;
+    grid-template-areas: "brand navigation actions";
+    padding: 4px max(10px, env(safe-area-inset-right)) 4px
+      max(10px, env(safe-area-inset-left));
+  }
+  .learningApp header .logo {
+    font-size: 17px;
+  }
+  .learningApp header .modes button {
+    min-height: 34px;
+    font-size: 11px;
+    padding: 5px 7px;
+  }
+  .app.learningApp > footer {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "play sound timeline options";
+    padding-block: 5px;
+  }
+  .app.learningApp.recording > footer {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "play timeline options";
+  }
+  .learningApp .modelViewport {
+    height: 230px;
+  }
+  .learningApp .caseBar .caseHead {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+  .learningApp .caseBar h1 {
+    max-width: 45%;
+  }
+  .learningApp .miLayout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "model summary" "model leads";
+  }
+  .learningApp .miViewport {
+    height: 255px;
+  }
+}
+@media (max-width: 360px) {
+  .learningApp footer .rate strong {
+    display: none;
+  }
+  .learningApp footer .listenToggle {
+    min-width: 57px;
+  }
+  .learningApp .stageControls {
+    gap: 4px;
+  }
+  .learningApp .stageControls .switch {
+    font-size: 10px;
+    padding: 4px 2px;
+    gap: 3px;
+  }
+  .learningApp .cameraToggle {
+    font-size: 10px;
+    padding: 4px;
+  }
+}
+
+.brandText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  line-height: 1.05;
+}
+.brandPrototype {
+  color: #aebdcf;
+  font-size: 9px;
+  letter-spacing: 0;
+  font-weight: 500;
+  line-height: 1.1;
+  white-space: nowrap;
+  padding: 0;
+}
+.learningApp .caseMeta {
+  flex: 0 0 auto;
+}
+.learningApp .caseHead {
+  justify-content: flex-start;
+}
+.app.learningApp:not(.miPage):not(.immersive) > header {
+  min-height: max-content;
+}
+.app.learningApp.miPage > header {
+  min-height: max-content;
+}
+@media (min-width: 701px) and (max-width: 940px) and (orientation: portrait) {
+  .app.learningApp:not(.recording):not(.twelveLeadPage) aside > .teachingPanel {
+    display: flex;
+    min-height: 240px;
+    max-height: none;
+  }
+  .learningApp .teachingPanel .teachingScroll {
+    overflow: visible;
+  }
+  .learningApp .modelViewport {
+    height: 360px;
+  }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .learningApp .caseBar .caseHead h1 {
+    flex: 1;
+  }
+  .learningApp .caseMeta > div {
+    gap: 2px;
+  }
+  .learningApp .caseMeta .adjust {
+    margin-left: 2px;
+  }
+  .learningApp .caseMeta button:not(.prototype) {
+    min-width: 30px;
+    width: 30px;
+    height: 34px;
+  }
+  .learningApp .casePicker {
+    font-size: 15px;
+    gap: 5px;
+  }
+  .learningApp .casePicker .signature {
+    display: none;
+  }
+  .learningApp .modelViewport {
+    height: clamp(210px, 32dvh, 300px);
+  }
+}
+
+/* Use the whole landscape viewport rather than another portrait stack. */
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 550px) {
+  .app.learningApp:not(.recording):not(.twelveLeadPage):not(.immersive)
+    .explorerPage {
+    min-height: 100%;
+    height: auto;
+    grid-template-columns: minmax(0, 1.45fr) minmax(250px, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "model case" "model lesson" "traces lesson";
+  }
+  .learningApp .caseBar .caseHead {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3px;
+  }
+  .learningApp .caseBar h1 {
+    max-width: none;
+  }
+  .learningApp .caseBar {
+    padding: 5px 9px;
+  }
+  .learningApp .caseBar .caseMeta {
+    align-self: flex-end;
+  }
+  .learningApp .modelViewport {
+    height: 150px;
+  }
+  .learningApp .stageTop {
+    min-height: 38px;
+  }
+  .learningApp .stageControls {
+    padding: 4px 6px;
+  }
+  .learningApp .monitor {
+    min-height: 104px;
+  }
+  .app.learningApp:not(.recording):not(.twelveLeadPage) aside {
+    border-left: 1px solid var(--line);
+    padding: 8px;
+    gap: 7px;
+  }
+  .app.learningApp.miPage > .miAtlas {
+    display: grid;
+    align-content: start;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "heading selector" "content content" "disclaimer disclaimer";
+    grid-auto-rows: max-content;
+    gap: 7px 12px;
+  }
+  .learningApp .miHeader {
+    grid-area: heading;
+    align-self: center;
+    padding: 7px 0;
+    border: 0;
+  }
+  .learningApp .miRegionSelect {
+    grid-area: selector;
+    margin: 5px 0;
+  }
+  .learningApp .miLayout {
+    grid-area: content;
+  }
+  .learningApp .miDisclaimer {
+    grid-area: disclaimer;
+  }
+  .learningApp .miViewport {
+    height: 225px;
+  }
+}
+@media (min-width: 701px) and (max-width: 940px) and (orientation: portrait) {
+  .app.learningApp:not(.recording):not(.twelveLeadPage) aside > .teachingPanel {
+    flex-direction: column;
+  }
+  .learningApp .miLayout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "model summary" "model leads";
+  }
+  .learningApp .miAnatomy {
+    min-height: 430px;
+  }
+  .learningApp .miViewport {
+    flex: 1;
+    min-height: 315px;
+  }
+}
+.app.learningApp.immersive .explorerPage {
+  height: 100%;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "model" "traces";
+}
+.app.learningApp.immersive .caseBar,
+.app.learningApp.immersive aside,
+.app.learningApp.immersive .recordPanel,
+.app.learningApp.immersive .recordNotes {
+  display: none;
+}
+.app.learningApp.immersive .modelViewport {
+  flex: 1;
+  height: auto;
+  min-height: 150px;
 }

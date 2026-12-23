@@ -768,9 +768,6 @@
 }
 
 @media (min-width: 881px), (orientation: landscape) and (min-width: 691px) {
-  .app:not(.immersive):not(.recording) main:has(.comparePanel) {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  }
   .comparePanel {
     gap: 12px;
   }
@@ -779,9 +776,6 @@
   }
 }
 @media (max-width: 880px) and (orientation: portrait), (max-width: 549px) {
-  .app:not(.immersive):not(.recording) main:has(.comparePanel) {
-    grid-template-rows: minmax(110px, 0.8fr) minmax(180px, 1.2fr);
-  }
   aside.comparePanel {
     display: flex;
     align-items: stretch;
@@ -806,63 +800,4 @@
 }
 .simLeadName[aria-pressed="true"] {
   background: #204b50;
-}
-@media (orientation: landscape) and (max-height: 540px) and (min-width: 550px) {
-  .app:not(.immersive):not(.recording):has(.comparePanel) {
-    grid-template-rows: minmax(0, 1fr) 60px;
-  }
-  .app:not(.immersive):not(.recording) main:has(.comparePanel) {
-    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
-    grid-template-rows: minmax(0, 1fr);
-  }
-  .app:not(.immersive):not(.recording):has(.comparePanel) > .monitor {
-    display: none;
-  }
-  .app:not(.immersive):not(.recording) aside.comparePanel {
-    gap: 5px;
-  }
-  .simLeadGrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (orientation: portrait) and (max-width: 690px) {
-  .app:not(.immersive):not(.recording):has(.comparePanel) {
-    grid-template-rows: 52px minmax(0, 1fr) 112px;
-  }
-  .app:not(.immersive):not(.recording) main:has(.comparePanel) {
-    grid-template-rows: minmax(110px, 0.6fr) minmax(210px, 1.4fr);
-  }
-  .app:not(.immersive):not(.recording):has(.comparePanel) > .monitor {
-    display: none;
-  }
-}
-@media (orientation: landscape) and (max-height: 540px) and (min-width: 550px) {
-  .app:has(.comparePanel) .compactRecord,
-  .app:has(.comparePanel) .alternateRecord,
-  .app:has(.comparePanel) .turns {
-    display: none;
-  }
-  .app:has(.comparePanel) .stage .views {
-    right: 4px;
-    left: auto;
-    translate: none;
-  }
-  .app:has(.comparePanel) .stage .views button {
-    padding: 5px 6px;
-  }
-  .app:has(.comparePanel) .viewbar {
-    inset: auto 4px 4px;
-    justify-content: center;
-  }
-  .app:has(.comparePanel) .switches {
-    min-width: 0;
-    gap: 2px;
-    padding: 2px;
-  }
-  .app:has(.comparePanel) .switch {
-    padding: 4px 2px;
-    gap: 2px;
-    font-size: 9px;
-  }
 }
