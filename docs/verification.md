@@ -2,6 +2,12 @@
 
 22 December 2026 · Educational prototype. Clinical and learner review are pending. The app is local and GitHub Pages remains off.
 
+## About, responsive Guide and clinical content audit · 0.18.0
+
+- Added a standalone About page with creator background, educational review status and original software/asset credits. Simplified the brand and grouped Guide content by task. The stethoscope now aligns site labels and adapts the chest and location list to available space.
+- Added navigation, disclosure, modal geometry and listening-site tests across seven window sizes in Chrome and WebKit. The existing fourteen-size resize matrix remains in place.
+- A separate AI-assisted content review covered all 34 lessons, 80 questions, six MI territories and schematic physiology. Seven wording and consistency issues were corrected. See [the clinical audit](clinical-review-v1.md). Independent human clinician and learner evaluation remains pending.
+
 ## Intermediate window correction · 0.17.1
 
 - Reproduced stretched teaching buttons at 1156 × 1190 and a waveform-toolbar overflow at 940 × 1180 and 760 × 600. Corrected the teaching component's default flex direction and aligned compact controls with the shared shell breakpoints.

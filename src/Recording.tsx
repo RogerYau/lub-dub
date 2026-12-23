@@ -471,7 +471,7 @@ export function Recording({
           . Signals and wave boundaries repackaged for offline use.
         </p>
         <p className="credits">
-          Educational prototype. No clinical validation.{" "}
+          Recorded ECG teaching example.{" "}
           <a
             href="https://www.msdmanuals.com/professional/multimedia/image/electrocardiography-ecg-waves"
             target="_blank"

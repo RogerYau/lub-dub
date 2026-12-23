@@ -34,7 +34,7 @@ Confirm that the model loads in 3D, the heart sounds play after a user gesture a
 
 Original software is licensed under PolyForm Noncommercial 1.0.0. The current adapted BodyParts3D geometry is distributed under CC BY 4.0. Preserve the licence and attribution of every third-party asset and historically licensed documentation image when preparing a release. See the [asset provenance register](asset-provenance.md). The configured project URL is [rogeryau.github.io/lub-dub](https://rogeryau.github.io/lub-dub/). Clinical review, learner evaluation and physical-device validation remain pending.
 
-The [Publish Lub Dub workflow](../.github/workflows/pages.yml) is manually triggered on the default branch. It installs the pinned dependencies, runs the Node and standalone browser suites, and publishes only the production files, original software licence and third-party notices. The optional standalone HTML is available from a local build. The Guide links to the corresponding tagged source.
+The [Publish Lub Dub workflow](../.github/workflows/pages.yml) is manually triggered on the default branch. It installs the pinned dependencies, runs the Node and standalone browser suites, and publishes only the production files, original software licence and third-party notices. The optional standalone HTML is available from a local build. The About page links to the corresponding tagged source.
 
 1. Complete the [verification record](verification.md) for the version being published. Commit and tag the reviewed source.
 2. In GitHub **Settings → Pages**, select **GitHub Actions** as the source if it is not already configured.

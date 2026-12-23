@@ -50,7 +50,7 @@ function identify(
     example,
     kind: "Identify",
     prompt: audio
-      ? "Which pattern can you hear?"
+      ? "Which pattern can you hear in this simulated sound?"
       : "Which rhythm best fits this strip?",
     options: choices.map((i) => (audio ? sounds : rhythms)[i]),
     why,
@@ -75,7 +75,7 @@ export const questions: Record<string, Question> = {
     "normal",
     [0, 1, 2, 3],
     "Two short sounds mark the start and end of systole. Both gaps are quiet.",
-    "In aortic stenosis a third, longer sound rises and falls between S1 and S2.",
+    "In aortic stenosis a prolonged ejection murmur rises and falls between S1 and S2.",
   ),
   ejection: identify(
     "sounds",
@@ -258,7 +258,7 @@ export const questions: Record<string, Question> = {
     "ecg",
     "af",
     [1, 0, 3, 2],
-    "The RR intervals vary without a repeating pattern. There are no consistent P waves.",
+    "The RR intervals vary from beat to beat, with no consistent P waves. This illustration repeats its finite sequence when looped.",
     "Flutter has repeating atrial waves, even when its ventricular response varies.",
   ),
   grouped: identify(
@@ -1138,7 +1138,7 @@ export const questions: Record<string, Question> = {
     kind: "Case",
     presentation: "strip",
     prompt:
-      "A patient presents with acute ischaemic chest discomfort. Inspect the displayed leads. Which lead group shows the primary ST elevation?",
+      "A patient presents with acute ischaemic chest discomfort. Inspect the displayed leads. Which myocardial region is viewed by the leads showing primary ST elevation?",
     options: ["Inferior", "Anterior", "Septal", "Lateral"],
     why: "II, III and aVF view the inferior wall.",
     compare:

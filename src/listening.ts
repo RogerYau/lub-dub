@@ -5,17 +5,17 @@ export const sites = [
   {
     id: "aortic",
     name: "Aortic",
-    location: "Patient’s right, 2nd intercostal space",
+    location: "Patient’s right, 2nd intercostal space at the sternal border",
   },
   {
     id: "pulmonary",
     name: "Pulmonary",
-    location: "Patient’s left, 2nd intercostal space",
+    location: "Patient’s left, 2nd intercostal space at the sternal border",
   },
   {
     id: "erb",
     name: "Erb’s point",
-    location: "Patient’s left, 3rd intercostal space",
+    location: "Patient’s left, 3rd intercostal space at the sternal border",
   },
   { id: "tricuspid", name: "Tricuspid", location: "Lower left sternal border" },
   {

@@ -298,10 +298,7 @@ export function Practice({
                 </button>
               </div>
             )}
-            <p className="qNote">
-              Simulated teaching examples · Educational prototype awaiting
-              clinical review.
-            </p>
+            <p className="qNote">Simulated teaching examples for revision.</p>
           </>
         ) : !q ? (
           <div className="qEnd">

@@ -143,7 +143,9 @@ export function normalBeat(bpm: number, lesion: Lesion = "normal") {
       text:
         lesion === "mr"
           ? "At S1 the tricuspid valve closes, but the mitral leaflets leave a gap. Blood leaks into the left atrium."
-          : "The mitral and tricuspid valves close. Vibrations at the start of ventricular systole produce S1.",
+          : lesion === "tr"
+            ? "At S1 the mitral valve closes, but the tricuspid leaflets leave a gap. Blood leaks into the right atrium."
+            : "The mitral and tricuspid valves close. Vibrations at the start of ventricular systole produce S1.",
     },
     {
       id: "S2",

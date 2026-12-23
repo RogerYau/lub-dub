@@ -13,6 +13,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleHelp,
+  Info,
   Droplets,
   Expand,
   Heart,
@@ -102,7 +103,7 @@ import {
 import "./responsive.css";
 const views: View[] = ["Exterior", "Cutaway", "Valve"];
 
-function Logo({ onGuide }: { onGuide: () => void }) {
+function Logo() {
   return (
     <div className="logo">
       <svg width="43" height="36" viewBox="0 0 44 36" fill="none" aria-hidden>
@@ -116,13 +117,6 @@ function Logo({ onGuide }: { onGuide: () => void }) {
       </svg>
       <div className="brandText">
         <span>Lub Dub</span>
-        <button
-          className="brandPrototype"
-          aria-label="Educational prototype. Read the guide and limitations."
-          onClick={onGuide}
-        >
-          Educational prototype
-        </button>
       </div>
     </div>
   );
@@ -172,10 +166,12 @@ function App() {
   const parked = useRef(recordPose(leads[1].waves[7][1]));
   const [multiLead, setMultiLead] = useState(false);
   const [miOpen, showMI] = useState(false);
+  const [aboutOpen, showAbout] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const canCompareLeads = !!p.rhythm && ecgLeads(p.rhythm).length > 1;
   const comparingLeads = multiLead && canCompareLeads && !p.recording;
   function openLeadView() {
+    showAbout(false);
     showMI(false);
     if (p.recording) return;
     if (!p.rhythm) mode(false);
@@ -214,6 +210,7 @@ function App() {
     refresh();
   }
   function switchMode(sound: boolean) {
+    showAbout(false);
     showMI(false);
     setMultiLead(false);
     if (p.recording) {
@@ -286,18 +283,28 @@ function App() {
             ),
       );
   }
-  const route = miOpen
-    ? "mi"
-    : p.recording || comparingLeads
-      ? "12-lead"
-      : soundMode
-        ? "sounds"
-        : "ecg";
+  function openAbout() {
+    set({ playing: false });
+    large(false);
+    showMI(false);
+    showAbout(true);
+  }
+  const route = aboutOpen
+    ? "about"
+    : miOpen
+      ? "mi"
+      : p.recording || comparingLeads
+        ? "12-lead"
+        : soundMode
+          ? "sounds"
+          : "ecg";
   const previousRoute = useRef(route);
   useEffect(() => {
     function navigate() {
       const hash = window.location.hash.slice(1);
-      if (hash === "mi") {
+      if (hash === "about") openAbout();
+      else if (hash === "mi") {
+        showAbout(false);
         set({ playing: false });
         large(false);
         showMI(true);
@@ -326,6 +333,7 @@ function App() {
   const [panel, showPanel] = useState<"library" | "settings" | null>(null);
   const resume = useRef(false);
   function openLibrary() {
+    showAbout(false);
     showMI(false);
     resume.current = p.playing;
     set({ playing: false });
@@ -391,6 +399,7 @@ function App() {
     quiz.current?.showModal();
   }
   function inspect(q: Question) {
+    showAbout(false);
     showMI(false);
     setMultiLead(false);
     if (p.recording) leaveRecord();
@@ -486,7 +495,7 @@ function App() {
       });
     function key(e: KeyboardEvent) {
       if (
-        document.querySelector("dialog[open],.app.miPage") ||
+        document.querySelector("dialog[open],.app.miPage,.app.aboutPage") ||
         guide.current?.open ||
         detail.current?.open ||
         e.altKey ||
@@ -676,15 +685,16 @@ function App() {
         (bigger ? " immersive" : "") +
         (p.recording ? " recording" : "") +
         (miOpen ? " miPage" : "") +
+        (aboutOpen ? " aboutPage" : "") +
         (comparingLeads ? " twelveLeadPage" : "")
       }
     >
       <header>
-        <Logo onGuide={help} />
+        <Logo />
         <nav className="seg modes" aria-label="Learning areas">
           <button
             onClick={() => switchMode(true)}
-            aria-pressed={!miOpen && soundMode && !p.recording}
+            aria-pressed={!aboutOpen && !miOpen && soundMode && !p.recording}
           >
             <AudioLines size={16} />
             Heart sounds
@@ -692,14 +702,20 @@ function App() {
           <button
             onClick={() => switchMode(false)}
             aria-pressed={
-              !miOpen && !soundMode && !p.recording && !comparingLeads
+              !aboutOpen &&
+              !miOpen &&
+              !soundMode &&
+              !p.recording &&
+              !comparingLeads
             }
           >
             <Activity size={16} />
             ECG
           </button>
           <button
-            aria-pressed={!miOpen && (p.recording || comparingLeads)}
+            aria-pressed={
+              !aboutOpen && !miOpen && (p.recording || comparingLeads)
+            }
             onClick={openLeadView}
           >
             12-lead
@@ -707,10 +723,11 @@ function App() {
           <button
             className="miTab"
             aria-label="MI territories"
-            aria-pressed={miOpen}
+            aria-pressed={!aboutOpen && miOpen}
             onClick={() => {
               set({ playing: false });
               large(false);
+              showAbout(false);
               showMI(true);
             }}
           >
@@ -740,6 +757,14 @@ function App() {
           <button className="guide" aria-label="Guide" onClick={help}>
             <CircleHelp size={17} /> <span>Guide</span>
           </button>
+          <button
+            className="aboutLink"
+            aria-label="About"
+            aria-pressed={aboutOpen}
+            onClick={openAbout}
+          >
+            <Info size={17} /> <span>About</span>
+          </button>
           {document.fullscreenEnabled && (
             <IconButton
               title={full ? "Exit fullscreen" : "Fullscreen"}
@@ -753,7 +778,7 @@ function App() {
           )}
         </div>
       </header>
-      <div className="workspaceBody" inert={miOpen}>
+      <div className="workspaceBody" inert={miOpen || aboutOpen}>
         <main className="explorerPage">
           <div className="caseBar">
             {" "}
@@ -1407,6 +1432,7 @@ function App() {
         </p>
       </dialog>
       <dialog
+        className="guideDialog"
         ref={guide}
         aria-label="Explorer guide"
         onClose={() => set({ playing: preHelp.playing })}
@@ -1418,29 +1444,7 @@ function App() {
           <BookOpen size={16} /> Explorer guide
         </div>
         <h1>Follow the heartbeat</h1>
-        <p>
-          Educational prototype for learning and revision. Simulations and
-          illustrative motion await independent clinical review. For educational
-          use only, not for patient care or diagnosis.
-        </p>
-        <p className="compact">
-          Lub Dub v{version} ·{" "}
-          <a
-            href={`https://github.com/RogerYau/lub-dub/tree/v${version}`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Source code and documentation
-          </a>{" "}
-          ·{" "}
-          <a
-            href={`https://github.com/RogerYau/lub-dub/archive/refs/tags/v${version}.zip`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Download source
-          </a>
-        </p>
+        <h2>Explore the learning areas</h2>
         <p>
           Choose 12-lead to open the ECG page with the current rhythm, or select
           a different rhythm or the recorded ECG using its source selector.
@@ -1468,6 +1472,7 @@ function App() {
           Inspect in lesson and use the return arrow to resume your review.
           Progress is stored in this browser.
         </p>
+        <h2>Cases, timing and rhythm</h2>
         <p>
           Use − and + to change speed in 0.05× steps, or choose a value from
           0.10× to 1×. The heart rate stays independent.
@@ -1491,27 +1496,13 @@ function App() {
           a single lead. Heart sounds mode returns to a separate sinus beat for
           valve comparisons.
         </p>
+        <h2>Sound, ECG and flow</h2>
         <p>
           Select <b>Listen</b> for audio. The gold trace shows the played
           waveform. The mint ECG illustrates a single lead. Both are simulated.
           Slower speeds space out the heart sounds and extend the murmur without
-          lowering the pitch. S1 and S2 use filtered clips from{" "}
-          <a
-            href="https://physionet.org/content/ephnogram/1.0.0/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            PhysioNet EPHNOGRAM
-          </a>{" "}
-          by Kazemnejad, Gordany and Sameni, licensed under{" "}
-          <a
-            href="https://physionet.org/content/ephnogram/1.0.0/LICENSE.txt"
-            target="_blank"
-            rel="noreferrer"
-          >
-            ODC-By 1.0
-          </a>
-          . Murmurs are generated. Headphones help with softer sounds.
+          lowering the pitch. Murmurs are generated. Headphones help with softer
+          sounds.
         </p>
         <p>
           Choose ECG to show an illustrative conduction overlay. Gold chamber
@@ -1532,6 +1523,7 @@ function App() {
           systole at your selected speed. For AR and MS, loop the full cycle to
           hear diastole.
         </p>
+        <h2>Model and keyboard controls</h2>
         <p>
           If the 3D model cannot load, a simplified 2D diagram shows the same
           cycle. Enable blood flow to see arrows across the valves.
@@ -1552,68 +1544,153 @@ function App() {
             <b>{names[i]}</b> · {d}
           </p>
         ))}
-        <p className="credits">
-          Educational prototype with illustrative timing, motion and flow. The
-          enlarged valve is a separate simplified model. The cutaway shows
-          illustrative leaflet motion and chamber deformation. Gold markers
-          trace the oxygenated path and blue markers the deoxygenated path. No
-          clinical validation.{" "}
-          <a
-            href="https://www.ncbi.nlm.nih.gov/books/NBK459327/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Cardiac cycle
-          </a>{" "}
-          ·{" "}
-          <a
-            href="https://www.heart.org/en/health-topics/heart-valve-problems-and-disease/heart-valve-problems-and-causes/problem-aortic-valve-stenosis"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Aortic stenosis
-          </a>
-        </p>
-        <p className="credits">
-          Adapted from{" "}
-          <a
-            href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html"
-            target="_blank"
-            rel="noreferrer"
-          >
-            BodyParts3D
-          </a>
-          , © The Database Center for Life Science, licensed under{" "}
-          <a
-            href="https://creativecommons.org/licenses/by/4.0/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            CC Attribution 4.0 International
-          </a>
-          . Direct-source cardiac geometry adapted, recoloured and animated for
-          Lub Dub. The model retains its CC BY 4.0 terms.
-        </p>
-        <p className="credits">
-          Original software copyright © 2026 Roger Yau. The original software is
-          licensed under the PolyForm Noncommercial License 1.0.0, permitting
-          non-commercial use, modification and sharing. Commercial use outside
-          the permitted purposes requires separate permission. The anatomical
-          model, recordings, fonts and other third-party material retain their
-          respective terms.
-        </p>
-        <details className="notices">
-          <summary>Original software licence (PolyForm Noncommercial)</summary>
-          <pre>{codeLicence}</pre>
-        </details>
-        <details className="notices">
-          <summary>Credits and third-party licences</summary>
-          <pre>{notices}</pre>
-        </details>
       </dialog>
+      {aboutOpen && (
+        <article className="aboutContent" aria-labelledby="about-title">
+          <div className="aboutInner">
+            <div className="eyebrow">About the project</div>
+            <h1 id="about-title">Lub Dub</h1>
+            <p className="aboutIntro">
+              An interactive way to understand the heart, from anatomy and heart
+              sounds to ECGs and infarct territories.
+            </p>
+            <h2>Why I built Lub Dub</h2>
+            <p>
+              I'm Roger Yau, the creator of Lub Dub. I wanted to combine my
+              interest in medicine, medical education and software development
+              in a portfolio project that helps learners connect what they hear
+              and see with the physiology behind it.
+            </p>
+            <p>
+              Lub Dub is free to access and brings 3D anatomy, heart sounds,
+              ECGs and practice questions together so learners can explore the
+              cardiac cycle at their own pace.
+            </p>
+            <h2>Educational use and review</h2>
+            <p>
+              Lub Dub is an educational prototype for learning and revision. The
+              anatomical motion, simulated ECGs and heart sounds are
+              illustrative. A separate AI-assisted content audit has been
+              completed. Independent clinician validation remains pending. It is
+              intended for education only and must not be used for patient care
+              or diagnosis.
+            </p>
+            <p>
+              <a
+                href={`https://github.com/RogerYau/lub-dub/blob/v${version}/docs/clinical-review-v1.md`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Read the clinical content review and references
+              </a>
+              .
+            </p>
+            <h2>Source and version</h2>
+            <p className="compact">
+              Lub Dub v{version} ·{" "}
+              <a
+                href={`https://github.com/RogerYau/lub-dub/tree/v${version}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Source code and documentation
+              </a>{" "}
+              ·{" "}
+              <a
+                href={`https://github.com/RogerYau/lub-dub/archive/refs/tags/v${version}.zip`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Download source
+              </a>
+            </p>
+            <h2>Credits and licences</h2>
+            <p className="credits">
+              S1 and S2 use filtered clips from{" "}
+              <a
+                href="https://physionet.org/content/ephnogram/1.0.0/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                PhysioNet EPHNOGRAM
+              </a>{" "}
+              by Kazemnejad, Gordany and Sameni, licensed under{" "}
+              <a
+                href="https://physionet.org/content/ephnogram/1.0.0/LICENSE.txt"
+                target="_blank"
+                rel="noreferrer"
+              >
+                ODC-By 1.0
+              </a>
+              . Murmurs are generated.
+            </p>
+            <p className="credits">
+              The cardiac simulation uses illustrative timing, motion and flow.
+              The enlarged valve is a separate simplified model. The cutaway
+              shows illustrative leaflet motion and chamber deformation. Gold
+              markers trace the oxygenated path and blue markers the
+              deoxygenated path.{" "}
+              <a
+                href="https://www.ncbi.nlm.nih.gov/books/NBK459327/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Cardiac cycle
+              </a>{" "}
+              ·{" "}
+              <a
+                href="https://www.heart.org/en/health-topics/heart-valve-problems-and-disease/heart-valve-problems-and-causes/problem-aortic-valve-stenosis"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Aortic stenosis
+              </a>
+            </p>
+            <p className="credits">
+              Adapted from{" "}
+              <a
+                href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html"
+                target="_blank"
+                rel="noreferrer"
+              >
+                BodyParts3D
+              </a>
+              , © The Database Center for Life Science, licensed under{" "}
+              <a
+                href="https://creativecommons.org/licenses/by/4.0/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                CC Attribution 4.0 International
+              </a>
+              . Direct-source cardiac geometry adapted, recoloured and animated
+              for Lub Dub. The model retains its CC BY 4.0 terms.
+            </p>
+            <p className="credits">
+              Original software copyright © 2026 Roger Yau. The original
+              software is licensed under the PolyForm Noncommercial License
+              1.0.0, permitting non-commercial use, modification and sharing.
+              Commercial use outside the permitted purposes requires separate
+              permission. The anatomical model, recordings, fonts and other
+              third-party material retain their respective terms.
+            </p>
+            <details className="notices">
+              <summary>
+                Original software licence (PolyForm Noncommercial)
+              </summary>
+              <pre>{codeLicence}</pre>
+            </details>
+            <details className="notices">
+              <summary>Credits and third-party licences</summary>
+              <pre>{notices}</pre>
+            </details>
+          </div>
+        </article>
+      )}
       {miOpen && (
         <MIAtlas
           openRhythm={(rhythm, lead) => {
+            showAbout(false);
             showMI(false);
             if (p.recording) leaveRecord();
             set({ playing: false, view: "Cutaway", flow: false });

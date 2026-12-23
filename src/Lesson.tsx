@@ -64,7 +64,7 @@ export const lessons = {
       "A separate low-pitched ventricular vibration follows S2 during rapid early filling. Generated example.",
     timing: "Brief extra sound during early diastole.",
     site: "Listen lightly with the bell at the apex for a left-sided S3.",
-    clue: "S1–S2–S3. An S3 can be physiological in younger people and may accompany ventricular dysfunction or volume overload in adults.",
+    clue: "S1–S2–S3. An S3 can be physiological in younger people and during pregnancy, and may accompany ventricular dysfunction or volume overload in adults.",
   },
   s4: {
     title: "Fourth heart sound (S4)",

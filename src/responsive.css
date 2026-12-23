@@ -1236,15 +1236,7 @@
   gap: 2px;
   line-height: 1.05;
 }
-.brandPrototype {
-  color: #aebdcf;
-  font-size: 9px;
-  letter-spacing: 0;
-  font-weight: 500;
-  line-height: 1.1;
-  white-space: nowrap;
-  padding: 0;
-}
+
 .learningApp .caseMeta {
   flex: 0 0 auto;
 }
@@ -1397,4 +1389,93 @@
   flex: 1;
   height: auto;
   min-height: 150px;
+}
+
+/* About is a standalone scrollable page in the learning shell. */
+.app.learningApp.aboutPage {
+  grid-template-rows: max-content minmax(0, 1fr);
+  grid-template-areas: "navigation" "workspace";
+}
+.app.learningApp.aboutPage > .workspaceBody,
+.app.learningApp.aboutPage > footer,
+.app.learningApp.aboutPage .headerActions .library {
+  display: none;
+}
+.aboutContent {
+  grid-area: workspace;
+  min-height: 0;
+  overflow: auto;
+  padding: clamp(20px, 5vw, 55px) max(18px, env(safe-area-inset-right))
+    max(28px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+}
+.aboutInner {
+  max-width: 760px;
+  margin-inline: auto;
+  line-height: 1.65;
+  color: #c7d5e4;
+}
+.aboutInner h1 {
+  font-size: clamp(36px, 6vw, 54px);
+  margin: 8px 0;
+  color: #eff7ff;
+}
+.aboutInner h2 {
+  font-size: 21px;
+  margin-top: 30px;
+  color: #eff7ff;
+}
+.aboutInner p {
+  margin: 10px 0;
+}
+.aboutInner .aboutIntro {
+  font-size: 19px;
+  color: #b5cbd8;
+}
+.aboutInner .credits {
+  font-size: 14px;
+}
+.aboutInner pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.aboutInner a {
+  color: var(--mint);
+  overflow-wrap: anywhere;
+}
+.headerActions .aboutLink[aria-pressed="true"] {
+  color: var(--mint);
+  background: #193b40;
+}
+.guideDialog {
+  width: min(760px, calc(100vw - 32px));
+  max-height: min(88dvh, 850px);
+  padding: clamp(16px, 3vw, 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  line-height: 1.55;
+}
+.guideDialog h1 {
+  font-size: clamp(23px, 4vw, 32px);
+  margin-top: 10px;
+}
+.guideDialog p {
+  max-width: 72ch;
+}
+.guideDialog .icon {
+  position: sticky;
+  top: 0;
+  background: #142436;
+  z-index: 1;
+}
+@media (max-width: 1020px) {
+  .learningApp .headerActions .aboutLink span {
+    display: none;
+  }
+}
+@media (max-width: 560px), (max-height: 540px) {
+  .guideDialog {
+    width: calc(100vw - 20px);
+    max-height: calc(100dvh - 20px);
+    padding: 14px;
+  }
 }

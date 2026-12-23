@@ -289,7 +289,7 @@ export const teaching: Record<TeachingId, Teaching> = {
       {
         label: "Rate and rhythm",
         detail:
-          "Typically irregularly irregular RR intervals. Ventricular rate may be slow, normal or fast.",
+          "Typically irregularly irregular RR intervals. Ventricular rate may be slow, normal or fast. The simulated sequence repeats when looped.",
       },
       {
         label: "Atrial activity",
@@ -451,7 +451,7 @@ export const teaching: Record<TeachingId, Teaching> = {
       {
         label: "Best heard",
         detail:
-          "At the apex with the bell lightly applied, in the left lateral position.",
+          "The diastolic rumble is best heard with the bell lightly applied at the apex, in the left lateral position. The opening snap is higher-pitched and may be clearer with the diaphragm at the lower left sternal border.",
       },
       {
         label: "Variation",
@@ -674,7 +674,7 @@ export const teaching: Record<TeachingId, Teaching> = {
       {
         label: "Clinical context",
         detail:
-          "May be physiological in children and younger adults; in older adults it can accompany ventricular dysfunction.",
+          "May be physiological in children, younger adults and during pregnancy; in older adults it can accompany ventricular dysfunction.",
       },
     ],
     exam: "Listen with the bell lightly applied at the apex for a left ventricular S3. The simulation demonstrates sound timing; an actual finding requires clinical interpretation.",

@@ -2,11 +2,13 @@
 
 Explore heart sounds and ECG rhythms in 3D. Pause an ECG wave or heart sound to see which chambers activate, how the valves move and where blood flows. Compare normal heart sounds, aortic stenosis, mitral regurgitation, aortic regurgitation and mitral stenosis at the same heart rate.
 
-**Educational prototype · v0.17.1.** The recorded 12-lead lesson uses a real ECG. The rhythm strips, additional 12-lead views, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. Lub Dub’s original software is licensed under PolyForm Noncommercial 1.0.0. The current model is adapted directly from BodyParts3D under CC BY 4.0. Historical screenshots document earlier versions of the prototype. The individual asset licences are listed below.
+**Educational prototype · v0.18.0.** The recorded 12-lead lesson uses a real ECG. The rhythm strips, additional 12-lead views, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. Lub Dub’s original software is licensed under PolyForm Noncommercial 1.0.0. The current model is adapted directly from BodyParts3D under CC BY 4.0. Historical screenshots document earlier versions of the prototype. The individual asset licences are listed below.
 
 ![Aortic stenosis at mid-ejection with the BodyParts3D heart](docs/bodyparts3d-heart.png)
 
 **34 lessons** (33 simulated, one recorded) · **80 practice and exam questions** · browser-based and offline. Read the [portfolio case study](docs/portfolio.md), [asset provenance](docs/asset-provenance.md) or [run locally](#run).
+
+The new **About** page introduces the creator, explains the project and its educational review status, and contains source links and licences. Read the [independent AI-assisted content audit](docs/clinical-review-v1.md).
 
 ## MI territories
 
@@ -184,4 +186,4 @@ See [ECG waves](https://www.msdmanuals.com/professional/multimedia/image/electro
 
 ## Original software licence
 
-Copyright © 2026 Roger Yau. Lub Dub’s original software is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE), which permits noncommercial purposes and the other purposes specified in its terms, including qualifying personal and organisational uses. Uses outside the permitted purposes require separate permission. Redistribution requires preserving the original-software terms (or their URL) and Required Notice. The current adapted model remains CC BY 4.0. Historical Z-Anatomy-derived anatomy screenshots remain CC BY-SA 4.0. PhysioNet source material and dependencies retain their individual licences. See the [third-party notices](THIRD_PARTY_NOTICES.txt) and [asset provenance](docs/asset-provenance.md). The Guide in the app includes the licence, credits, and a link to the corresponding tagged source.
+Copyright © 2026 Roger Yau. Lub Dub’s original software is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE), which permits noncommercial purposes and the other purposes specified in its terms, including qualifying personal and organisational uses. Uses outside the permitted purposes require separate permission. Redistribution requires preserving the original-software terms (or their URL) and Required Notice. The current adapted model remains CC BY 4.0. Historical Z-Anatomy-derived anatomy screenshots remain CC BY-SA 4.0. PhysioNet source material and dependencies retain their individual licences. See the [third-party notices](THIRD_PARTY_NOTICES.txt) and [asset provenance](docs/asset-provenance.md). The About page in the app includes the licence, credits, and a link to the corresponding tagged source.

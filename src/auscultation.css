@@ -130,3 +130,63 @@
   border-radius: 6px;
   background: #0b1825;
 }
+
+/* Keep site labels aligned and the chest and its markers in the same box. */
+.ausc-dialog {
+  width: min(740px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+}
+.ausc-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: #121e28;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+.ausc-header button {
+  flex: none;
+}
+.ausc-layout {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  align-items: start;
+}
+.ausc-chest {
+  min-width: 0;
+  width: min(100%, 280px);
+  align-self: center;
+  margin-inline: auto;
+}
+.ausc-sites {
+  min-width: 0;
+}
+.ausc-sites button {
+  justify-content: stretch;
+  justify-items: start;
+  min-width: 0;
+  width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+.ausc-sites small {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 580px) {
+  .ausc-dialog {
+    padding: 12px;
+  }
+  .ausc-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ausc-chest {
+    width: min(260px, 100%);
+  }
+  .ausc-sites {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 350px) {
+  .ausc-sites {
+    grid-template-columns: 1fr;
+  }
+}

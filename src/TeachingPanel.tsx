@@ -89,7 +89,6 @@ const TeachingCopy = memo(function TeachingCopy({
                 </li>
               ))}
             </ul>
-            <p>Teaching prototype. Independent clinical review pending.</p>
           </details>
         </>
       )}

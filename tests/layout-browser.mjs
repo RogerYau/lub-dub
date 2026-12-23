@@ -165,6 +165,80 @@ async function checkTeachingBreakpoints(page, engine) {
   );
 }
 
+async function checkInfoPages(page, engine) {
+  await page.goto(url);
+  const about = page.getByRole("button", { name: "About", exact: true });
+  const guide = page.getByRole("button", { name: "Guide", exact: true });
+  for (const [width, height] of [
+    [1440, 900],
+    [1156, 1190],
+    [761, 600],
+    [820, 1180],
+    [390, 844],
+    [320, 568],
+    [568, 320],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await about.click();
+    assert.ok(page.url().endsWith("#about"));
+    const article = page.locator(".aboutContent");
+    assert.ok(await article.isVisible());
+    assert.match(await article.innerText(), /Roger Yau/);
+    const licence = article.getByText("Credits and third-party licences", {
+      exact: true,
+    });
+    await licence.click();
+    assert.ok(
+      await article.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    );
+    await licence.click();
+    await guide.click();
+    const modal = page.getByRole("dialog", { name: "Explorer guide" });
+    assert.ok(await modal.isVisible());
+    assert.ok(
+      await modal.evaluate(
+        (el) =>
+          el.scrollWidth <= el.clientWidth + 1 &&
+          el.getBoundingClientRect().bottom <= innerHeight + 1,
+      ),
+    );
+    await modal.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await modal.getByRole("button", { name: "Close guide" }).click();
+    await page
+      .getByRole("button", { name: "Heart sounds", exact: true })
+      .click();
+    const launch = page.getByRole("button", { name: "Virtual stethoscope" });
+    await launch.click();
+    const stethoscope = page.getByRole("dialog", {
+      name: "Virtual stethoscope",
+    });
+    assert.ok(
+      await stethoscope.evaluate(
+        (el) =>
+          el.scrollWidth <= el.clientWidth + 1 &&
+          el.getBoundingClientRect().bottom <= innerHeight + 1,
+      ),
+    );
+    await stethoscope
+      .getByRole("button", { name: "Aortic listening site" })
+      .click();
+    await stethoscope
+      .getByRole("button", { name: "Mitral / apex listening site" })
+      .click();
+    await stethoscope
+      .getByRole("button", { name: "Close stethoscope" })
+      .click();
+  }
+  await page.goto(url.split("#")[0] + "#about");
+  await page.locator(".aboutContent").waitFor();
+  await page.getByRole("button", { name: "ECG", exact: true }).click();
+  await page.goBack();
+  await page.locator(".aboutContent").waitFor();
+  console.log(
+    `${engine}: About navigation, Guide and stethoscope passed seven window sizes`,
+  );
+}
+
 async function checkPages(page, label) {
   await page.goto(url);
   await page.waitForSelector("#model canvas,.diagram");
@@ -219,6 +293,7 @@ try {
   });
   try {
     await checkTeachingBreakpoints(resizePage, "Chromium");
+    await checkInfoPages(resizePage, "Chromium");
   } finally {
     await resizePage.close();
   }
@@ -246,6 +321,7 @@ if (process.argv.includes("--webkit")) {
     });
     try {
       await checkTeachingBreakpoints(resizePage, "WebKit");
+      await checkInfoPages(resizePage, "WebKit");
     } finally {
       await resizePage.close();
     }
