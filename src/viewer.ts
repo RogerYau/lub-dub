@@ -5,6 +5,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { anatomy, makeFlow } from "./anatomy";
 import { makeValve, makeMitral, makeTricuspid } from "./valve";
 import { conduction } from "./conduction";
+import { territoryFor, type TerritoryId } from "./mi";
 import {
   recordIndex,
   recordedState,
@@ -13,6 +14,9 @@ import {
   type Beat,
   sample,
   pulmonaryOpening,
+  tricuspidOpening,
+  mitralOpening,
+  rightVentricularMotion,
   traceAt,
   type Playback,
   type View,
@@ -254,6 +258,7 @@ export async function viewer(
   controls.rotateSpeed = 0.65;
   const mark = annotations(host);
   let prev: View | undefined,
+    previousTerritory: TerritoryId | undefined,
     dirty = true,
     old = "",
     req = 0,
@@ -283,9 +288,14 @@ export async function viewer(
   const center = new V(0, 0.3, 0);
   function reset() {
     const target = p.view === "Valve" ? new V() : center;
-    camera.position
-      .set(p.view === "Exterior" ? 3.9 : 0, p.view === "Valve" ? 0 : 1, 8)
-      .add(target);
+    if (p.territory)
+      camera.position
+        .fromArray([...territoryFor(p.territory).camera])
+        .add(target);
+    else
+      camera.position
+        .set(p.view === "Exterior" ? 3.9 : 0, p.view === "Valve" ? 0 : 1, 8)
+        .add(target);
     camera.zoom = 1;
     controls.target.copy(target);
     controls.update();
@@ -299,8 +309,9 @@ export async function viewer(
   });
   function frame() {
     req = requestAnimationFrame(frame);
-    if (p.view !== prev) {
+    if (p.view !== prev || p.territory !== previousTerritory) {
       prev = p.view;
+      previousTerritory = p.territory;
       reset();
     }
     controls.update();
@@ -316,6 +327,7 @@ export async function viewer(
       p.mitral,
       p.rightValve,
       p.labels,
+      p.territory,
     ].join("|");
     if (!dirty && key === old) return;
     old = key;
@@ -332,11 +344,19 @@ export async function viewer(
     const beat = getBeat();
     const beatAt = traceAt(p.t) * beat.ms;
     const leak =
-      beat.lesion === "mr" || beat.lesion === "mvp" ? beat.murmur(beatAt) : 0;
+      !recorded && (beat.lesion === "mr" || beat.lesion === "mvp")
+        ? beat.murmur(beatAt)
+        : 0;
     const prolapse = beat.lesion === "mvp" ? leak : 0;
-    const pda = beat.lesion === "pda" ? beat.murmur(beatAt) : 0;
+    const pda = !recorded && beat.lesion === "pda" ? beat.murmur(beatAt) : 0;
     const pulmOpen =
       !strip && !recorded ? pulmonaryOpening(beat, beatAt, f.open) : f.open;
+    const rightInflow =
+      !strip && !recorded ? tricuspidOpening(beat, beatAt, f.inflow) : f.inflow;
+    const rightVent =
+      !strip && !recorded
+        ? rightVentricularMotion(beat, beatAt, f.vent)
+        : f.vent;
     const ar =
       !recorded && beat.lesion === "ar"
         ? beat.murmur(traceAt(p.t) * beat.ms)
@@ -348,22 +368,34 @@ export async function viewer(
       !recorded && beat.lesion === "tr"
         ? beat.murmur(traceAt(p.t) * beat.ms)
         : 0;
+    const mitralOpen =
+      !strip && !recorded ? mitralOpening(beat, beatAt, f.inflow) : f.inflow;
+    const motion = { ...f, inflow: mitralOpen };
+    // A deficient seal persists during closure even when pressure-driven
+    // reverse flow (and the audible murmur) is momentarily small.
+    const arGap = !recorded && beat.lesion === "ar" ? 1 - f.open : 0;
+    const trGap = !recorded && beat.lesion === "tr" ? 1 - rightInflow : 0;
+    const mrGap = !recorded && beat.lesion === "mr" ? 1 - mitralOpen : leak;
     const activeRight = !strip && !recorded ? p.rightValve : undefined;
     const showMitral = !activeRight && p.mitral;
     const vf = strip?.rhythm === "vf";
     contract(
-      f,
+      motion,
       p.view === "Cutaway",
       restricted,
-      ar,
+      arGap,
       stenotic,
       ps,
-      tr,
+      trGap,
       pulmOpen,
       prolapse,
+      p.territory,
+      rightInflow,
+      rightVent,
+      mrGap,
     );
     flow(
-      f,
+      motion,
       p.flow && !focus && !vf,
       restricted,
       leak,
@@ -372,6 +404,7 @@ export async function viewer(
       tr,
       pda,
       pulmOpen,
+      rightInflow,
     );
     charge(p.conduction && (recorded?.marked ?? true), p.t, beat, current);
     valve.group.visible = !showMitral && !activeRight;
@@ -379,12 +412,12 @@ export async function viewer(
     tricuspid.group.visible = activeRight === "tricuspid";
     pulmonary.group.visible = activeRight === "pulmonary";
     if (activeRight === "tricuspid")
-      tricuspid.update(f.inflow, tr, p.flow, time);
+      tricuspid.update(rightInflow, tr, p.flow, time, trGap);
     else if (activeRight === "pulmonary")
       pulmonary.update(pulmOpen, ps, p.flow, time);
     else if (showMitral)
-      mitral.update(f.inflow, leak, p.flow, time, stenotic, prolapse);
-    else valve.update(f.open, restricted, p.flow, time, ar);
+      mitral.update(mitralOpen, leak, p.flow, time, stenotic, prolapse, mrGap);
+    else valve.update(f.open, restricted, p.flow, time, ar, arGap);
     main.r.render(focus ? valveScene : heart, camera);
     if (detail.clientWidth) {
       const mc = mini.camera;
@@ -405,7 +438,7 @@ export async function viewer(
               ? mitralLabels
               : anchors,
       p.conduction,
-      p.rhythm === "af",
+      p.rhythm === "af" || p.rhythm === "flutter",
       p.rhythm === "vf" || p.rhythm === "vt",
       p.labels,
       w,

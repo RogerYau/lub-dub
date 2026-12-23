@@ -47,7 +47,7 @@ The importers verify the published file checksums and retain only the necessary 
 
 ## Screenshot inventory
 
-The current screenshot `bodyparts3d-heart.png` shows the direct BodyParts3D-derived model under CC BY 4.0. The 18 historical PNG files listed below were captured from earlier versions of the prototype. These anatomy screenshots depict the earlier Z-Anatomy-based model and retain the corresponding CC BY-SA 4.0 terms. The current GLB has separate CC BY 4.0 provenance. The screenshots containing the recorded LUDB waveforms also require LUDB attribution. Preserve the corresponding credits with copies or crops external to this documentation.
+The current screenshots `bodyparts3d-heart.png` and `mi-territories.png` show the direct BodyParts3D-derived model under CC BY 4.0. The 18 historical PNG files listed below were captured from earlier versions of the prototype. These anatomy screenshots depict the earlier Z-Anatomy-based model and retain the corresponding CC BY-SA 4.0 terms. The current GLB has separate CC BY 4.0 provenance. The screenshots containing the recorded LUDB waveforms also require LUDB attribution. Preserve the corresponding credits with copies or crops external to this documentation.
 
 - Anatomy/model views: `heart-explorer.png`, `teaching-panel.png`, `rhythm-strip.png`, `mitral-stenosis.png`, `mobitz-ii.png`, `tricuspid-regurgitation.png`, `ventricular-fibrillation.png`, `phase8c-split.png`, `phase8c-anterior.png`, `phase9-12lead.png`, `phase9-stethoscope.png`, `phase9-wiggers.png`, `case-library.png`.
 - Recorded ECG: `12-lead.png` contains both anatomy and LUDB traces.

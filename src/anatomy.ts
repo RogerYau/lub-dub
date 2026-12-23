@@ -1,6 +1,8 @@
 import * as T from "three";
 import type { Frame } from "./cycle";
 import { smooth } from "./cycle";
+import { venousAttachment } from "./motion";
+import { territoryWeight, type TerritoryId } from "./mi";
 
 const V = T.Vector3;
 const palette: Record<string, string> = {
@@ -38,6 +40,14 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
     d = new V(),
     out = new V(),
     atrium = anatomicalName.includes("atrium");
+  const vein = name.includes("vena cava") || name.includes("pulmonary vein");
+  const vessel = kind === "Oxygenated vessel" || kind === "Deoxygenated vessel";
+  const outflow = name === "Ascending aorta" || name === "Pulmonary trunk";
+  const atrialCenter = new V().fromArray(
+    name.includes("vena cava")
+      ? [-0.703, -0.011, 0.075]
+      : [-0.041, 0.124, -0.397],
+  );
   const dst = new Float32Array(pos.count * 3);
   const prolapseTarget = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {
@@ -51,8 +61,12 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
         .addScaledVector(normal, 0.055 * weight);
     } else if (av) {
       // Small illustrative translation towards the ventricular cavity.
-      const w = smooth((v.y - a.y + 0.24) * 2);
-      out.set(w * 0.055, -w * 0.1, w * 0.06);
+      const w = smooth((a.y - v.y + 0.15) / 0.33);
+      out.set(
+        w * (tricuspid ? 0.09 : 0.055),
+        -w * 0.12,
+        w * (tricuspid ? 0.12 : 0.06),
+      );
       if (mitral) {
         const leafletWeight = smooth((a.y - v.y + 0.1) / 0.23);
         new V(0.035, 0.095, -0.08)
@@ -61,6 +75,17 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
       }
     } else if (atrium) {
       out.copy(v).sub(a).multiplyScalar(-0.078);
+    } else if (vein) {
+      out
+        .copy(v)
+        .sub(atrialCenter)
+        .multiplyScalar(-0.078 * venousAttachment(name, v.x, v.y));
+    } else if (vessel) {
+      // Expand only proximal outflow vessels; their distal attachments stay fixed.
+      if (outflow) {
+        const weight = smooth((0.95 - v.y) / 0.62);
+        out.set(v.x - a.x, 0, v.z - a.z).multiplyScalar(0.04 * weight);
+      } else out.set(0, 0, 0);
     } else {
       const weight = smooth((0.24 - v.y) / 0.76);
       out
@@ -85,6 +110,9 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
     tr: number,
     pulmonaryOpen: number,
     prolapse: number,
+    rightInflow: number,
+    rightVent: number,
+    mitralGap: number,
   ) => {
     if (mitral) mesh.morphTargetInfluences![1] = prolapse;
     mesh.morphTargetInfluences![0] = hinge
@@ -92,10 +120,22 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
         ? pulmonaryOpen * (ps ? 0.37 : 1)
         : f.open * (restricted ? 0.37 : 1) + 0.23 * ar
       : av
-        ? f.inflow * (ms && mitral ? 0.32 : 1) + (tricuspid ? 0.23 * tr : 0)
-        : atrium
+        ? (tricuspid ? rightInflow : f.inflow * (ms && mitral ? 0.32 : 1)) +
+          (tricuspid ? 0.23 * tr : mitral ? 0.23 * mitralGap : 0)
+        : atrium || vein
           ? f.atrium
-          : f.vent;
+          : outflow
+            ? name === "Pulmonary trunk"
+              ? pulmonaryOpen
+              : f.open
+            : vessel
+              ? 0
+              : name === "Right ventricle" ||
+                  name.includes("of right ventricle") ||
+                  name === "Right coronary artery" ||
+                  name === "Right marginal artery"
+                ? rightVent
+                : f.vent;
   };
 }
 
@@ -109,6 +149,9 @@ export function anatomy(group: T.Group) {
     tr: number,
     pulmonaryOpen: number,
     prolapse: number,
+    rightInflow: number,
+    rightVent: number,
+    mitralGap: number,
   ) => void)[] = [];
   // Section plane passes through both ventricular cavities, looking from the front.
   const plane = new T.Plane(new V(0, 0, -1), 0.07);
@@ -137,6 +180,16 @@ export function anatomy(group: T.Group) {
     update.push(morph(obj, name, kind));
   });
   let cutaway = false;
+  const myocardium: T.Mesh[] = [];
+  group.traverse((obj) => {
+    if (obj instanceof T.Mesh && obj.userData.anatomicalGroup === "Myocardium")
+      myocardium.push(obj);
+  });
+  let previousTerritory: TerritoryId | undefined;
+  const baseColour = new T.Color();
+  const injuryColour = new T.Color("#ffb44e");
+  const mixed = new T.Color();
+  const vertex = new V();
   return (
     s: Frame,
     cut: boolean,
@@ -147,7 +200,51 @@ export function anatomy(group: T.Group) {
     tr = 0,
     pulmonaryOpen = s.open,
     prolapse = 0,
+    territory?: TerritoryId,
+    rightInflow = s.inflow,
+    rightVent = s.vent,
+    mitralGap = 0,
   ) => {
+    if (territory !== previousTerritory) {
+      previousTerritory = territory;
+      for (const mesh of myocardium) {
+        const material = mesh.material as T.MeshStandardMaterial;
+        const name = mesh.userData.anatomicalName;
+        baseColour.set(
+          name === "Left ventricle"
+            ? "#d0504c"
+            : name === "Right atrium"
+              ? "#a44355"
+              : palette.Myocardium,
+        );
+        if (territory) {
+          const pos = mesh.geometry.getAttribute("position");
+          const colours = new Float32Array(pos.count * 3);
+          for (let i = 0; i < pos.count; i++) {
+            vertex.fromBufferAttribute(pos, i).add(mesh.position);
+            const weight = territoryWeight(
+              territory,
+              name,
+              vertex.x,
+              vertex.y,
+              vertex.z,
+            );
+            mixed.copy(baseColour).lerp(injuryColour, weight);
+            mixed.toArray(colours, i * 3);
+          }
+          mesh.geometry.setAttribute(
+            "color",
+            new T.BufferAttribute(colours, 3),
+          );
+          material.color.set("#ffffff");
+          material.vertexColors = true;
+        } else {
+          material.color.copy(baseColour);
+          material.vertexColors = false;
+        }
+        material.needsUpdate = true;
+      }
+    }
     if (cut !== cutaway) {
       for (const mat of clipped) {
         mat.clippingPlanes = cut ? [plane] : null;
@@ -156,7 +253,21 @@ export function anatomy(group: T.Group) {
       external.forEach((mesh) => (mesh.visible = !cut));
       cutaway = cut;
     }
-    update.forEach((fn) => fn(s, r, ar, ms, ps, tr, pulmonaryOpen, prolapse));
+    update.forEach((fn) =>
+      fn(
+        s,
+        r,
+        ar,
+        ms,
+        ps,
+        tr,
+        pulmonaryOpen,
+        prolapse,
+        rightInflow,
+        rightVent,
+        mitralGap,
+      ),
+    );
   };
 }
 
@@ -171,6 +282,7 @@ export function makeFlow(scene: T.Scene) {
     tr: number,
     pda: number,
     pulmonaryOpen: number,
+    rightInflow: number,
   ) => void)[] = [];
   const group = new T.Group();
   scene.add(group);
@@ -207,7 +319,7 @@ export function makeFlow(scene: T.Scene) {
     const dummy = new T.Object3D(),
       up = new V(0, 1, 0),
       dir = new V();
-    items.push((s, r, leak, ar, ps, tr, pda, pulmonaryOpen) => {
+    items.push((s, r, leak, ar, ps, tr, pda, pulmonaryOpen, rightInflow) => {
       const op =
         reverse === "duct"
           ? pda
@@ -221,7 +333,9 @@ export function makeFlow(scene: T.Scene) {
                   ? left
                     ? s.open
                     : pulmonaryOpen
-                  : s.inflow;
+                  : left
+                    ? s.inflow
+                    : rightInflow;
       arrows.visible = guide.visible = op > 0.03;
       guide.material.opacity = op * 0.7;
       if (!arrows.visible) return;
@@ -278,8 +392,8 @@ export function makeFlow(scene: T.Scene) {
   );
   route(
     [
-      [0.22, 0.27, -0.64],
-      [0.05, 0.07, -0.48],
+      [0.377, 0.44, -0.549],
+      [-0.041, 0.124, -0.397],
       [0.178, -0.291, -0.213],
       [0.41, -0.54, -0.07],
       [0.55, -0.71, 0.09],
@@ -290,11 +404,22 @@ export function makeFlow(scene: T.Scene) {
   );
   route(
     [
-      [-0.58, 1.07, -0.1],
-      [-0.59, 0.31, -0.11],
+      [-0.701, 1.22, -0.085],
+      [-0.7, 0.34, 0.03],
       [-0.409, -0.319, 0.243],
       [-0.29, -0.27, 0.18],
       [-0.06, -0.57, 0.44],
+    ],
+    "#65deff",
+    false,
+    false,
+  );
+  route(
+    [
+      [-0.704, -1.09, -0.07],
+      [-0.704, -0.78, -0.06],
+      [-0.703, -0.42, 0.075],
+      [-0.52, -0.25, 0.19],
     ],
     "#65deff",
     false,
@@ -333,7 +458,7 @@ export function makeFlow(scene: T.Scene) {
       [-0.06, -0.57, 0.44],
       [-0.29, -0.27, 0.18],
       [-0.409, -0.319, 0.243],
-      [-0.59, 0.31, -0.11],
+      [-0.7, 0.34, 0.03],
       [-0.58, 0.65, -0.1],
     ],
     "#ff83b7",
@@ -364,9 +489,12 @@ export function makeFlow(scene: T.Scene) {
     tr = 0,
     pda = 0,
     pulmonaryOpen = s.open,
+    rightInflow = s.inflow,
   ) => {
     group.visible = visible;
     if (visible)
-      items.forEach((fn) => fn(s, r, leak, ar, ps, tr, pda, pulmonaryOpen));
+      items.forEach((fn) =>
+        fn(s, r, leak, ar, ps, tr, pda, pulmonaryOpen, rightInflow),
+      );
   };
 }

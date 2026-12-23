@@ -21,6 +21,10 @@ The project began with a normal cardiac cycle and valve comparison. It grew into
 
 ![Exam question showing twelve simulated ECG leads](phase10-multilead.png)
 
+The added MI localisation atlas highlights six conventional cardiac regions, explains their likely coronary supply and links representative ST changes to the standard, posterior and right-sided ECG leads.
+
+![MI localisation with the posterior wall and corresponding lead patterns](mi-territories.png)
+
 ## Engineering design
 
 React and TypeScript provide the interface, Three.js renders the anatomical model, and Web Audio plays the sound signal. A single time-based simulation in [`cycle.ts`](../src/cycle.ts) supplies cardiac event timings, propagation and mechanical state. [`clock.ts`](../src/clock.ts) uses the scheduled audio clock while listening and monotonic time while muted. The drawing and audio layers evaluate the current time, supporting reverse seeking and speed changes. The model is assembled from individually addressable cardiovascular meshes supplied directly by BodyParts3D, with adaptations for teaching. The simplified 2D chamber diagram provides a fallback when WebGL is unavailable.

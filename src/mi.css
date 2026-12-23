@@ -1,0 +1,332 @@
+.miAtlas {
+  width: min(1120px, 95vw);
+  max-width: 95vw;
+  max-height: 92dvh;
+  padding: 0;
+  overflow: auto;
+  color: #d8e4f3;
+}
+.miAtlas .miHeader {
+  display: flex;
+  justify-content: space-between;
+  padding: 20px 24px;
+  gap: 12px;
+  background: transparent;
+}
+.miHeader h1 {
+  font-size: 25px;
+  color: #f0f6ff;
+  margin: 3px 0 0;
+}
+.miEyebrow {
+  color: var(--mint);
+  font-size: 12px;
+  font-weight: 700;
+}
+.miRegions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 14px 24px;
+}
+.miRegions button,
+.miView button,
+.miCamera button {
+  border: 1px solid #34495f;
+  background: #17263a;
+  border-radius: 7px;
+  padding: 9px 12px;
+  color: #c1d2e5;
+  font-size: 13px;
+  font-weight: 650;
+}
+.miRegions button[aria-pressed="true"],
+.miView button[aria-pressed="true"] {
+  color: var(--mint);
+  border-color: #448d87;
+  background: #173a3c;
+}
+.miLayout {
+  display: grid;
+  grid-template-columns: 1.04fr 1fr;
+  gap: 18px;
+  padding: 0 24px;
+}
+.miAnatomy {
+  min-height: 430px;
+  position: relative;
+  border: 1px solid #2b4056;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at 50% 50%, #21394b, #0b1523 75%);
+  overflow: hidden;
+}
+.miModel {
+  position: absolute;
+  inset: 0;
+}
+.miModel canvas {
+  display: block;
+}
+.miView {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  gap: 5px;
+}
+.miCamera {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  display: flex;
+  gap: 5px;
+}
+.miCamera button {
+  display: grid;
+  place-items: center;
+  padding: 8px;
+}
+.miStatus {
+  position: absolute;
+  inset: 70px 24px auto;
+  text-align: center;
+  color: #afbed0;
+}
+.miLegend {
+  position: absolute;
+  bottom: 16px;
+  left: 12px;
+  color: #ffdc9b;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.miLegend span {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ffb44e;
+}
+.miLesson h2 {
+  font-size: 21px;
+  margin: 0;
+  color: #f0f6ff;
+}
+.miLesson p {
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 10px 0;
+}
+.miArtery b {
+  display: block;
+  color: #ffcb7d;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.miLeadHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 12px;
+}
+.miLeadHeader h3,
+.miExtra {
+  font-size: 14px;
+  margin: 0;
+}
+.miLeadHeader span {
+  color: #93a7be;
+  font-size: 11px;
+}
+.miLeadGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin: 8px 0;
+}
+.miLead {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 3px;
+  align-items: center;
+  justify-items: start;
+  min-width: 0;
+  color: #8da2b9;
+  border: 1px solid #31445b;
+  border-radius: 6px;
+  background: #122033;
+  padding: 3px 5px;
+  text-align: left;
+  font-size: 12px;
+}
+.miLead svg {
+  display: block;
+  width: 100%;
+  height: 37px;
+}
+.miLead.elevation {
+  color: #ffbf70;
+  background: #372718;
+  border-color: #7f5933;
+}
+.miLead.reciprocal {
+  color: #83c9f6;
+  background: #192e42;
+  border-color: #416c94;
+}
+.miLead[aria-pressed="true"] {
+  outline: 2px solid #e5f7ff;
+  outline-offset: 1px;
+}
+.miLeadKey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 11px;
+}
+.miLeadKey .elevation {
+  color: #ffbf70;
+}
+.miLeadKey .reciprocal {
+  color: #83c9f6;
+}
+.miLeadRead {
+  min-height: 45px;
+  padding: 10px 12px;
+  background: #142439;
+  border-radius: 7px;
+}
+.miOpen {
+  background: #193e40;
+  border: 1px solid #33867f;
+  color: #92eee1;
+  border-radius: 7px;
+  font-weight: 650;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  font-size: 13px;
+}
+.miSource {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: #a7c4dd;
+}
+.miAtlas .miDisclaimer {
+  margin: 14px 24px 18px;
+  font-size: 12px;
+  color: #a3b5c8;
+  line-height: 1.5;
+}
+@media (max-width: 710px) {
+  .miLayout {
+    grid-template-columns: 1fr;
+    padding: 0 12px;
+    gap: 12px;
+  }
+  .miAtlas .miHeader {
+    padding: 12px;
+  }
+  .miRegions {
+    padding: 10px 12px;
+    gap: 5px;
+  }
+  .miRegions button {
+    font-size: 12px;
+    padding: 7px 9px;
+  }
+  .miAnatomy {
+    min-height: 310px;
+  }
+  .miAtlas .miDisclaimer {
+    margin: 12px;
+  }
+  .miLegend {
+    max-width: 55%;
+  }
+}
+@media (max-width: 360px) {
+  header .modes button.miTab {
+    padding: 6px 4px;
+  }
+}
+
+.miHeader {
+  border-bottom: 1px solid #30445a;
+}
+.miCompact {
+  display: none;
+}
+@media (max-height: 540px) and (min-width: 550px) {
+  .miCompact {
+    position: absolute;
+    top: 39px;
+    left: 6px;
+    z-index: 4;
+    display: block;
+    padding: 6px;
+    color: var(--mint);
+    background: #122b32;
+    border: 1px solid #345064;
+    border-radius: 6px;
+    font-size: 11px;
+  }
+  .miAtlas .miLayout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .miAtlas .miHeader {
+    padding: 6px 12px;
+  }
+  .miHeader h1 {
+    font-size: 18px;
+  }
+  .miEyebrow {
+    font-size: 10px;
+  }
+  .miRegions {
+    padding: 7px 12px;
+    gap: 5px;
+  }
+  .miRegions button {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  .miAtlas .miLayout {
+    padding: 0 12px;
+    gap: 12px;
+  }
+  .miAtlas .miAnatomy {
+    min-height: 235px;
+    height: 235px;
+  }
+  .miView {
+    top: 6px;
+    left: 6px;
+  }
+  .miView button {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  .miLegend {
+    bottom: 8px;
+    max-width: 47%;
+  }
+  .miCamera {
+    bottom: 6px;
+    right: 6px;
+  }
+  .miCamera button {
+    padding: 5px;
+  }
+  .miLesson h2 {
+    font-size: 17px;
+  }
+}

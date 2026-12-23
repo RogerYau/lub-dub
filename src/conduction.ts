@@ -47,7 +47,7 @@ export function conduction(scene: T.Scene, heart: T.Group) {
     routes.add(line, dot);
     return (x: number, visible = true) => {
       line.visible = visible;
-      dot.visible = x >= 0 && x <= 1;
+      dot.visible = visible && x >= 0 && x <= 1;
       line.material.opacity = dot.visible ? 0.97 : 0.35;
       if (dot.visible) c.getPointAt(x, dot.position);
     };
@@ -113,6 +113,8 @@ export function conduction(scene: T.Scene, heart: T.Group) {
       recovery = current?.recovery ?? (ms - r.start) / (r.end - r.start);
     routes.visible = show;
     const af = current?.af;
+    const rhythm = current && "rhythm" in current ? current.rhythm : undefined;
+    const flutter = rhythm === "flutter";
     atria.forEach((m, i) => {
       if (show && af) {
         const phase = current.at * 0.032 + i * 2.3;
@@ -121,9 +123,10 @@ export function conduction(scene: T.Scene, heart: T.Group) {
           0.05,
           0,
         );
+      } else if (show && flutter && current) {
+        m.emissive.setRGB(0.14 + 0.2 * Math.sin(Math.PI * a) ** 2, 0.055, 0);
       } else m.emissive.setHex(show && a >= 0 && a <= 1 ? 0x994712 : 0);
     });
-    const rhythm = current && "rhythm" in current ? current.rhythm : undefined;
     const vf = rhythm === "vf";
     const vt = rhythm === "vt";
     const bbb = rhythm === "lbbb" || rhythm === "rbbb";
@@ -167,8 +170,8 @@ export function conduction(scene: T.Scene, heart: T.Group) {
     node.visible = current
       ? current.waiting && !current.blocked
       : ms > p.end && ms < q.start;
-    ra(a, !af);
-    la(a, !af);
+    ra(a, !af && !flutter);
+    la(a, !af && !flutter);
     bundle(
       infraStop && a >= 0 ? Math.max(0, Math.min(1, (a - 0.6) / 0.4)) : v * 4,
     );

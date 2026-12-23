@@ -2,6 +2,12 @@
 
 22 December 2026 · Educational prototype. Clinical and learner review are pending. The app is local and GitHub Pages remains off.
 
+## MI localisation and animation update · 0.15.0
+
+- Added six conventional MI localisation regions with rotatable, highlighted BodyParts3D myocardial walls, standard and additional ECG lead schematics, likely coronary supply, explanations and direct links to the existing anterior and inferior STEMI ECG simulations. The atlas does not estimate individual infarct extent or diagnosis. See [MI territories and the motion review](mi-territories.md).
+- Reviewed chamber deformation, vena caval and pulmonary venous attachments, great-artery motion, individual valves, conduction paths, flow routes, cardiac-cycle landmarks, blocked beats, split S2 and the recorded ECG reconstruction. New tests exercise region coordinates on the actual meshes, stable venous ends, delayed pulmonary closure and tricuspid opening, mitral opening snap, and continued filling during blocked beats.
+- 78 Node tests, the production and standalone builds and the complete Chrome browser suite passed. The visual review examined all six MI territories, rotation, lead selection, phone portrait and landscape, and the S1/ejection/S2/filling and mitral pathology views. The previous clinical and physical-device review limitations apply to this milestone as well.
+
 ## Phase 11 update · 0.14.0
 
 - Replaced the atlas with an independently extracted BodyParts3D 4.0 model under CC BY 4.0. The new GLB contains 45 meshes, 116,809 triangles and all eleven valve leaflets. Ventricular wall offsets and animations are illustrative. Added structural tests for attribution, named anatomy and geometric coordinates.

@@ -53,6 +53,12 @@ Clinical references for the above curriculum: [cardiac auscultation](https://www
 - Finalise README screenshots, local setup, case catalogue and contribution guidance. Test a clean clone and offline build. Confirm existing tests with `npm test`, `npm run offline` and `npm run test:browser`.
 - Rehearse locally using [deployment.md](deployment.md). GitHub Pages is configured for a clearly labelled educational-prototype demo. The Phase 11 release has passed local engineering verification.
 
+## MI territories and motion refinement · v0.15.0
+
+- Introduce a dedicated MI localisation atlas that connects approximate myocardial regions, classic examination lead patterns and likely coronary supply. Include posterior and right-sided leads, and connect anterior/inferior examples with the simultaneous ECG explorer.
+- Review and refine geometry-specific vessel attachments, valve excursions, cycle alignment, blocked beats, split-S2 timings and shared 2D/3D state. See [the update and clinical references](mi-territories.md).
+- Clinical review, real-device feedback and learner evaluation remain future work.
+
 ## Sources and audio quality
 
 | Resource | Potential use | Rights and constraints |

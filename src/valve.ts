@@ -414,11 +414,12 @@ export function makeValve(kind: "aortic" | "pulmonary" = "aortic") {
     flow: boolean,
     time: number,
     leak = 0,
+    gap = leak,
   ) {
     open = THREE.MathUtils.clamp(open, 0, 1);
     // In stenosis the cusp excursion is limited by stiffening, leaving a
     // small central aperture. Regurgitation leaves a central gap.
-    const opening = open * (restricted ? 0.37 : 1) + 0.23 * leak;
+    const opening = open * (restricted ? 0.37 : 1) + 0.23 * gap;
     cusps.forEach((cusp, index) => {
       const excursion = restricted ? [0.94, 1.06, 1][index] : 1;
       cusp.update(opening * excursion, restricted && kind === "aortic");
@@ -523,9 +524,10 @@ export function makeMitral() {
     time: number,
     stenotic = false,
     prolapse = 0,
+    gap = leak,
   ) {
     if (stenotic) open *= 0.32;
-    leaves.forEach((draw) => draw(open, leak, prolapse));
+    leaves.forEach((draw) => draw(open, gap, prolapse));
     dots.visible = flow && open + leak > 0.05;
     if (!dots.visible) return;
     material.color.set(leak ? "#ff83b7" : "#ffcb69");
@@ -609,8 +611,14 @@ export function makeTricuspid() {
   dots.frustumCulled = false;
   group.add(dots);
   const particle = new THREE.Object3D();
-  function update(open: number, leak: number, flow: boolean, time: number) {
-    leaves.forEach((draw) => draw(open, leak));
+  function update(
+    open: number,
+    leak: number,
+    flow: boolean,
+    time: number,
+    gap = leak,
+  ) {
+    leaves.forEach((draw) => draw(open, gap));
     dots.visible = flow && open + leak > 0.05;
     if (!dots.visible) return;
     material.color.set(leak ? "#ff83b7" : "#65deff");

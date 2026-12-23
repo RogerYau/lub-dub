@@ -69,6 +69,7 @@ import {
 } from "./cycle";
 import { Diagram } from "./Diagram";
 import { viewer, type CameraApi } from "./viewer";
+import { MIAtlas } from "./MIAtlas";
 
 import { CycleClock } from "./clock";
 import { Traces } from "./Traces";
@@ -158,6 +159,7 @@ function App() {
   const previous = useRef({ state: { ...p }, loop: clock.loop });
   const parked = useRef(recordPose(leads[1].waves[7][1]));
   const [multiLead, setMultiLead] = useState(false);
+  const [miOpen, showMI] = useState(false);
   const canCompareLeads = !!p.rhythm && ecgLeads(p.rhythm).length > 1;
   const comparingLeads = multiLead && canCompareLeads && !p.recording;
   function openLeadView() {
@@ -647,6 +649,17 @@ function App() {
           >
             12-lead
           </button>
+          <button
+            className="miTab"
+            aria-label="MI territories"
+            aria-haspopup="dialog"
+            onClick={() => {
+              set({ playing: false });
+              showMI(true);
+            }}
+          >
+            MI
+          </button>
         </div>
         <button
           className="practiceBtn"
@@ -689,6 +702,17 @@ function App() {
             onClick={practice}
           >
             <QuizIcon size={17} />
+          </button>
+          <button
+            className="miCompact"
+            aria-label="MI territories"
+            aria-haspopup="dialog"
+            onClick={() => {
+              set({ playing: false });
+              showMI(true);
+            }}
+          >
+            MI
           </button>
           {fallback && (
             <>
@@ -1336,6 +1360,13 @@ function App() {
           rhythm for calibration and credits.
         </p>
         <p>
+          Select MI to explore six conventional infarct territories, their
+          likely coronary supply and typical ST changes. Rotate the highlighted
+          heart and select individual leads, including additional posterior and
+          right-sided leads. The atlas is schematic and links to the anterior
+          and inferior STEMI ECG simulations.
+        </p>
+        <p>
           In Heart sounds, open Stethoscope to compare auscultation sites and
           the effect of selected manoeuvres. Open Physiology to explore a
           schematic normal cardiac cycle and compare normal and case sound
@@ -1491,6 +1522,20 @@ function App() {
           <pre>{notices}</pre>
         </details>
       </dialog>
+      {miOpen && (
+        <MIAtlas
+          close={() => showMI(false)}
+          openRhythm={(rhythm, lead) => {
+            showMI(false);
+            if (p.recording) leaveRecord();
+            set({ playing: false, view: "Cutaway", flow: false });
+            choose(rhythm);
+            clock.selectLead(lead);
+            setMultiLead(true);
+            refresh();
+          }}
+        />
+      )}
     </div>
   );
 }

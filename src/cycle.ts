@@ -1,3 +1,4 @@
+import type { TerritoryId } from "./mi.ts";
 // Illustrative normal rhythm. The cycle starts with ventricular contraction.
 // Times are fractions of one beat. Diastole shortens more as rate increases.
 export function phases(bpm: number) {
@@ -31,15 +32,15 @@ export function sample(t: number, bpm: number) {
     t >= b[3] ? smooth((t - b[3]) / 0.057) * smooth((1 - t) / 0.03) : 0;
   const vent =
     i === 0
-      ? 0
+      ? 0.08 * smooth(u)
       : i === 1
-        ? smooth(u)
+        ? 0.08 + 0.92 * smooth(u)
         : i === 2
           ? 1
           : i === 3
             ? 1 - 0.78 * smooth(Math.pow(u, 0.65))
             : 0.22 * (1 - smooth(u));
-  const atrium = i === 4 ? smooth(u) : 1 - smooth(t / 0.34);
+  const atrium = i === 4 ? smooth(u / 0.76) : 1 - smooth(t / 0.085);
   return { i, u, open, inflow, vent, atrium };
 }
 export type View = "Exterior" | "Cutaway" | "Valve";
@@ -73,6 +74,7 @@ export interface Playback {
   mitral: boolean;
   rightValve?: "tricuspid" | "pulmonary";
   view: View;
+  territory?: TerritoryId;
 }
 export function adjacent(t: number, bpm: number, direction: number) {
   const starts = phases(bpm).slice(0, -1);
@@ -288,6 +290,53 @@ export function pulmonaryOpening(beat: Beat, at: number, normalOpen: number) {
   if (at <= start || at >= end) return 0;
   const u = (at - start) / (end - start);
   return smooth(u / 0.2) * smooth((1 - u) / 0.23);
+}
+// Right AV opening follows pulmonary closure, including illustrative split S2.
+export function tricuspidOpening(beat: Beat, at: number, normalInflow: number) {
+  if (beat.pulmonaryClose === beat.s2) return normalInflow;
+  const elapsed = (at - beat.close + beat.ms) % beat.ms;
+  const rightFilling =
+    beat.pulmonaryClose - beat.s2 + beat.ms * phases(60000 / beat.ms)[3];
+  return elapsed < rightFilling
+    ? 0
+    : normalInflow * smooth((elapsed - rightFilling) / (beat.ms * 0.057));
+}
+// In stenosis the restricted leaflet excursion reaches its limit at the snap.
+export function mitralOpening(beat: Beat, at: number, normalInflow: number) {
+  if (beat.lesion !== "ms") return normalInflow;
+  const elapsed = (at - beat.filling + beat.ms) % beat.ms;
+  const duration = beat.ms - beat.filling + beat.close;
+  if (elapsed >= duration) return 0;
+  return (
+    smooth(elapsed / (beat.snap - beat.filling)) *
+    smooth((duration - elapsed) / (beat.ms * 0.03))
+  );
+}
+export function rightVentricularMotion(
+  beat: Beat,
+  at: number,
+  normalVent: number,
+) {
+  if (beat.pulmonaryClose === beat.s2) return normalVent;
+  const elapsed = ((at - beat.close + beat.ms) % beat.ms) / beat.ms;
+  const [, open, ejectEnd, relaxEnd, atrial] = phases(60000 / beat.ms);
+  const rightEjectEnd = (beat.pulmonaryClose - beat.close) / beat.ms;
+  const rightRelaxEnd = rightEjectEnd + relaxEnd - ejectEnd;
+  // Preserve the opening, delayed closure and relaxation landmarks, then
+  // shorten right-sided filling to meet the next shared systolic onset.
+  const phase =
+    elapsed < open
+      ? elapsed
+      : elapsed < rightEjectEnd
+        ? open + ((elapsed - open) * (ejectEnd - open)) / (rightEjectEnd - open)
+        : elapsed < rightRelaxEnd
+          ? ejectEnd + elapsed - rightEjectEnd
+          : elapsed < atrial
+            ? relaxEnd +
+              ((elapsed - rightRelaxEnd) * (atrial - relaxEnd)) /
+                (atrial - rightRelaxEnd)
+            : elapsed;
+  return sample(phase, 60000 / beat.ms).vent;
 }
 export function studyPose(beat: Beat) {
   if (beat.lesion === "split" || beat.lesion === "fixedsplit")
@@ -892,29 +941,45 @@ export function stripState(strip: Strip, at: number) {
   const waiting = !complete && !!p && at >= p.end && (!q || at < q.start);
   // During a pause the ventricles remain in filling. Never recycle a
   // template ventricular beat for a non-conducted atrial impulse.
-  const prior = strip.slots.at(slot.index - 1)!;
   const previous = at < (close ?? Infinity);
-  const last = previous ? prior : slot;
-  const local = at + (previous && slot.index === 0 ? strip.ms : 0);
-  const elapsed = local - (last.close ?? -Infinity);
+  // Find the last conducted ventricular beat, including across the strip seam.
+  // A blocked atrial interval must never recycle a ventricular contraction.
+  let last = slot;
+  let elapsed = at - (close ?? Infinity);
+  for (
+    let offset = previous ? 1 : 0;
+    previous && offset <= strip.slots.length;
+    offset++
+  ) {
+    const index = slot.index - offset;
+    const candidate =
+      strip.slots[(index + strip.slots.length) % strip.slots.length];
+    if (candidate.close === undefined) continue;
+    last = candidate;
+    elapsed = at + (index < 0 ? strip.ms : 0) - candidate.close;
+    break;
+  }
   const duration =
     last.s2 && last.close !== undefined ? last.s2.start - last.close : 0;
   const phase =
     elapsed < duration
       ? (elapsed / duration) * ejectEnd
       : ejectEnd + (elapsed - duration) / ms;
-  const frame = sample(Math.min(0.86, phase), strip.bpm);
+  const frame = sample(Math.min(1, Math.max(0, phase)), strip.bpm);
   if (phase >= relaxEnd) {
     const remaining =
       previous && close !== undefined ? (close - at) / ms : Infinity;
     frame.vent *= smooth(remaining / 0.15);
-    frame.inflow *= smooth(remaining / 0.03);
-    frame.u = Math.min(1, (phase - relaxEnd) / (0.86 - relaxEnd));
+    frame.inflow =
+      smooth((phase - relaxEnd) / 0.057) * smooth(remaining / 0.03);
+    frame.i = 3;
+    frame.u = Math.min(1, (phase - relaxEnd) / (1 - relaxEnd));
   }
   // Separate atrial contraction from the duration of AV conduction.
   const sinceP = p ? (at - p.peak) / (complete ? 800 : ms) : -1;
-  frame.atrium = smooth(sinceP / 0.13) * smooth((0.46 - sinceP) / 0.33);
-  if (sinceP > 0 && sinceP < 0.13 && frame.i === 3) frame.i = 4;
+  frame.atrium =
+    smooth((sinceP - 0.035) / 0.09) * smooth((0.25 - sinceP) / 0.125);
+  if (frame.atrium > 0.05 && frame.i === 3) frame.i = 4;
   const avStop = complete
     ? !!p && at >= p.peak && at < p.end + 75
     : blocked && at >= p!.start;
@@ -1017,9 +1082,14 @@ export function recordedState(lead: RecordedLead, index: number) {
         index <= end
           ? (ejected * (index - start)) / (end - start)
           : ejected + ((1 - ejected) * (index - end)) / (next - end);
-      frame = sample(phase, 72);
+      frame = sample(Math.max(0, Math.min(1, phase)), 72);
     }
-    frame = { ...frame, atrium };
+    if (j < 0) frame = { ...rest, inflow: smooth((q[1] - index) / 14) };
+    frame = {
+      ...frame,
+      atrium,
+      i: atrium > 0.05 && frame.i === 3 ? 4 : frame.i,
+    };
   }
   return {
     frame,

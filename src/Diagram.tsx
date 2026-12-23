@@ -1,6 +1,9 @@
 import {
   recordedState,
   pulmonaryOpening,
+  tricuspidOpening,
+  mitralOpening,
+  rightVentricularMotion,
   recordIndex,
   type Beat,
   type Frame,
@@ -38,6 +41,17 @@ export function Diagram({
   const rub = beat.lesion === "rub" && !p.recording;
   const pulmOpen =
     !current && !p.recording ? pulmonaryOpening(beat, at, f.open) : f.open;
+  const rightInflow =
+    !current && !p.recording ? tricuspidOpening(beat, at, f.inflow) : f.inflow;
+  const rightVent =
+    !current && !p.recording
+      ? rightVentricularMotion(beat, at, f.vent)
+      : f.vent;
+  const mitralOpen =
+    !current && !p.recording ? mitralOpening(beat, at, f.inflow) : f.inflow;
+  const arGap = !p.recording && beat.lesion === "ar" ? 1 - f.open : 0;
+  const trGap = !p.recording && beat.lesion === "tr" ? 1 - rightInflow : 0;
+  const mrGap = !p.recording && beat.lesion === "mr" ? 1 - mitralOpen : mr;
   const narrow = !p.recording && beat.lesion === "as";
   const stenotic = !p.recording && beat.lesion === "ms";
   const tr = beat.lesion === "tr" ? leak : 0;
@@ -123,11 +137,13 @@ export function Diagram({
             typeof activation === "number" &&
             activation >= 0 &&
             activation <= 1;
+          const vent = left ? f.vent : rightVent;
           const opening = left
-            ? f.open * (narrow ? 0.36 : 1) + ar * 0.26
+            ? f.open * (narrow ? 0.36 : 1) + arGap * 0.26
             : pulmOpen * (ps ? 0.36 : 1);
           const gap =
-            f.inflow * (left && stenotic ? 5 : 16) + (left ? mr * 6 : tr * 6);
+            (left ? mitralOpen : rightInflow) * (left && stenotic ? 5 : 16) +
+            (left ? mrGap * 6 : trGap * 6);
           return (
             <g key={x}>
               <g fill={fill} stroke={stroke} strokeWidth="3">
@@ -139,7 +155,7 @@ export function Diagram({
                   stroke={atria ? "#ffd274" : stroke}
                 />
                 <path
-                  transform={`translate(${x} 199) scale(${1 - f.vent * 0.16} ${1 - f.vent * 0.19})`}
+                  transform={`translate(${x} 199) scale(${1 - vent * 0.16} ${1 - vent * 0.19})`}
                   d="M-58 -3 Q-58 -55 0 -55 Q58 -55 58 -3 Q58 65 0 65 Q-58 65 -58 -3Z"
                   stroke={
                     vf && p.conduction
@@ -170,7 +186,13 @@ export function Diagram({
                   d={`M${out - 12} 128 l${12 - opening * 11} ${-opening * 11} M${out + 12} 128 l${opening * 11 - 12} ${-opening * 11}`}
                 />
               </g>
-              {arrow(x, 139, 1, f.inflow, left ? "#ffcc7b" : "#89e3ff")}
+              {arrow(
+                x,
+                139,
+                1,
+                left ? mitralOpen : rightInflow,
+                left ? "#ffcc7b" : "#89e3ff",
+              )}
               {arrow(out, 129, -1, f.open, left ? "#ffcc7b" : "#89e3ff")}
               {p.labels && (
                 <g
