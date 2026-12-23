@@ -1,5 +1,12 @@
 .teachingPanel {
   display: none;
+  flex-direction: column;
+  min-width: 0;
+}
+.teachingHeader,
+.teachingActions,
+.teachingTabs {
+  flex-shrink: 0;
 }
 .teachingTrigger {
   color: var(--mint);
@@ -212,7 +219,6 @@
   }
   .app:not(.immersive) .teachingPanel {
     display: flex;
-    flex-direction: column;
     min-height: 0;
     border-top: 1px solid #314356;
     padding-top: 10px;
@@ -303,7 +309,6 @@
 }
 .teachingDialog .teachingPanel {
   display: flex;
-  flex-direction: column;
   min-height: 0;
 }
 .teachingDialog .teachingScroll {

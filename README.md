@@ -2,7 +2,7 @@
 
 Explore heart sounds and ECG rhythms in 3D. Pause an ECG wave or heart sound to see which chambers activate, how the valves move and where blood flows. Compare normal heart sounds, aortic stenosis, mitral regurgitation, aortic regurgitation and mitral stenosis at the same heart rate.
 
-**Educational prototype · v0.17.0.** The recorded 12-lead lesson uses a real ECG. The rhythm strips, additional 12-lead views, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. Lub Dub’s original software is licensed under PolyForm Noncommercial 1.0.0. The current model is adapted directly from BodyParts3D under CC BY 4.0. Historical screenshots document earlier versions of the prototype. The individual asset licences are listed below.
+**Educational prototype · v0.17.1.** The recorded 12-lead lesson uses a real ECG. The rhythm strips, additional 12-lead views, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. Lub Dub’s original software is licensed under PolyForm Noncommercial 1.0.0. The current model is adapted directly from BodyParts3D under CC BY 4.0. Historical screenshots document earlier versions of the prototype. The individual asset licences are listed below.
 
 ![Aortic stenosis at mid-ejection with the BodyParts3D heart](docs/bodyparts3d-heart.png)
 

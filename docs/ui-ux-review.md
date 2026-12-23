@@ -24,6 +24,12 @@
 | Phone portrait 430 × 714 and 375 × 667 | Two-row navigation, case picker, model, collapsible camera controls, trace, active explanation and teaching reader. Scroll for the full learning material. |
 | Phone landscape 844 × 390 | Compact header and transport, with model and traces on the left and the case and explanation on the right. The workspace scrolls to reveal additional information. |
 
+## Intermediate window correction · v0.17.1
+
+The owner's narrow desktop screenshot exposed a missing default flex direction in the teaching component. Its header, landmark actions, topic tabs and explanation now stack vertically whenever the panel is shown. The compact waveform toolbar also switches its volume and loop controls at the same breakpoint as the rest of the explorer, preventing horizontal clipping at widths between the earlier mobile and tablet rules.
+
+A new resize regression covers 14 window sizes, including 1156 × 1190 and both sides of the 1200 px width, 720 px height, 940 px portrait width, 760 px compact width, 700 px tablet portrait width and 540 px landscape height boundaries. It checks panel structure, button dimensions, text space, topic selection, toolbar overflow and compact volume disclosure in both heart sounds and ECG modes.
+
 ## Visual review
 
 The images below are captures of the current build at the specified viewport sizes. Anatomy derived from BodyParts3D, © The Database Center for Life Science, CC BY 4.0. See [asset provenance](asset-provenance.md).

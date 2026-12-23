@@ -13,7 +13,7 @@ const sizes = [
   ["phone landscape", 844, 390],
 ];
 
-async function checkShell(page, mi = false) {
+async function checkShell(page, mi = false, label) {
   const geometry = await page.evaluate((isMI) => {
     const header = document
       .querySelector(".app > header")
@@ -40,14 +40,129 @@ async function checkShell(page, mi = false) {
         document.documentElement.scrollWidth > innerWidth + 1,
     };
   }, mi);
-  assert.deepEqual(geometry, {
-    navContained: true,
-    contentStartsAfterHeader: true,
-    contentEndsBeforeFooter: true,
-    contentFillsSpace: true,
-    contentHasRoom: true,
-    horizontalOverflow: false,
-  });
+  assert.deepEqual(
+    geometry,
+    {
+      navContained: true,
+      contentStartsAfterHeader: true,
+      contentEndsBeforeFooter: true,
+      contentFillsSpace: true,
+      contentHasRoom: true,
+      horizontalOverflow: false,
+    },
+    label,
+  );
+}
+
+// Exercise the exact intermediate window sizes that a device-only matrix misses.
+// Check the panel's internal layout as well as the outer viewport boundaries.
+async function checkTeachingBreakpoints(page, engine) {
+  await page.goto(url);
+  await page.waitForSelector("#model canvas,.diagram");
+  const viewports = [
+    [1156, 1190], // narrow desktop window from the owner's screenshot
+    [1199, 900],
+    [1200, 900],
+    [1280, 719],
+    [1280, 720],
+    [941, 1180],
+    [940, 1180],
+    [761, 600],
+    [760, 600],
+    [844, 541],
+    [844, 540],
+    [700, 1000],
+    [701, 1000],
+    [1440, 900],
+  ];
+  for (const mode of ["Heart sounds", "ECG"]) {
+    await page.getByRole("button", { name: mode, exact: true }).click();
+    for (const [width, height] of viewports) {
+      await page.setViewportSize({ width, height });
+      const label = `${engine} ${mode} ${width}×${height}`;
+      await checkShell(page, false, label);
+      if (width === 940 || width === 760) {
+        const toggle = page.getByRole("button", {
+          name: "Adjust volume",
+          exact: true,
+        });
+        const volume = page.getByRole("slider", {
+          name: "Volume",
+          exact: true,
+        });
+        await toggle.click();
+        assert.ok(
+          await volume.isVisible(),
+          `${label}: compact volume control opens`,
+        );
+        await checkShell(page, false, label);
+        await toggle.click();
+        assert.equal(
+          await volume.isVisible(),
+          false,
+          `${label}: volume control closes`,
+        );
+      }
+      const panel = page.locator(".explorerPage aside > .teachingPanel");
+      const inline =
+        height > 540 && (width > 760 || (width >= 701 && height >= width));
+      assert.equal(
+        await panel.isVisible(),
+        inline,
+        `${label}: inline teaching availability`,
+      );
+      if (!inline) continue;
+      const geometry = await panel.evaluate((el) => {
+        const sections = [...el.children].map((child) =>
+          child.getBoundingClientRect(),
+        );
+        const bounds = el.getBoundingClientRect();
+        return {
+          stacked: sections.every(
+            (rect, i) => i === 0 || rect.top >= sections[i - 1].bottom - 1,
+          ),
+          contained: sections.every(
+            (rect) =>
+              rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1,
+          ),
+          readableControls: [
+            ...el.querySelectorAll(
+              ".teachingActions button, .teachingTabs button",
+            ),
+          ].every((button) => {
+            const rect = button.getBoundingClientRect();
+            return (
+              rect.height >= 20 &&
+              rect.height <= 64 &&
+              button.scrollWidth <= button.clientWidth + 1
+            );
+          }),
+          bodyHasRoom: sections.at(-1).height >= 25,
+          horizontalOverflow: el.scrollWidth > el.clientWidth + 1,
+        };
+      });
+      assert.deepEqual(
+        geometry,
+        {
+          stacked: true,
+          contained: true,
+          readableControls: true,
+          bodyHasRoom: true,
+          horizontalOverflow: false,
+        },
+        label,
+      );
+      await panel
+        .getByRole("button", { name: "Recognition", exact: true })
+        .click();
+      await panel
+        .getByRole("button", { name: "Overview", exact: true })
+        .click();
+    }
+  }
+  console.log(
+    `${engine} teaching controls and text remain usable across ${viewports.length} resized viewports`,
+  );
 }
 
 async function checkPages(page, label) {
@@ -98,6 +213,15 @@ const browser = await chromium.launch({
   args: ["--enable-unsafe-swiftshader"],
 });
 try {
+  const resizePage = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: "reduce",
+  });
+  try {
+    await checkTeachingBreakpoints(resizePage, "Chromium");
+  } finally {
+    await resizePage.close();
+  }
   for (const [label, width, height] of sizes) {
     const page = await browser.newPage({
       viewport: { width, height },
@@ -116,6 +240,15 @@ try {
 if (process.argv.includes("--webkit")) {
   const safari = await webkit.launch();
   try {
+    const resizePage = await safari.newPage({
+      viewport: { width: 1440, height: 900 },
+      reducedMotion: "reduce",
+    });
+    try {
+      await checkTeachingBreakpoints(resizePage, "WebKit");
+    } finally {
+      await resizePage.close();
+    }
     const context = await safari.newContext({
       ...devices["iPhone 13"],
       viewport: { width: 430, height: 714 },

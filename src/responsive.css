@@ -397,6 +397,8 @@
   display: flex;
   min-height: 0;
   max-height: none;
+  border-top: 1px solid #314356;
+  padding-top: 10px;
 }
 .learningApp aside > .studyTools {
   grid-area: 3 / 1 / 4 / -1;
@@ -897,10 +899,41 @@
   }
   .learningApp .extras {
     padding-left: 4px;
+    align-items: center;
+  }
+  .learningApp .extras span {
+    display: none;
+  }
+  .learningApp .extras :is(.listening, .repeat, .explain) {
+    justify-content: center;
+    width: 100%;
+    gap: 2px;
+  }
+  .learningApp .extras .explain::after {
+    content: "Explain";
+  }
+  .learningApp .extras .explain svg {
+    display: none;
   }
   .learningApp .extras .volBtn {
     display: flex;
     min-width: 32px;
+  }
+  .learningApp .extras .vol {
+    display: none;
+  }
+  .learningApp .extras .vol.open {
+    display: flex;
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    padding: 12px;
+    background: #172538;
+    border-radius: 12px;
+    z-index: 4;
+  }
+  .learningApp .extras .vol.open input {
+    width: 130px;
   }
   .learningApp .extras .repeat,
   .learningApp .extras .explain {
@@ -1334,9 +1367,6 @@
   }
 }
 @media (min-width: 701px) and (max-width: 940px) and (orientation: portrait) {
-  .app.learningApp:not(.recording):not(.twelveLeadPage) aside > .teachingPanel {
-    flex-direction: column;
-  }
   .learningApp .miLayout {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: auto 1fr;

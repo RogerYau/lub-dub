@@ -2,6 +2,11 @@
 
 22 December 2026 · Educational prototype. Clinical and learner review are pending. The app is local and GitHub Pages remains off.
 
+## Intermediate window correction · 0.17.1
+
+- Reproduced stretched teaching buttons at 1156 × 1190 and a waveform-toolbar overflow at 940 × 1180 and 760 × 600. Corrected the teaching component's default flex direction and aligned compact controls with the shared shell breakpoints.
+- Expanded the layout regression to 14 resized viewports in both learning modes, checking visible panel structure, contained controls and topic transitions rather than only the outer shell. See [the UI review](ui-ux-review.md).
+
 ## Cross-device UI and UX review · 0.17.0
 
 - The shared learning shell now has defined header, workspace and transport areas. The explorer groups case selection, model, traces and explanation consistently, with a collapsible camera toolbar on compact screens. The MI atlas stays below the header and scrolls to its final educational note even after visiting the recorded or schematic 12-lead page.
