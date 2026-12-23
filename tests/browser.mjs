@@ -140,7 +140,7 @@ try {
   assert.ok((await p.locator("dialog[open]").innerText()).includes("S2"));
   await click("Close explanation");
   await click("Listen · Enable sound");
-  await p.waitForSelector('[aria-label="Mute sound"]');
+  await find("Mute sound").waitFor();
   await p.getByLabel("Loop range").selectOption("systole");
   await p.waitForTimeout(270);
   await click("Pause");
@@ -266,11 +266,18 @@ try {
           const r = el.getBoundingClientRect();
           return r.height > 0 && r.width > 0;
         };
+        const phoneScroll = matchMedia(
+          "(max-width: 600px) and (orientation: portrait)",
+        ).matches;
         const outside = [
           ...document.querySelectorAll("button,input,select,canvas"),
         ]
           .filter(inc)
-          .filter((el) => !el.closest(".teachingScroll")) // Contents scroll within the teaching panel.
+          .filter(
+            (el) =>
+              !el.closest(".teachingScroll") &&
+              !(phoneScroll && el.closest(".workspaceBody")),
+          ) // Contents scroll within the teaching panel.
           .filter((el) => {
             const r = el.getBoundingClientRect();
             return (
@@ -283,8 +290,13 @@ try {
           .map((el) => el.outerHTML.slice(0, 65));
         const chart = document.querySelector(".chart").getBoundingClientRect();
         const footer = document.querySelector("footer").getBoundingClientRect();
-        if (chart.bottom > footer.top + 1)
+        if (!phoneScroll && chart.bottom > footer.top + 1)
           outside.push("Trace overlaps footer");
+        if (
+          phoneScroll &&
+          document.querySelector(".workspaceBody").scrollWidth > innerWidth + 1
+        )
+          outside.push("Scrollable workspace overflows horizontally");
         const toolbar = document
           .querySelector(".tools")
           .getBoundingClientRect();
@@ -327,6 +339,7 @@ try {
   await click("Close explanation");
   const previousPosition = await stamp();
   await click("12-lead");
+  await p.getByLabel("12-lead rhythm or source").selectOption("record");
   const recordSlider = p.getByLabel("Recording sample", { exact: true });
   const sample = () => recordSlider.inputValue();
   const origin = await sample();
@@ -409,12 +422,15 @@ try {
           "button,input,select,canvas,.recLesson,.recordPanel,.paper",
         )) {
           const r = el.getBoundingClientRect();
+          const phoneScroll = matchMedia(
+            "(max-width: 600px) and (orientation: portrait)",
+          ).matches;
           if (!r.width || !r.height || el.closest(".teachingScroll")) continue;
+          const inPhoneScroll = phoneScroll && el.closest(".workspaceBody");
           if (
             r.x < -1 ||
-            r.y < -1 ||
             r.right > innerWidth + 1 ||
-            r.bottom > innerHeight + 1
+            (!inPhoneScroll && (r.y < -1 || r.bottom > innerHeight + 1))
           )
             issues.push(el.outerHTML.slice(0, 74));
           if (el.matches(".paper")) {

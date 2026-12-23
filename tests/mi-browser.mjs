@@ -22,6 +22,7 @@ try {
   const button = (name) => page.getByRole("button", { name, exact: true });
   await button("MI territories").click();
   await page.waitForSelector(".miModel canvas");
+  assert.ok(page.url().endsWith("#mi"));
   const cases = [
     ["Septal / anteroseptal", "V1"],
     ["Anterior", "V3"],
@@ -54,7 +55,9 @@ try {
       .locator(".miAtlas")
       .evaluate((element) => element.scrollWidth <= element.clientWidth + 1),
   );
-  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("dialog[open]").count(), 0);
+  await button("Heart sounds").click();
+  assert.equal(await page.locator(".miAtlas").count(), 0);
   await page.setViewportSize({ width: 320, height: 568 });
   assert.ok(await button("MI territories").isVisible());
   assert.ok(
@@ -70,7 +73,20 @@ try {
     .getByRole("button", { name: "Explore inferior STEMI ECG" })
     .click();
   await page.waitForSelector(".comparePanel");
-  assert.match(await page.locator(".comparePanel").innerText(), /Inferior/i);
+  assert.equal(
+    await page.getByLabel("12-lead rhythm or source").inputValue(),
+    "inferior",
+  );
+  await page.getByLabel("12-lead rhythm or source").selectOption("af");
+  assert.equal(await page.locator(".simLeadTile").count(), 12);
+  await button("Focus V1").click();
+  assert.equal(await page.locator(".simLeadTile").count(), 1);
+  await button("All leads").click();
+  assert.equal(await page.locator(".simLeadTile").count(), 12);
+  assert.ok(page.url().endsWith("#12-lead"));
+  await page.goBack();
+  await page.waitForSelector(".miAtlas");
+  assert.ok(page.url().endsWith("#mi"));
   assert.equal(errors.length, 0, errors.join("\n"));
   console.log(
     "MI territory selection, lead localisation, 3D controls, responsive layouts and STEMI transition passed",

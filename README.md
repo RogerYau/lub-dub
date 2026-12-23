@@ -2,7 +2,7 @@
 
 Explore heart sounds and ECG rhythms in 3D. Pause an ECG wave or heart sound to see which chambers activate, how the valves move and where blood flows. Compare normal heart sounds, aortic stenosis, mitral regurgitation, aortic regurgitation and mitral stenosis at the same heart rate.
 
-**Educational prototype · v0.15.0.** The recorded 12-lead lesson uses a real ECG. The rhythm strips, additional 12-lead views, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. Lub Dub’s original software is licensed under PolyForm Noncommercial 1.0.0. The current model is adapted directly from BodyParts3D under CC BY 4.0. Historical screenshots document earlier versions of the prototype. The individual asset licences are listed below.
+**Educational prototype · v0.16.0.** The recorded 12-lead lesson uses a real ECG. The rhythm strips, additional 12-lead views, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. Lub Dub’s original software is licensed under PolyForm Noncommercial 1.0.0. The current model is adapted directly from BodyParts3D under CC BY 4.0. Historical screenshots document earlier versions of the prototype. The individual asset licences are listed below.
 
 ![Aortic stenosis at mid-ejection with the BodyParts3D heart](docs/bodyparts3d-heart.png)
 
@@ -10,9 +10,9 @@ Explore heart sounds and ECG rhythms in 3D. Pause an ECG wave or heart sound to 
 
 ## MI territories
 
-Select **MI** to compare six conventional infarct regions on the rotatable heart with typical ST elevation, possible reciprocal changes, and coronary associations. The posterior and right ventricular lessons include additional chest leads. The atlas links to the existing anterior and inferior STEMI twelve-lead simulations. Read the [MI atlas and motion review](docs/mi-territories.md).
+Open the dedicated **MI** page to compare six conventional infarct regions on the rotatable heart. Gold highlights the approximate region; cyan identifies candidate coronary arteries. The posterior and right ventricular lessons include additional chest leads. The atlas links to the existing anterior and inferior STEMI twelve-lead simulations. Read the [MI atlas and motion review](docs/mi-territories.md).
 
-![MI atlas with posterior localisation and additional leads](docs/mi-territories.png)
+![MI atlas with anterior territory and highlighted coronary artery](docs/mi-territories.png)
 
 ## Choose a case
 
@@ -30,7 +30,7 @@ On a larger screen, the right panel keeps the live explanation and valve or ECG 
 
 ![Aortic stenosis recognition notes with waveform and model](docs/teaching-panel.png)
 
-On phones and smaller tablets, select the book icon beside the case settings to open the teaching reader. Selecting a landmark closes the reader and pauses the model at that instant. The recorded 12-lead example uses the same teaching structure with shortcuts to the selected lead's closest annotations.
+On phones and smaller tablets, the navigation and playback controls remain visible while the model, case explanation and traces scroll vertically. Tap **Listen** in the phone header to activate audio. Select the book icon beside the case settings to open the teaching reader. Selecting a landmark closes the reader and pauses the model at that instant. The recorded 12-lead example uses the same teaching structure with shortcuts to the selected lead's closest annotations.
 
 The notes cover all 34 current examples. Their content remains stable throughout playback and is excluded from practice questions until the learner returns to the explorer. Independent clinical review remains pending.
 
@@ -71,9 +71,9 @@ The notes cover all 34 current examples. Their content remains stable throughout
 - Open **Stethoscope** in Heart sounds. Select the listening position on the anterior chest and compare the illustrative intensity and waveform. Try inspiration, sustained isometric handgrip or the strain phase of Valsalva. The affected cases include clinical explanations of the expected change. Reset listening restores the original teaching mix.
 - Open **Physiology** to explore the normal cardiac cycle with an interactive Wiggers diagram. The relative pressure, ventricular volume, ECG and heart sounds share the same cursor. Select valve landmarks to inspect each phase.
 - In the Physiology panel, **Compare sounds** displays normal and the selected sound case at matched heart rate, speed and scale. The listener chooses one audio source at a time with the shared playback controls.
-- In anterior STEMI, inferior STEMI and acute pericarditis, select **12-lead** to view all twelve simultaneous schematic leads for the current case. Select a lead name to return to its focused rhythm strip, scrub any panel, or choose **Recorded 12-lead** to open the existing sinus recording.
+- Open **12-lead** to view twelve simultaneous schematic leads for the current rhythm. The rhythm/source selector includes all nineteen simulated rhythms and morphology cases plus the recorded sinus ECG. Select a lead name to focus it within the page, use **All leads** to return to the matrix, and scrub any trace. Choose **Rhythm strip** to return to the ECG lesson.
 
-![Anterior STEMI in the simulated 12-lead teaching view](docs/phase9-12lead.png)
+![Anterior STEMI in the dedicated 12-lead teaching view](docs/twelve-lead-page.png)
 
 ![Virtual stethoscope and manoeuvres](docs/phase9-stethoscope.png)
 

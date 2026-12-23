@@ -2,7 +2,7 @@ import * as T from "three";
 import type { Frame } from "./cycle";
 import { smooth } from "./cycle";
 import { venousAttachment } from "./motion";
-import { territoryWeight, type TerritoryId } from "./mi";
+import { territoryWeight, isCoronarySupply, type TerritoryId } from "./mi";
 
 const V = T.Vector3;
 const palette: Record<string, string> = {
@@ -176,7 +176,7 @@ export function anatomy(group: T.Group) {
     obj.material = mat;
     if (kind === "Coronary artery" || kind === "Cardiac vein")
       external.push(obj);
-    if (kind !== "Semilunar leaflet") clipped.push(mat);
+    clipped.push(mat);
     update.push(morph(obj, name, kind));
   });
   let cutaway = false;
@@ -187,7 +187,8 @@ export function anatomy(group: T.Group) {
   });
   let previousTerritory: TerritoryId | undefined;
   const baseColour = new T.Color();
-  const injuryColour = new T.Color("#ffb44e");
+  const injuryColour = new T.Color("#ffb000");
+  const coronaryColour = new T.Color("#44eafa");
   const mixed = new T.Color();
   const vertex = new V();
   return (
@@ -204,8 +205,13 @@ export function anatomy(group: T.Group) {
     rightInflow = s.inflow,
     rightVent = s.vent,
     mitralGap = 0,
+    sectionDepth = 0.07,
   ) => {
-    if (territory !== previousTerritory) {
+    // Follow the same cut plane for valve and vessel meshes. A right-sided
+    // valve case moves the teaching section anteriorly to expose its cusps.
+    plane.constant = sectionDepth;
+    const territoryChanged = territory !== previousTerritory;
+    if (territoryChanged) {
       previousTerritory = territory;
       for (const mesh of myocardium) {
         const material = mesh.material as T.MeshStandardMaterial;
@@ -220,6 +226,7 @@ export function anatomy(group: T.Group) {
         if (territory) {
           const pos = mesh.geometry.getAttribute("position");
           const colours = new Float32Array(pos.count * 3);
+          baseColour.multiplyScalar(0.43);
           for (let i = 0; i < pos.count; i++) {
             vertex.fromBufferAttribute(pos, i).add(mesh.position);
             const weight = territoryWeight(
@@ -229,7 +236,9 @@ export function anatomy(group: T.Group) {
               vertex.y,
               vertex.z,
             );
-            mixed.copy(baseColour).lerp(injuryColour, weight);
+            mixed
+              .copy(baseColour)
+              .lerp(injuryColour, smooth((weight - 0.12) / 0.48));
             mixed.toArray(colours, i * 3);
           }
           mesh.geometry.setAttribute(
@@ -244,13 +253,35 @@ export function anatomy(group: T.Group) {
         }
         material.needsUpdate = true;
       }
+      for (const mesh of external) {
+        if (mesh.userData.anatomicalGroup !== "Coronary artery") continue;
+        const material = mesh.material as T.MeshStandardMaterial;
+        const affected =
+          territory &&
+          isCoronarySupply(territory, mesh.userData.anatomicalName);
+        material.color.copy(
+          affected
+            ? coronaryColour
+            : new T.Color(territory ? "#754638" : palette["Coronary artery"]),
+        );
+        material.emissive.copy(
+          affected ? coronaryColour : new T.Color("#000000"),
+        );
+        material.emissiveIntensity = affected ? 0.8 : 0;
+      }
     }
-    if (cut !== cutaway) {
+    if (cut !== cutaway || territoryChanged) {
       for (const mat of clipped) {
         mat.clippingPlanes = cut ? [plane] : null;
         mat.needsUpdate = true;
       }
-      external.forEach((mesh) => (mesh.visible = !cut));
+      external.forEach(
+        (mesh) =>
+          (mesh.visible =
+            !cut ||
+            (!!territory &&
+              isCoronarySupply(territory, mesh.userData.anatomicalName))),
+      );
       cutaway = cut;
     }
     update.forEach((fn) =>

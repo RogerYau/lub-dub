@@ -1,3 +1,5 @@
+import { LeadCaseSelect } from "./Controls";
+import type { Rhythm } from "./cycle";
 import {
   useMemo,
   useRef,
@@ -163,6 +165,7 @@ interface Props {
   selectLead: (i: number) => void;
   seek: (i: number) => void;
   back: () => void;
+  selectCase: (id: Rhythm | "record") => void;
   reset?: () => void;
   signal: boolean;
   toggleSignal: () => void;
@@ -176,6 +179,7 @@ export function Recording({
   selectLead,
   seek,
   back,
+  selectCase,
   reset,
   signal,
   toggleSignal,
@@ -255,6 +259,7 @@ export function Recording({
             {large ? <Minimize size={17} /> : <Expand size={17} />}
           </button>
         </div>
+        <LeadCaseSelect value="record" select={selectCase} />
         <div className="recBar">
           {focus ? (
             <button ref={all} onClick={showGrid}>
@@ -486,6 +491,8 @@ export function LeadComparison({
   seek,
   back,
   openRecord,
+  selectCase,
+  settings,
   chooseLead,
 }: {
   strip: Strip;
@@ -493,10 +500,21 @@ export function LeadComparison({
   seek: (t: number) => void;
   back: () => void;
   openRecord: () => void;
+  selectCase: (id: Rhythm | "record") => void;
+  settings: () => void;
   chooseLead: (lead: string) => void;
 }) {
-  const { start, end } = current.slot;
-  const labels = standardLeads;
+  const [focused, focusLead] = useState<string | null>(null);
+  const span = Math.min(strip.ms, 2500);
+  const start = Math.max(
+    0,
+    Math.min(strip.ms - span, Math.floor(current.at / span) * span),
+  );
+  const end = start + span;
+  const labels = useMemo(
+    () => (focused ? [focused] : standardLeads),
+    [focused],
+  );
   const position = ((current.at - start) / (end - start)) * 100;
   const traces = useMemo(
     () =>
@@ -514,15 +532,28 @@ export function LeadComparison({
         <button onClick={back}>
           <ArrowLeft size={15} /> Rhythm strip
         </button>
+        <button onClick={settings}>Playback settings</button>
         <button onClick={openRecord}>Recorded 12-lead</button>
       </div>
+      <LeadCaseSelect
+        value={strip.rhythm}
+        select={(id) => {
+          focusLead(null);
+          selectCase(id);
+        }}
+      />
       <h2>Simulated 12-lead ECG</h2>
       <p>
-        Schematic morphology · beat {current.slot.index + 1} of{" "}
-        {strip.slots.length}. Select a lead name to focus it, or scrub any
-        trace.
+        Simulated morphology · {(start / 1000).toFixed(2)}–
+        {(end / 1000).toFixed(2)} s. Select a lead name to focus it, or scrub
+        any trace.
       </p>
-      <div className="simLeadGrid">
+      {focused && (
+        <button className="simAllLeads" onClick={() => focusLead(null)}>
+          <ArrowLeft size={15} /> All leads
+        </button>
+      )}
+      <div className={"simLeadGrid" + (focused ? " focusedLead" : "")}>
         {labels.map((label, index) => (
           <div className="simLeadTile" key={label}>
             <button
@@ -531,7 +562,7 @@ export function LeadComparison({
               aria-pressed={strip.lead === label}
               onClick={() => {
                 chooseLead(label);
-                back();
+                focusLead(label);
               }}
             >
               {label}

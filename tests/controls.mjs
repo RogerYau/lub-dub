@@ -121,6 +121,7 @@ for (const engine of engines) {
     assert.equal(await p.locator(".scaleControl").count(), 1);
     await enter("Done");
     await enter("12-lead");
+    await p.getByLabel("12-lead rhythm or source").selectOption("record");
     await enter("Focus lead V1");
     await enter("Show lead V6");
     await enter("Cases");
@@ -188,6 +189,7 @@ for (const engine of engines) {
       .tap();
     assert.match(await phone.locator(".diagram").innerText(), /AV block/);
     await tap("12-lead");
+    await phone.getByLabel("12-lead rhythm or source").selectOption("record");
     await tap("Focus lead II");
     await tap("All leads");
     await phone.setViewportSize({ width: 390, height: 844 });

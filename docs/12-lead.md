@@ -1,10 +1,16 @@
-# Recorded 12-lead ECG · 0.5.0
+# Dedicated 12-lead teaching page
+
+The simulated screen uses a shared 2.5-second window and the existing case timing, with distinct schematic limb and chest lead projections. Clicking a lead enlarges it within the page; **All leads** restores the matrix. The recorded ECG uses the original calibrated source waveform. Simulated amplitude and morphology remain qualitative and are not diagnostic.
+
+References: [MSD Manual ECG lead vectors](https://www.msdmanuals.com/professional/cardiovascular-disorders/cardiovascular-tests-and-procedures/electrocardiography), [RBBB](https://litfl.com/right-bundle-branch-block-rbbb-ecg-library/), [LBBB](https://litfl.com/left-bundle-branch-block-lbbb-ecg-library/), [atrial flutter](https://litfl.com/atrial-flutter-ecg-library/).
+
+## Recorded 12-lead ECG · source example
 
 **Case ludb-56** · Sinus rhythm, as labelled in the source. Learn to follow a single electrical event across simultaneous leads and identify the annotated P, QRS and T wave boundaries. This is an educational example with no independent clinical validation.
 
 ## Compare two leads
 
-Select the recorded sinus example from Cases or choose **Recorded 12-lead** in a simulated multi-lead lesson. In cases without a simulated 12-lead view, **12-lead** opens the recording directly. The example opens at lead II’s third annotated QRS peak, sample 1665 (3.330 seconds). Select V1 and then V6. Observe the voltage at the same source sample. Zoom changes the time window. Choose **All leads** to return to the matrix. On a keyboard, Tab to a lead, press Enter to enlarge it and press Escape to return. Expand ECG hides the model for more space. The app’s fullscreen control is available where supported.
+Open **12-lead** to enter the dedicated page with the current or last selected simulated ECG. The rhythm/source selector offers all nineteen simulated cases and the recorded sinus ECG. The recorded example is also available from Cases or the **Recorded 12-lead** button. The example opens at lead II’s third annotated QRS peak, sample 1665 (3.330 seconds). Select V1 and then V6. Observe the voltage at the same source sample. Zoom changes the time window. Choose **All leads** to return to the matrix. On a keyboard, Tab to a lead, press Enter to enlarge it and press Escape to return. Expand ECG hides the model for more space. The app’s fullscreen control is available where supported.
 
 All panels use the same 2.5-second window in the matrix. The panel order resembles a clinical printout, but successive columns do not represent successive times. The gold lines mark the same instant in all 12 channels. The overview always shows the selected lead for all 10 seconds. Scrub it or drag the enlarged trace. With the timeline focused, left and right move one sample. Previous and next jump between annotated peaks.
 

@@ -12,6 +12,11 @@ import {
   type Repeat,
 } from "./cycle";
 import { hz, synthesise } from "./sound";
+import {
+  configureMediaPlayback,
+  createAudioContext,
+  resumeAudioContext,
+} from "./audioSession";
 import { defaultListening, type Listening } from "./listening";
 
 export class CycleClock {
@@ -29,6 +34,7 @@ export class CycleClock {
   loop: Repeat = "cycle";
   failed = false;
   private start = 0;
+  private soundRequest = 0;
   private anchor = 0;
   private get now() {
     return !this.p.recording &&
@@ -167,36 +173,67 @@ export class CycleClock {
       this.gain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.009);
   }
   async sound(on: boolean) {
+    const request = ++this.soundRequest;
     this.failed = false;
     this.tick();
     this.muted = !on;
     if (!on) {
       this.rebase();
+      configureMediaPlayback(false);
       return;
     }
     try {
+      // This call runs inside the learner's explicit Listen/Play gesture.
+      // WebKit's media category avoids the ambient/ringer-silent routing.
+      configureMediaPlayback(true);
+      const state = this.ctx?.state as string | undefined;
+      if (this.ctx && (state === "interrupted" || state === "closed")) {
+        this.source?.stop();
+        this.source?.disconnect();
+        this.source = undefined;
+        this.ctx.onstatechange = null;
+        if (state !== "closed") void this.ctx.close().catch(() => {});
+        this.ctx = undefined;
+      }
       if (!this.ctx) {
-        this.ctx = new AudioContext({ latencyHint: "interactive" });
+        this.ctx = createAudioContext();
         this.gain = this.ctx.createGain();
         this.gain.gain.value = this.volume;
         this.gain.connect(this.ctx.destination);
-        this.ctx.onstatechange = () => {
-          // A phone call or suspended audio context should not leave the
-          // anatomy running on the wall clock while its audio is frozen.
-          if (this.source && this.ctx?.state !== "running") {
+        const context = this.ctx;
+        context.onstatechange = () => {
+          if (this.ctx !== context) return;
+          if (this.source && context.state !== "running") {
             this.tick();
             this.p.playing = false;
+            this.failed = true;
+            this.muted = true;
           }
           this.rebase();
         };
       }
-      this.rebase();
-      if (this.ctx.state !== "running") await this.ctx.resume();
+      if (this.ctx.state !== "running") {
+        const context = this.ctx;
+        // Resume must be invoked synchronously from the user gesture;
+        // older mobile WebKit can leave this promise pending indefinitely.
+        await resumeAudioContext(context);
+      }
+      if (request !== this.soundRequest) return;
+      if (this.ctx.state !== "running")
+        throw new Error("Audio still suspended");
+      this.muted = false;
       this.rebase();
     } catch {
+      if (request !== this.soundRequest) return;
       this.failed = true;
       this.muted = true;
       this.rebase();
+      if (this.ctx && this.ctx.state !== "running") {
+        const context = this.ctx;
+        context.onstatechange = null;
+        this.ctx = undefined;
+        if (context.state !== "closed") void context.close().catch(() => {});
+      }
     }
   }
   dispose() {

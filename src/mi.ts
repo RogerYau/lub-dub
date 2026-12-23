@@ -88,6 +88,25 @@ export const territories = [
 ] as const;
 export type Territory = (typeof territories)[number];
 export type TerritoryId = Territory["id"];
+const coronarySupply: Record<TerritoryId, readonly string[]> = {
+  septal: ["Anterior interventricular artery"],
+  anterior: ["Anterior interventricular artery"],
+  lateral: ["Circumflex artery of heart", "Anterior interventricular artery"],
+  inferior: [
+    "Right coronary artery",
+    "Posterior interventricular artery",
+    "Circumflex artery of heart",
+  ],
+  posterior: [
+    "Posterior interventricular artery",
+    "Posterior ventricular artery",
+    "Circumflex artery of heart",
+  ],
+  right: ["Right coronary artery", "Right marginal artery"],
+};
+export function isCoronarySupply(id: TerritoryId, name: string) {
+  return coronarySupply[id].includes(name);
+}
 export const territoryFor = (id: TerritoryId): Territory =>
   territories.find((territory) => territory.id === id)!;
 

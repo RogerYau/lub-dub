@@ -504,7 +504,8 @@ const leadViews: Partial<Record<Rhythm, readonly string[]>> = {
   lbbb: ["V6"],
 };
 export function ecgLeads(rhythm: Rhythm): readonly string[] {
-  return leadViews[rhythm] ?? [];
+  const first = leadViews[rhythm]?.[0] ?? "II";
+  return [first, ...standardLeads.filter((lead) => lead !== first)];
 }
 export function withLead(strip: Strip, lead: string): Strip {
   return ecgLeads(strip.rhythm).includes(lead) ? { ...strip, lead } : strip;
@@ -718,11 +719,10 @@ export function stepStrip(strip: Strip, at: number, d: number) {
 // Limb leads are linear combinations of I and II (Einthoven / Goldberger).
 // Regional ST patterns: MSD Manual, Acute Myocardial Infarction;
 // ESC, Diagnosis of acute pericarditis (stage I).
-function morphologyCoefficients(
-  rhythm: "anterior" | "inferior" | "pericarditis",
-  lead: string,
-) {
+type Morphology = "normal" | "anterior" | "inferior" | "pericarditis";
+function calculateMorphologyCoefficients(rhythm: Morphology, lead: string) {
   const injury = {
+    normal: [0, 0, 0, 0, 0, 0, 0, 0],
     anterior: [0.04, -0.29, 0.25, 0.44, 0.6, 0.48, 0.18, 0.04],
     inferior: [-0.15, 0.35, 0, -0.08, -0.04, 0, 0, 0],
     pericarditis: [0.27, 0.41, -0.23, 0.3, 0.34, 0.34, 0.32, 0.3],
@@ -760,35 +760,79 @@ function morphologyCoefficients(
       return ii;
   }
 }
+const morphologyTable = Object.fromEntries(
+  (["normal", "anterior", "inferior", "pericarditis"] as const).map(
+    (rhythm) => [
+      rhythm,
+      Object.fromEntries(
+        standardLeads.map((lead) => [
+          lead,
+          calculateMorphologyCoefficients(rhythm, lead),
+        ]),
+      ),
+    ],
+  ),
+) as Record<Morphology, Record<string, number[]>>;
+function morphologyCoefficients(rhythm: Morphology, lead: string) {
+  return morphologyTable[rhythm][lead] ?? morphologyTable[rhythm].II;
+}
+// Typical counterclockwise flutter: inferior negative waves and a different
+// right-precordial projection. Values are qualitative teaching amplitudes.
+const flutterProjection: Record<string, number> = {
+  I: -0.15,
+  II: -1,
+  III: -0.85,
+  aVR: 0.575,
+  aVL: 0.35,
+  aVF: -0.925,
+  V1: 0.8,
+  V2: 0.45,
+  V3: 0.12,
+  V4: -0.15,
+  V5: -0.35,
+  V6: -0.45,
+};
 export function stripEcg(strip: Strip, at: number) {
   const { p, q, t } = slotAt(strip, at);
   const g = (x: number, s: number) => Math.exp(-0.5 * ((at - x) / s) ** 2);
+  const lead = strip.lead ?? "II";
+  const [pAmplitude, qAmplitude, rAmplitude, sAmplitude, tAmplitude] =
+    morphologyCoefficients("normal", lead);
+  const ventricularScale =
+    lead === "II"
+      ? 1
+      : (rAmplitude - sAmplitude * 0.55) / (1.06 - 0.325 * 0.55);
+  const atrialScale = pAmplitude / 0.185;
   if (strip.rhythm === "vf") {
     const x = (2 * Math.PI * at) / strip.ms;
     const k = strip.variant;
     return (
-      (0.48 + 0.24 * Math.sin(3 * x + k)) *
+      ((0.48 + 0.24 * Math.sin(3 * x + k)) *
         Math.sin((27 + k * 2) * x + 2.4 * Math.sin(5 * x)) +
-      0.18 * Math.sin((43 + k) * x + 1.5 * Math.sin(8 * x)) +
-      0.1 * Math.sin((66 + k) * x)
+        0.18 * Math.sin((43 + k) * x + 1.5 * Math.sin(8 * x)) +
+        0.1 * Math.sin((66 + k) * x)) *
+      (lead === "II" ? 1 : ventricularScale)
     );
   }
   let value = 0;
-  if (p) value += 0.185 * g(p.peak, (p.end - p.start) / 5);
+  if (p) value += pAmplitude * g(p.peak, (p.end - p.start) / 5);
   else if (strip.rhythm === "complete") {
     for (const e of strip.independent)
-      value += 0.185 * g(e.peak, (e.end - e.start) / 5);
+      value += pAmplitude * g(e.peak, (e.end - e.start) / 5);
   } else if (strip.rhythm === "flutter") {
     const u = flutterPhase(strip, at);
-    value = 0.27 * (u < 0.78 ? u / 0.78 : (1 - u) / 0.22) - 0.14;
+    value =
+      (flutterProjection[lead] ?? -1) *
+      (0.27 * (u < 0.78 ? u / 0.78 : (1 - u) / 0.22) - 0.14);
   } else if (strip.rhythm === "af") {
     // Periodic fine baseline activity, no organised atrial waveform.
     const angle = (2 * Math.PI * at) / strip.ms;
     const n = Math.round(strip.ms * 0.006);
     value =
-      0.03 * Math.sin(n * angle + Math.sin(3 * angle)) +
-      0.018 * Math.sin((n + 9) * angle) +
-      0.012 * Math.sin((n + 17) * angle);
+      atrialScale *
+      (0.03 * Math.sin(n * angle + Math.sin(3 * angle)) +
+        0.018 * Math.sin((n + 9) * angle) +
+        0.012 * Math.sin((n + 17) * angle));
   }
   if (q && t) {
     const w = (q.end - q.start) / 87;
@@ -800,17 +844,37 @@ export function stripEcg(strip: Strip, at: number) {
       const d = q.end - q.start;
       const pulse = (fraction: number, width: number) =>
         g(q.start + fraction * d, width * d);
-      value +=
-        strip.rhythm === "rbbb"
+      // Illustrative wide-complex morphology with lead-specific polarity.
+      // V1/V2 and lateral leads contrast in bundle branch block.
+      const rightChest = ["V1", "V2", "V3"].includes(lead);
+      if (strip.rhythm === "rbbb") {
+        value += rightChest
           ? 0.4 * pulse(0.2, 0.07) -
             0.45 * pulse(0.42, 0.09) +
             1.0 * pulse(0.65, 0.13)
-          : strip.rhythm === "lbbb"
-            ? 0.87 * pulse(0.33, 0.15) + 0.91 * pulse(0.65, 0.15)
-            : -0.27 * pulse(0.13, 0.1) +
-              1.15 * pulse(0.65, 0.19) -
-              0.38 * pulse(0.9, 0.12);
-      value -= 0.27 * g(t.peak, (t.end - t.start) / 5.3);
+          : ventricularScale *
+            (0.95 * pulse(0.3, 0.12) - 0.55 * pulse(0.72, 0.17));
+        value +=
+          (rightChest ? -0.27 : tAmplitude) *
+          g(t.peak, (t.end - t.start) / 5.3);
+      } else if (strip.rhythm === "lbbb") {
+        const broad = 0.87 * pulse(0.33, 0.15) + 0.91 * pulse(0.65, 0.15);
+        const polarity = rightChest
+          ? -0.82
+          : lead === "V6"
+            ? 1
+            : ventricularScale;
+        value +=
+          broad * polarity -
+          0.27 * polarity * g(t.peak, (t.end - t.start) / 5.3);
+      } else {
+        value +=
+          ventricularScale *
+          (-0.27 * pulse(0.13, 0.1) +
+            1.15 * pulse(0.65, 0.19) -
+            0.38 * pulse(0.9, 0.12) -
+            0.27 * g(t.peak, (t.end - t.start) / 5.3));
+      }
       return value * (1 - strip.variant * 0.05);
     }
     const qWave = -g(q.peak - 18 * w, 5 * w);
@@ -855,22 +919,28 @@ export function stripEcg(strip: Strip, at: number) {
         value += severity * stAmplitude * st;
       }
     } else {
-      value += 0.145 * qWave + 1.06 * rWave + 0.325 * sWave + 0.36 * tWave;
+      value +=
+        qAmplitude * qWave +
+        rAmplitude * rWave +
+        sAmplitude * sWave +
+        tAmplitude * tWave;
     }
     if (strip.rhythm === "hyperk" || strip.rhythm === "hypok") {
-      value -= 0.36 * g(t.peak, (t.end - t.start) / 5.3);
+      value -= tAmplitude * g(t.peak, (t.end - t.start) / 5.3);
       if (strip.rhythm === "hyperk")
         value +=
           0.87 *
+          (tAmplitude / 0.36) *
           severity *
           Math.max(0, 1 - Math.abs(at - t.peak) / ((t.end - t.start) * 0.36));
       else
         value +=
-          0.07 * g(t.peak, (t.end - t.start) / 5.3) -
-          0.16 * severity * st +
-          0.34 *
-            severity *
-            g(t.end + (t.end - t.start) * 0.18, (t.end - t.start) / 6);
+          (tAmplitude / 0.36) *
+          (0.07 * g(t.peak, (t.end - t.start) / 5.3) -
+            0.16 * severity * st +
+            0.34 *
+              severity *
+              g(t.end + (t.end - t.start) * 0.18, (t.end - t.start) / 6));
     }
   }
   return value * (1 - strip.variant * 0.05);

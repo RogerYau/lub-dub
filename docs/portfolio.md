@@ -23,7 +23,7 @@ The project began with a normal cardiac cycle and valve comparison. It grew into
 
 The added MI localisation atlas highlights six conventional cardiac regions, explains their likely coronary supply and links representative ST changes to the standard, posterior and right-sided ECG leads.
 
-![MI localisation with the posterior wall and corresponding lead patterns](mi-territories.png)
+![MI localisation with the anterior wall, coronary artery and corresponding lead patterns](mi-territories.png)
 
 ## Engineering design
 

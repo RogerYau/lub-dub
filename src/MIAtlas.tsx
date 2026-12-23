@@ -3,7 +3,6 @@ import {
   ChevronLeft,
   ChevronRight,
   RotateCcw,
-  X,
   ExternalLink,
 } from "lucide-react";
 import { normalBeat, standardLeads, type Playback, type Rhythm } from "./cycle";
@@ -17,7 +16,6 @@ import { viewer, type CameraApi } from "./viewer";
 import "./mi.css";
 
 interface Props {
-  close: () => void;
   openRhythm: (rhythm: Rhythm, lead: string) => void;
 }
 
@@ -39,8 +37,7 @@ function LeadTrace({ relation }: { relation: string }) {
   );
 }
 
-export function MIAtlas({ close, openRhythm }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null);
+export function MIAtlas({ openRhythm }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const detail = useRef<HTMLDivElement>(null);
   const api = useRef<CameraApi | null>(null);
@@ -67,8 +64,6 @@ export function MIAtlas({ close, openRhythm }: Props) {
   const [beat] = useState(() => normalBeat(72));
   useEffect(() => {
     let disposed = false;
-    const element = dialog.current!;
-    element.showModal();
     viewer(
       host.current!,
       detail.current!,
@@ -127,25 +122,12 @@ export function MIAtlas({ close, openRhythm }: Props) {
     );
   };
   return (
-    <dialog
-      className="miAtlas"
-      ref={dialog}
-      onClose={close}
-      aria-labelledby="mi-title"
-    >
+    <main className="miAtlas" aria-labelledby="mi-title">
       <div className="miHeader">
         <div>
           <div className="miEyebrow">ECG · Coronary anatomy</div>
           <h1 id="mi-title">MI territories</h1>
         </div>
-        <button
-          className="icon"
-          title="Close MI territories"
-          aria-label="Close MI territories"
-          onClick={() => dialog.current?.close()}
-        >
-          <X />
-        </button>
       </div>
       <div className="miRegions" role="group" aria-label="Infarct territory">
         {territories.map((region) => (
@@ -197,7 +179,8 @@ export function MIAtlas({ close, openRhythm }: Props) {
             </button>
           </div>
           <div className="miLegend">
-            <span /> Approximate myocardial territory
+            <span className="miRegionSwatch" /> Approximate myocardial territory
+            <span className="miArterySwatch" /> Candidate coronary arteries
           </div>
         </section>
         <section className="miLesson">
@@ -206,6 +189,12 @@ export function MIAtlas({ close, openRhythm }: Props) {
             <b>Likely artery</b> {territory.artery}
           </p>
           <p>{territory.explanation}</p>
+          {cutaway && (
+            <p className="miCoronaryHint">
+              Choose Exterior to follow the highlighted coronary vessel along
+              the surface.
+            </p>
+          )}
           <div className="miLeadHeader">
             <h3>Lead localisation</h3>
             <span>ST segment schematics</span>
@@ -235,7 +224,6 @@ export function MIAtlas({ close, openRhythm }: Props) {
               onClick={() => {
                 const rhythm = territory.rhythm;
                 if (rhythm) {
-                  dialog.current?.close();
                   openRhythm(
                     rhythm,
                     id === "right" ? "II" : territory.elevation[0],
@@ -264,6 +252,6 @@ export function MIAtlas({ close, openRhythm }: Props) {
         localisation, and the traces illustrate ST direction. Infarct size,
         severity and diagnostic thresholds are outside this model.
       </p>
-    </dialog>
+    </main>
   );
 }

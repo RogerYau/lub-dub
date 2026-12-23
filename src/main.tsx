@@ -32,6 +32,8 @@ import {
   SkipForward,
   Tags,
   X,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import "@fontsource-variable/manrope/index.css";
 import "./style.css";
@@ -97,6 +99,7 @@ import {
   TeachingButton,
   type TeachingTopic,
 } from "./TeachingPanel";
+import "./responsive.css";
 const views: View[] = ["Exterior", "Cutaway", "Valve"];
 
 function Logo() {
@@ -163,8 +166,20 @@ function App() {
   const canCompareLeads = !!p.rhythm && ecgLeads(p.rhythm).length > 1;
   const comparingLeads = multiLead && canCompareLeads && !p.recording;
   function openLeadView() {
-    if (canCompareLeads && !p.recording) setMultiLead(true);
-    else openRecord();
+    showMI(false);
+    if (p.recording) return;
+    if (!p.rhythm) mode(false);
+    setMultiLead(true);
+  }
+  function selectLeadCase(id: Rhythm | "record") {
+    if (id === "record") {
+      openRecord();
+      return;
+    }
+    if (p.recording) leaveRecord();
+    if (p.rhythm !== id) choose(id);
+    setMultiLead(true);
+    refresh();
   }
   function openRecord() {
     setMultiLead(false);
@@ -189,6 +204,7 @@ function App() {
     refresh();
   }
   function switchMode(sound: boolean) {
+    showMI(false);
     setMultiLead(false);
     if (p.recording) {
       leaveRecord();
@@ -260,9 +276,45 @@ function App() {
             ),
       );
   }
+  const route = miOpen
+    ? "mi"
+    : p.recording || comparingLeads
+      ? "12-lead"
+      : soundMode
+        ? "sounds"
+        : "ecg";
+  const previousRoute = useRef(route);
+  useEffect(() => {
+    function navigate() {
+      const hash = window.location.hash.slice(1);
+      if (hash === "mi") {
+        set({ playing: false });
+        large(false);
+        showMI(true);
+      } else if (hash === "12-lead") openLeadView();
+      else if (hash === "ecg") switchMode(false);
+      else if (hash === "sounds" || !hash) switchMode(true);
+    }
+    if (window.location.hash) navigate();
+    window.addEventListener("hashchange", navigate);
+    return () => window.removeEventListener("hashchange", navigate);
+  }, []);
+  useEffect(() => {
+    if (route === previousRoute.current) return;
+    previousRoute.current = route;
+    if (route === "sounds" && !window.location.hash) return;
+    if (window.location.hash !== "#" + route) {
+      try {
+        window.history.pushState(null, "", "#" + route);
+      } catch {
+        window.location.hash = route;
+      }
+    }
+  }, [route]);
   const [panel, showPanel] = useState<"library" | "settings" | null>(null);
   const resume = useRef(false);
   function openLibrary() {
+    showMI(false);
     resume.current = p.playing;
     set({ playing: false });
     showPanel("library");
@@ -273,7 +325,7 @@ function App() {
     showPanel(null);
   }
   function selectExample(id: Selection) {
-    setMultiLead(false);
+    setMultiLead(multiLead && !isSound(id));
     const wasPlaying = panel === "library" ? resume.current : p.playing;
     const same = id === (p.recording ? "record" : (p.rhythm ?? p.lesion));
     if (!same) {
@@ -327,6 +379,7 @@ function App() {
     quiz.current?.showModal();
   }
   function inspect(q: Question) {
+    showMI(false);
     setMultiLead(false);
     if (p.recording) leaveRecord();
     large(false);
@@ -375,15 +428,12 @@ function App() {
       set({ playing: true, t: recordPose(0) });
       return;
     }
-    if (
+    const retryAudio =
       !p.playing &&
       !p.recording &&
-      !clock.muted &&
-      clock.ctx &&
-      clock.ctx.state !== "running"
-    )
-      void clock.sound(true).then(refresh);
+      (clock.failed || (!clock.muted && clock.ctx?.state !== "running"));
     set({ playing: !p.playing });
+    if (retryAudio) void clock.sound(true).then(refresh);
   }
   useEffect(() => {
     let stopped = false;
@@ -424,7 +474,7 @@ function App() {
       });
     function key(e: KeyboardEvent) {
       if (
-        document.querySelector("dialog[open]") ||
+        document.querySelector("dialog[open],.app.miPage") ||
         guide.current?.open ||
         detail.current?.open ||
         e.altKey ||
@@ -612,7 +662,9 @@ function App() {
         "app" +
         (fallback ? " fallback" : "") +
         (bigger ? " immersive" : "") +
-        (p.recording ? " recording" : "")
+        (p.recording ? " recording" : "") +
+        (miOpen ? " miPage" : "") +
+        (comparingLeads ? " twelveLeadPage" : "")
       }
     >
       <header>
@@ -631,20 +683,22 @@ function App() {
         <div className="seg modes">
           <button
             onClick={() => switchMode(true)}
-            aria-pressed={soundMode && !p.recording}
+            aria-pressed={!miOpen && soundMode && !p.recording}
           >
             <AudioLines size={16} />
             Heart sounds
           </button>
           <button
             onClick={() => switchMode(false)}
-            aria-pressed={!soundMode && !p.recording && !comparingLeads}
+            aria-pressed={
+              !miOpen && !soundMode && !p.recording && !comparingLeads
+            }
           >
             <Activity size={16} />
             ECG
           </button>
           <button
-            aria-pressed={p.recording || comparingLeads}
+            aria-pressed={!miOpen && (p.recording || comparingLeads)}
             onClick={openLeadView}
           >
             12-lead
@@ -652,9 +706,10 @@ function App() {
           <button
             className="miTab"
             aria-label="MI territories"
-            aria-haspopup="dialog"
+            aria-pressed={miOpen}
             onClick={() => {
               set({ playing: false });
+              large(false);
               showMI(true);
             }}
           >
@@ -673,6 +728,29 @@ function App() {
         <button className="guide" aria-label="Guide" onClick={help}>
           <CircleHelp size={17} /> <span>Guide</span>
         </button>
+        {!p.recording && !miOpen && (
+          <button
+            className="headerListen"
+            aria-label={
+              clock.failed
+                ? "Retry sound"
+                : clock.muted
+                  ? "Listen · Enable sound"
+                  : "Mute sound"
+            }
+            aria-pressed={!clock.muted}
+            disabled={p.rhythm === "vf"}
+            onClick={() => {
+              const on = clock.muted || clock.failed;
+              if (on && !p.playing) set({ playing: true });
+              void clock.sound(on).then(refresh);
+              refresh();
+            }}
+          >
+            {clock.muted ? <VolumeX /> : <Volume2 />}{" "}
+            {clock.failed ? "Retry" : clock.muted ? "Listen" : "Mute"}
+          </button>
+        )}
         {document.fullscreenEnabled && (
           <IconButton
             title={full ? "Exit fullscreen" : "Fullscreen"}
@@ -685,298 +763,312 @@ function App() {
           </IconButton>
         )}
       </header>
-      <main>
-        <section className="stage" aria-label="Interactive anatomical model">
-          <div
-            ref={main}
-            id="model"
-            role="img"
-            aria-label={
-              p.view + " 3D model. Use the view buttons to change the angle."
-            }
-          />
-          <button
-            className="compactQuiz"
-            title={practiceLabel}
-            aria-label={practiceLabel}
-            onClick={practice}
-          >
-            <QuizIcon size={17} />
-          </button>
-          <button
-            className="miCompact"
-            aria-label="MI territories"
-            aria-haspopup="dialog"
-            onClick={() => {
-              set({ playing: false });
-              showMI(true);
-            }}
-          >
-            MI
-          </button>
-          {fallback && (
-            <>
-              <div className="diagramTag">2D diagram</div>
-              <Diagram
-                p={p}
-                state={state}
-                current={current}
-                beat={clock.beat}
-                at={at}
-              />
-              {!soundMode && !p.recording && (
-                <button className="alternateRecord" onClick={openLeadView}>
+      <div className="workspaceBody" inert={miOpen}>
+        <main className="explorerPage">
+          <section className="stage" aria-label="Interactive anatomical model">
+            <div
+              ref={main}
+              id="model"
+              role="img"
+              aria-label={
+                p.view + " 3D model. Use the view buttons to change the angle."
+              }
+            />
+            <button
+              className="compactQuiz"
+              title={practiceLabel}
+              aria-label={practiceLabel}
+              onClick={practice}
+            >
+              <QuizIcon size={17} />
+            </button>
+            <button
+              className="miCompact"
+              aria-label="MI territories"
+              aria-pressed={miOpen}
+              onClick={() => {
+                set({ playing: false });
+                showMI(true);
+              }}
+            >
+              MI
+            </button>
+            {fallback && (
+              <>
+                <div className="diagramTag">2D diagram</div>
+                <Diagram
+                  p={p}
+                  state={state}
+                  current={current}
+                  beat={clock.beat}
+                  at={at}
+                />
+                {!soundMode && !p.recording && (
+                  <button className="alternateRecord" onClick={openLeadView}>
+                    12-lead
+                  </button>
+                )}
+              </>
+            )}
+            {status && <div className="load">{status}</div>}
+            <div className="seg views">
+              {views
+                .filter(
+                  (v) => (soundMode && !continuous && !rub) || v !== "Valve",
+                )
+                .map((v, i) => {
+                  const I = [Box, Layers, Scan][i];
+                  return (
+                    <button
+                      key={v}
+                      aria-pressed={v === p.view}
+                      onClick={() => view(v)}
+                    >
+                      <I size={16} />
+                      {v === "Valve" ? valveName : v}
+                    </button>
+                  );
+                })}
+              {!soundMode && (
+                <button className="compactRecord" onClick={openLeadView}>
                   12-lead
                 </button>
               )}
-            </>
-          )}
-          {status && <div className="load">{status}</div>}
-          <div className="seg views">
-            {views
-              .filter(
-                (v) => (soundMode && !continuous && !rub) || v !== "Valve",
-              )
-              .map((v, i) => {
-                const I = [Box, Layers, Scan][i];
-                return (
-                  <button
-                    key={v}
-                    aria-pressed={v === p.view}
-                    onClick={() => view(v)}
-                  >
-                    <I size={16} />
-                    {v === "Valve" ? valveName : v}
-                  </button>
-                );
-              })}
-            {!soundMode && (
-              <button className="compactRecord" onClick={openLeadView}>
-                12-lead
+            </div>
+            {soundMode && !p.recording && (
+              <div className="studyTools" aria-label="Interactive study tools">
+                <Auscultation clock={clock} refresh={refresh} />
+                <PhysiologyPanel clock={clock} seek={seek} refresh={refresh} />
+              </div>
+            )}
+            {!p.recording && (
+              <button
+                className={
+                  "prototype landscapePrototype" +
+                  (soundMode ? " soundPrototype" : "")
+                }
+                aria-label="Educational prototype. Read the guide and limitations."
+                aria-haspopup="dialog"
+                onClick={help}
+              >
+                Educational prototype
               </button>
             )}
-          </div>
-          {soundMode && !p.recording && (
-            <div className="studyTools" aria-label="Interactive study tools">
-              <Auscultation clock={clock} refresh={refresh} />
-              <PhysiologyPanel clock={clock} seek={seek} refresh={refresh} />
+            <div className="tools">
+              <IconButton
+                title="Zoom in"
+                action={() => api.current?.zoom(1.18)}
+              >
+                <Plus />
+              </IconButton>
+              <IconButton
+                title="Zoom out"
+                action={() => api.current?.zoom(1 / 1.18)}
+              >
+                <Minus />
+              </IconButton>
+              <IconButton
+                title="Reset view"
+                action={() => api.current?.reset()}
+              >
+                <RotateCcw />
+              </IconButton>
+              <IconButton
+                title={bigger ? "Restore panels" : "Expand model"}
+                action={() => large(!bigger)}
+              >
+                {bigger ? <Minimize /> : <Expand />}
+              </IconButton>
             </div>
-          )}
-          {!p.recording && (
-            <button
-              className={
-                "prototype landscapePrototype" +
-                (soundMode ? " soundPrototype" : "")
+            <div className="viewbar">
+              <div className="turns">
+                <IconButton
+                  title="Rotate left"
+                  action={() => api.current?.turn(-1)}
+                >
+                  <ChevronLeft />
+                </IconButton>
+                <Move size={15} />
+                <span>Drag to rotate</span>
+                <IconButton
+                  title="Rotate right"
+                  action={() => api.current?.turn(1)}
+                >
+                  <ChevronRight />
+                </IconButton>
+              </div>
+              <div className="switches">
+                {!soundMode && (
+                  <button
+                    className="switch"
+                    aria-label="Conduction"
+                    role="switch"
+                    aria-checked={p.conduction}
+                    onClick={() => set({ conduction: !p.conduction })}
+                  >
+                    <Zap />
+                    <span>Signal</span>
+                    <i />
+                  </button>
+                )}
+                {(["flow", "labels"] as const).map((k) => (
+                  <button
+                    className="switch"
+                    key={k}
+                    aria-label={k === "flow" ? "Blood flow" : "Labels"}
+                    role="switch"
+                    aria-checked={p[k]}
+                    onClick={() => set({ [k]: !p[k] })}
+                  >
+                    {k === "flow" ? <Droplets /> : <Tags />}
+                    <span>{k === "flow" ? "Blood flow" : "Labels"}</span>
+                    <i />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+          {p.recording && (
+            <Recording
+              index={index}
+              selected={selected}
+              selectLead={(i) => {
+                selectedRef.current = i;
+                selectLead(i);
+              }}
+              seek={(i) => seek(recordPose(i))}
+              back={leaveRecord}
+              selectCase={selectLeadCase}
+              reset={fallback ? undefined : () => api.current?.reset()}
+              signal={p.conduction}
+              toggleSignal={() => set({ conduction: !p.conduction })}
+              pause={() => set({ playing: false })}
+              teaching={
+                <TeachingPanel
+                  id="record"
+                  actions={teachingActions}
+                  compare={compareTeaching}
+                  open={openTeaching}
+                />
               }
-              aria-label="Educational prototype. Read the guide and limitations."
-              aria-haspopup="dialog"
-              onClick={help}
-            >
-              Educational prototype
-            </button>
+              teachButton={<TeachingButton open={openTeaching} />}
+            />
           )}
-          <div className="tools">
-            <IconButton title="Zoom in" action={() => api.current?.zoom(1.18)}>
-              <Plus />
-            </IconButton>
-            <IconButton
-              title="Zoom out"
-              action={() => api.current?.zoom(1 / 1.18)}
+          <aside
+            className={
+              strip
+                ? "ecgPanel" + (comparingLeads ? " comparePanel" : "")
+                : continuous || rub
+                  ? "noValvePreview"
+                  : ""
+            }
+          >
+            {!comparingLeads && (
+              <CaseHead
+                current={p.rhythm ?? p.lesion}
+                open={openLibrary}
+                select={selectExample}
+                settings={() => showPanel("settings")}
+                guide={help}
+                teaching={<TeachingButton open={openTeaching} />}
+              />
+            )}
+            {comparingLeads && strip && current ? (
+              <LeadComparison
+                key={strip.rhythm}
+                strip={strip}
+                current={current}
+                seek={seek}
+                back={() => setMultiLead(false)}
+                openRecord={openRecord}
+                selectCase={selectLeadCase}
+                settings={() => showPanel("settings")}
+                chooseLead={(lead) => {
+                  clock.selectLead(lead);
+                  refresh();
+                }}
+              />
+            ) : strip && current ? (
+              <StripPanel
+                strip={strip}
+                current={current}
+                seek={seek}
+                explain={explain}
+                playing={p.playing}
+                chooseLead={(lead) => {
+                  clock.selectLead(lead);
+                  refresh();
+                }}
+              />
+            ) : (
+              <>
+                <div className="switchCase">
+                  <div className="quick">
+                    <button
+                      title={studyLabel}
+                      aria-label={studyLabel}
+                      onClick={peak}
+                    >
+                      <Scan size={15} />
+                      {studyText}
+                    </button>
+                    <button
+                      title={fullCycle ? "Full cycle" : "Loop S1–S2"}
+                      aria-label={fullCycle ? "Full cycle" : "Loop S1–S2"}
+                      onClick={loopSounds}
+                    >
+                      <AudioLines size={15} />
+                      {fullCycle ? "Full cycle" : "Loop S1–S2"}
+                    </button>
+                  </div>
+                </div>
+                <Moment
+                  beat={clock.beat}
+                  at={at}
+                  frame={state}
+                  audible={audible}
+                  playing={p.playing}
+                  soundMode={soundMode}
+                  explain={explain}
+                />
+              </>
+            )}
+            <button
+              className="inset"
+              onClick={() => view(valve ? "Cutaway" : "Valve")}
+              title={
+                valve ? "Open cutaway" : "Enlarge " + valveName.toLowerCase()
+              }
+              aria-label={
+                valve ? "Open cutaway" : "Enlarge " + valveName.toLowerCase()
+              }
             >
-              <Minus />
-            </IconButton>
-            <IconButton title="Reset view" action={() => api.current?.reset()}>
-              <RotateCcw />
-            </IconButton>
-            <IconButton
-              title={bigger ? "Restore panels" : "Expand model"}
-              action={() => large(!bigger)}
-            >
-              {bigger ? <Minimize /> : <Expand />}
-            </IconButton>
-          </div>
-          <div className="viewbar">
-            <div className="turns">
-              <IconButton
-                title="Rotate left"
-                action={() => api.current?.turn(-1)}
-              >
-                <ChevronLeft />
-              </IconButton>
-              <Move size={15} />
-              <span>Drag to rotate</span>
-              <IconButton
-                title="Rotate right"
-                action={() => api.current?.turn(1)}
-              >
-                <ChevronRight />
-              </IconButton>
-            </div>
-            <div className="switches">
-              {!soundMode && (
-                <button
-                  className="switch"
-                  aria-label="Conduction"
-                  role="switch"
-                  aria-checked={p.conduction}
-                  onClick={() => set({ conduction: !p.conduction })}
-                >
-                  <Zap />
-                  <span>Signal</span>
-                  <i />
-                </button>
-              )}
-              {(["flow", "labels"] as const).map((k) => (
-                <button
-                  className="switch"
-                  key={k}
-                  aria-label={k === "flow" ? "Blood flow" : "Labels"}
-                  role="switch"
-                  aria-checked={p[k]}
-                  onClick={() => set({ [k]: !p[k] })}
-                >
-                  {k === "flow" ? <Droplets /> : <Tags />}
-                  <span>{k === "flow" ? "Blood flow" : "Labels"}</span>
-                  <i />
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
-        {p.recording && (
-          <Recording
-            index={index}
-            selected={selected}
-            selectLead={(i) => {
-              selectedRef.current = i;
-              selectLead(i);
-            }}
-            seek={(i) => seek(recordPose(i))}
-            back={leaveRecord}
-            reset={fallback ? undefined : () => api.current?.reset()}
-            signal={p.conduction}
-            toggleSignal={() => set({ conduction: !p.conduction })}
-            pause={() => set({ playing: false })}
-            teaching={
+              <div ref={small} id="detail" />
+              <span>
+                <Expand size={15} />
+              </span>
+            </button>
+            {!p.recording && (
               <TeachingPanel
-                id="record"
+                id={teachingId}
                 actions={teachingActions}
                 compare={compareTeaching}
                 open={openTeaching}
               />
-            }
-            teachButton={<TeachingButton open={openTeaching} />}
+            )}
+          </aside>
+        </main>
+        {!p.recording && (
+          <Traces
+            clock={clock}
+            seek={seek}
+            mode={mode}
+            soundMode={soundMode}
+            redraw={refresh}
+            explain={explain}
           />
         )}
-        <aside
-          className={
-            strip
-              ? "ecgPanel" + (comparingLeads ? " comparePanel" : "")
-              : continuous || rub
-                ? "noValvePreview"
-                : ""
-          }
-        >
-          <CaseHead
-            current={p.rhythm ?? p.lesion}
-            open={openLibrary}
-            select={selectExample}
-            settings={() => showPanel("settings")}
-            guide={help}
-            teaching={<TeachingButton open={openTeaching} />}
-          />
-          {comparingLeads && strip && current ? (
-            <LeadComparison
-              strip={strip}
-              current={current}
-              seek={seek}
-              back={() => setMultiLead(false)}
-              openRecord={openRecord}
-              chooseLead={(lead) => {
-                clock.selectLead(lead);
-                refresh();
-              }}
-            />
-          ) : strip && current ? (
-            <StripPanel
-              strip={strip}
-              current={current}
-              seek={seek}
-              explain={explain}
-              playing={p.playing}
-              chooseLead={(lead) => {
-                clock.selectLead(lead);
-                refresh();
-              }}
-            />
-          ) : (
-            <>
-              <div className="switchCase">
-                <div className="quick">
-                  <button
-                    title={studyLabel}
-                    aria-label={studyLabel}
-                    onClick={peak}
-                  >
-                    <Scan size={15} />
-                    {studyText}
-                  </button>
-                  <button
-                    title={fullCycle ? "Full cycle" : "Loop S1–S2"}
-                    aria-label={fullCycle ? "Full cycle" : "Loop S1–S2"}
-                    onClick={loopSounds}
-                  >
-                    <AudioLines size={15} />
-                    {fullCycle ? "Full cycle" : "Loop S1–S2"}
-                  </button>
-                </div>
-              </div>
-              <Moment
-                beat={clock.beat}
-                at={at}
-                frame={state}
-                audible={audible}
-                playing={p.playing}
-                soundMode={soundMode}
-                explain={explain}
-              />
-            </>
-          )}
-          <button
-            className="inset"
-            onClick={() => view(valve ? "Cutaway" : "Valve")}
-            title={
-              valve ? "Open cutaway" : "Enlarge " + valveName.toLowerCase()
-            }
-            aria-label={
-              valve ? "Open cutaway" : "Enlarge " + valveName.toLowerCase()
-            }
-          >
-            <div ref={small} id="detail" />
-            <span>
-              <Expand size={15} />
-            </span>
-          </button>
-          {!p.recording && (
-            <TeachingPanel
-              id={teachingId}
-              actions={teachingActions}
-              compare={compareTeaching}
-              open={openTeaching}
-            />
-          )}
-        </aside>
-      </main>
-      {!p.recording && (
-        <Traces
-          clock={clock}
-          seek={seek}
-          mode={mode}
-          soundMode={soundMode}
-          redraw={refresh}
-          explain={explain}
-        />
-      )}
+      </div>
       <footer aria-label="Cycle playback">
         <div className="transport">
           <IconButton
@@ -1353,11 +1445,11 @@ function App() {
           </a>
         </p>
         <p>
-          Choose 12-lead to compare available simulated leads for morphology
-          cases or explore the recorded ECG. Select any recorded lead for a
-          closer view. Use the speed controls or scrub the recording without
-          altering the original sample rate. Select the source under Sinus
-          rhythm for calibration and credits.
+          Choose 12-lead to open the ECG page with the current rhythm, or select
+          a different rhythm or the recorded ECG using its source selector.
+          Select any lead to enlarge it and choose All leads to return. The
+          recorded ECG retains its original sample rate and calibration. The
+          generated traces are illustrative.
         </p>
         <p>
           Select MI to explore six conventional infarct territories, their
@@ -1524,7 +1616,6 @@ function App() {
       </dialog>
       {miOpen && (
         <MIAtlas
-          close={() => showMI(false)}
           openRhythm={(rhythm, lead) => {
             showMI(false);
             if (p.recording) leaveRecord();

@@ -1,0 +1,416 @@
+/* The four learning areas share a persistent navigation bar. */
+.app.miPage {
+  grid-template-rows: 62px minmax(0, 1fr);
+  min-height: 0;
+}
+.workspaceBody {
+  display: contents;
+}
+.app.miPage > .workspaceBody,
+.app.miPage > footer {
+  display: none;
+}
+.app.miPage > header {
+  display: flex;
+}
+.app.miPage > header .library {
+  visibility: hidden;
+}
+.app.miPage > .miAtlas {
+  display: block;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 max(20px, calc((100vw - 1250px) / 2)) 20px;
+  background: var(--bg);
+}
+.miPage .miAnatomy {
+  min-height: clamp(420px, 65dvh, 680px);
+}
+.miPage .miLesson {
+  align-self: start;
+  padding: 12px 0;
+}
+.miPage .miLegend {
+  display: grid;
+  grid-template-columns: 11px auto;
+  align-items: center;
+  gap: 5px 8px;
+  color: #ecf1f7;
+  background: #0a1724dc;
+  padding: 8px;
+  border-radius: 6px;
+  max-width: 65%;
+}
+.miPage .miLegend .miRegionSwatch {
+  background: #ffb000;
+}
+.miPage .miLegend .miArterySwatch {
+  background: #44eafa;
+}
+.miPage .miArtery b {
+  color: #54e7f0;
+}
+
+/* ECG-first page, with an independent rhythm/source selector and full lead grid. */
+.app.twelveLeadPage:not(.miPage):not(.immersive) {
+  grid-template-rows: 62px minmax(0, 1fr) 91px;
+}
+.app.twelveLeadPage:not(.miPage) .workspaceBody > .monitor {
+  display: none;
+}
+.app.twelveLeadPage:not(.miPage):not(.immersive) .explorerPage {
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  grid-template-areas: "paper heart";
+}
+.twelveLeadPage .stage {
+  grid-area: heart;
+}
+.twelveLeadPage .comparePanel {
+  grid-area: paper;
+  border-right: 1px solid var(--line);
+  border-left: none;
+}
+.twelveLeadPage .simLeadComparison {
+  gap: 9px;
+}
+.twelveLeadPage .simLeadGrid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.twelveLeadPage .simLeadGrid.focusedLead {
+  grid-template-columns: minmax(0, 1fr);
+}
+.twelveLeadPage .simLeadGrid.focusedLead .simLeadTrace {
+  height: clamp(150px, 30dvh, 340px);
+}
+.simAllLeads {
+  justify-content: flex-start;
+  color: var(--mint);
+  padding: 7px;
+  border: 1px solid var(--line);
+}
+.leadCaseSelect {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: #a9bed3;
+  font-size: 12px;
+  font-weight: 700;
+}
+.leadCaseSelect select {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  border: 1px solid #34536b;
+  border-radius: 8px;
+  background: #15263a;
+  color: var(--text);
+  padding: 8px;
+  font-size: 14px;
+}
+.recordPanel {
+  grid-template-rows: auto auto auto minmax(0, 1fr) clamp(62px, 12vh, 140px);
+}
+.headerListen {
+  display: none;
+}
+
+/* Phone portrait prioritises legible controls and permits normal page scrolling. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .app:not(.immersive) {
+    height: 100dvh;
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    overflow: hidden;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .app:not(.immersive) > header {
+    position: relative;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto auto auto;
+    grid-template-rows: 40px 42px;
+    gap: 3px 7px;
+    padding: env(safe-area-inset-top, 0px)
+      max(10px, env(safe-area-inset-right, 0px)) 5px
+      max(10px, env(safe-area-inset-left, 0px));
+    background: #0a121ef7;
+  }
+  .app > header .logo {
+    font-size: 18px;
+    gap: 5px;
+  }
+  .app > header .logo svg {
+    display: inline;
+    width: 29px;
+  }
+  .app > header .library {
+    display: flex;
+    padding: 6px;
+    min-height: 36px;
+  }
+  .app > header .library span,
+  .app > header .library svg:last-child {
+    display: none;
+  }
+  .app > header .modes {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    position: static;
+    transform: none;
+    margin: 0;
+    justify-content: stretch;
+    gap: 4px;
+  }
+  .app > header .modes button {
+    flex: 1 1 0;
+    justify-content: center;
+    font-size: 12px;
+    white-space: nowrap;
+    padding: 9px 4px;
+    min-height: 38px;
+  }
+  .app > header .practiceBtn {
+    margin: 0;
+    min-height: 36px;
+  }
+  .app > header .guide {
+    margin: 0;
+    min-height: 36px;
+  }
+  .headerListen {
+    display: flex;
+    grid-row: 1;
+    grid-column: 5;
+    min-height: 34px;
+    padding: 6px 8px;
+    border: 1px solid #79603d;
+    color: #ffcf7c;
+    background: #33281c;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .headerListen svg {
+    width: 14px;
+  }
+  .app.recording .headerListen,
+  .app.miPage .headerListen {
+    visibility: hidden;
+  }
+  .app:not(.recording):not(.miPage) .monitor .sound {
+    display: none;
+  }
+  .app:not(.miPage):not(.immersive) > .workspaceBody {
+    display: block;
+    overflow-y: auto;
+    overflow-x: hidden;
+    min-height: 0;
+    overscroll-behavior: contain;
+  }
+  .app:not(.recording):not(.miPage) .explorerPage {
+    display: flex;
+    flex-direction: column;
+  }
+  .app:not(.recording):not(.miPage) .stage {
+    min-height: 260px;
+    height: clamp(260px, 43svh, 370px);
+    flex: none;
+  }
+  .app:not(.recording):not(.miPage) aside {
+    min-height: auto;
+    padding: 12px;
+    gap: 8px 12px;
+  }
+  .app:not(.recording) .monitor {
+    min-height: 118px;
+  }
+  .app:not(.immersive) > footer {
+    position: relative;
+    z-index: 7;
+    background: #0a121efa;
+    padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  }
+  .app.miPage:not(.immersive) {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .app.miPage > .miAtlas {
+    padding: 0 0 18px;
+    overflow: auto;
+  }
+  .app.miPage .miLayout {
+    grid-template-columns: 1fr;
+  }
+  .app.miPage .miAnatomy {
+    min-height: 350px;
+    height: 350px;
+  }
+  .miPage .miLesson {
+    padding: 4px 0;
+  }
+  .app.twelveLeadPage:not(.miPage):not(.immersive) {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .app.twelveLeadPage:not(.miPage):not(.immersive) .explorerPage {
+    display: flex;
+    flex-direction: column;
+  }
+  .twelveLeadPage .comparePanel {
+    order: 0;
+    overflow: visible !important;
+  }
+  .twelveLeadPage .stage {
+    order: 1;
+  }
+  .twelveLeadPage .simLeadGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .twelveLeadPage .simLeadTrace {
+    height: 65px;
+  }
+  .twelveLeadPage .simLeadGrid.focusedLead {
+    grid-template-columns: 1fr;
+  }
+  .app.recording:not(.immersive) {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .app.recording:not(.immersive) .explorerPage {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 250px auto;
+    grid-template-areas: "paper" "heart" "notes";
+  }
+  .app.recording .recordPanel {
+    grid-template-rows: auto auto auto minmax(300px, auto) 65px;
+    padding: 12px;
+    border: 0;
+  }
+  .recording .stage {
+    min-height: 240px;
+  }
+  .recordPanel .leadMatrix {
+    grid-template: repeat(6, minmax(72px, auto)) / repeat(2, minmax(0, 1fr));
+  }
+  .app .recordPanel.widePaper {
+    grid-area: paper;
+  }
+}
+@media (max-width: 360px) and (orientation: portrait) {
+  .app:not(.immersive) > header {
+    gap: 3px;
+    padding-inline: 6px;
+  }
+  .app > header .logo svg {
+    width: 24px;
+  }
+  .app > header .logo {
+    font-size: 16px;
+  }
+  .headerListen {
+    font-size: 11px;
+    padding-inline: 5px;
+  }
+  .app > header .modes button {
+    font-size: 11px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .app.miPage {
+    grid-template-rows: 44px minmax(0, 1fr);
+  }
+  .app.miPage > header {
+    display: flex;
+  }
+  .app.miPage .miAnatomy {
+    min-height: 260px;
+    height: 260px;
+  }
+  .app.miPage .miLayout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .app.miPage .miAtlas {
+    padding: 0 6px 12px;
+  }
+  .app.twelveLeadPage:not(.miPage):not(.immersive) {
+    grid-template-rows: minmax(0, 1fr) 70px;
+  }
+  .app.twelveLeadPage:not(.miPage):not(.immersive) .explorerPage {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+  .twelveLeadPage .simLeadGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .twelveLeadPage .simLeadGrid.focusedLead {
+    grid-template-columns: 1fr;
+  }
+  .recordPanel {
+    grid-template-rows: auto auto auto minmax(0, 1fr) 45px;
+  }
+  .leadCaseSelect select {
+    min-height: 30px;
+    font-size: 12px;
+    padding: 5px;
+  }
+}
+
+.twelveLeadPage .turns span {
+  display: none;
+}
+.twelveLeadPage .viewbar {
+  gap: 5px;
+}
+.twelveLeadPage .viewbar .switch {
+  padding: 6px 7px;
+  font-size: 11px;
+  gap: 4px;
+}
+.twelveLeadPage .viewbar .switch svg {
+  display: none;
+}
+.twelveLeadPage .viewbar .switches {
+  gap: 2px;
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .app.twelveLeadPage:not(.miPage):not(.immersive) .explorerPage {
+    min-height: auto;
+  }
+  .twelveLeadPage .comparePanel {
+    padding-bottom: 15px;
+  }
+  .twelveLeadPage .stage {
+    margin-top: 4px;
+  }
+  .twelveLeadPage .simLeadGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .twelveLeadPage .simLeadGrid.focusedLead {
+    grid-template-columns: 1fr;
+  }
+  .app.recording .recordPanel {
+    grid-template-rows: auto auto auto minmax(440px, auto) 75px;
+  }
+}
+.miCoronaryHint {
+  color: #80dee5;
+  font-size: 12px;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .app > .workspaceBody {
+    padding-inline: env(safe-area-inset-left, 0px)
+      env(safe-area-inset-right, 0px);
+  }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .app.recording .heartTools {
+    position: static;
+    width: 100%;
+    left: auto;
+    bottom: auto;
+    justify-content: flex-start;
+    padding: 8px 12px;
+  }
+  .app.recording .recLesson {
+    padding: 8px 12px;
+  }
+}

@@ -2,6 +2,13 @@
 
 22 December 2026 · Educational prototype. Clinical and learner review are pending. The app is local and GitHub Pages remains off.
 
+## Page navigation and phone polish · 0.16.0
+
+- Dedicated MI and 12-lead learning pages support direct navigation and browser history. All nineteen simulated cases have simultaneous lead-specific schematic morphology, a shared multi-beat display and in-page lead focus. Recorded ECG calibration and source data remain independently preserved.
+- The coronary atlas now uses stronger myocardial highlighting and cyan candidate coronary arteries, and the cutaway uses the same clipping plane for the valves and surrounding meshes. The more anterior cutaway for pulmonary and tricuspid cases exposes their own valve structures.
+- 81 Node tests, production and standalone builds, and the complete Chrome browser suite passed. Keyboard, settings and audio interruption checks passed in Chrome, Firefox and WebKit. WebKit iPhone 13 emulation verified the explicit Listen action, MI navigation, history and 12-lead selection. Phone portrait, tablet, desktop and phone landscape layouts were checked with the scrollable workspace, calibrated recorded grid and playback controls.
+- The audio activation/retry tests exercise the media session setting, interruption recovery and deliberate muting. Actual iPhone hardware sound output, clinical review and learner review remain pending. See [the responsive review](responsive-review.md).
+
 ## MI localisation and animation update · 0.15.0
 
 - Added six conventional MI localisation regions with rotatable, highlighted BodyParts3D myocardial walls, standard and additional ECG lead schematics, likely coronary supply, explanations and direct links to the existing anterior and inferior STEMI ECG simulations. The atlas does not estimate individual infarct extent or diagnosis. See [MI territories and the motion review](mi-territories.md).

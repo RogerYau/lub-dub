@@ -177,7 +177,10 @@ function annotations(host: HTMLElement) {
       const ty =
         width < 480 && i < 2 && view === "Exterior"
           ? Math.max(79, (height - width * 0.87) / 2 + (i === 1 ? 33 : 0))
-          : Math.max(78, Math.min(height - 77, ((1 - v.y) * height) / 2));
+          : Math.max(
+              width < 480 && height < 350 && i === 0 ? 150 : 78,
+              Math.min(height - 77, ((1 - v.y) * height) / 2),
+            );
       const edge =
         width * 0.5 +
         side * Math.min(width * (small ? 0.46 : 0.39), height * 0.5 + 55);
@@ -269,7 +272,7 @@ export async function viewer(
     h = host.clientHeight;
     const narrow = w < 570;
     const room = Math.max(
-      0.56,
+      narrow ? 0.66 : 0.56,
       Math.min(0.77, 1 - (h < 500 ? 112 : 158) / (h || 1)),
     );
     const span = p.view === "Valve" ? 2.72 : 2.92;
@@ -393,6 +396,11 @@ export async function viewer(
       rightInflow,
       rightVent,
       mrGap,
+      activeRight === "pulmonary"
+        ? 0.42
+        : activeRight === "tricuspid"
+          ? 0.24
+          : 0.07,
     );
     flow(
       motion,

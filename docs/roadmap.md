@@ -59,6 +59,12 @@ Clinical references for the above curriculum: [cardiac auscultation](https://www
 - Review and refine geometry-specific vessel attachments, valve excursions, cycle alignment, blocked beats, split-S2 timings and shared 2D/3D state. See [the update and clinical references](mi-territories.md).
 - Clinical review, real-device feedback and learner evaluation remain future work.
 
+## Responsive navigation and anatomy polish · v0.16.0
+
+- Convert the MI atlas and 12-lead ECG into dedicated learning pages. Expand the simulated 12-lead selector to all study rhythms, preserving the separate calibrated recording and in-page lead focus.
+- Increase myocardial territory contrast and highlight candidate coronary vessel meshes, and section valve leaflets and adjacent anatomy consistently.
+- Refine phone portrait navigation, scrollable content, safe areas, fixed playback and explicit audio activation/retry. See [the responsive review](responsive-review.md).
+
 ## Sources and audio quality
 
 | Resource | Potential use | Rights and constraints |

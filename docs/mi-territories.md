@@ -1,8 +1,8 @@
 # MI territories and cardiac motion review · v0.15.0
 
-The MI atlas links conventional STEMI localisation patterns to approximate myocardial regions on the BodyParts3D heart. Choose **MI** in the header (or the compact MI control in landscape), select a region, then drag or rotate the heart to inspect it. The view automatically faces the territory and uses the cutaway for septal teaching. Gold highlights the region and the leads that may show ST elevation; blue indicates potential reciprocal depression. Selecting a lead describes its relationship to the highlighted region. The anterior and inferior examples link to their existing simultaneous simulated 12-lead ECGs.
+The MI atlas links conventional STEMI localisation patterns to approximate myocardial regions on the BodyParts3D heart. Choose **MI** in the header (or the compact MI control in landscape), select a region, then drag or rotate the heart to inspect it. The view automatically faces the territory and uses the cutaway for septal teaching. The MI atlas is a standalone learning page at `#mi`. Bright gold marks the approximate myocardium, cyan highlights candidate coronary arteries or their available parent vessels, and other myocardium is dimmed for contrast. Gold ECG tiles indicate potential ST elevation and blue tiles potential reciprocal depression. Selecting a lead describes its relationship to the highlighted region. The anterior and inferior examples link to the dedicated simultaneous 12-lead page. The septal cutaway uses a common section plane; choose Exterior to follow the full coronary supply on the surface.
 
-![Posterior MI territory and additional chest leads](mi-territories.png)
+![Anterior MI territory and highlighted coronary artery](mi-territories.png)
 
 | Territory | Conventional leads | Common coronary association |
 | --- | --- | --- |

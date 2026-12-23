@@ -137,6 +137,16 @@ try {
       .getByRole("button", { name: "Focus " + positive, exact: true })
       .click();
     assert.equal(await timeline.inputValue(), before);
+    assert.equal(await comparison.locator(".simLeadTile").count(), 1);
+    assert.equal(
+      await comparison
+        .getByRole("button", { name: "Focus " + positive, exact: true })
+        .getAttribute("aria-pressed"),
+      "true",
+    );
+    await button("All leads").click();
+    assert.equal(await comparison.locator(".simLeadTile").count(), 12);
+    await button("Rhythm strip").click();
     assert.equal(await select.inputValue(), positive);
     await select.selectOption(negative);
     await page.getByLabel("Playback speed").selectOption("0.35");

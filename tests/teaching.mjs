@@ -146,6 +146,7 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 });
   assert.ok(await panel.isVisible());
   await click("12-lead");
+  await page.getByLabel("12-lead rhythm or source").selectOption("record");
   const recorded = page.locator(".recordNotes > .teachingPanel");
   assert.ok(await recorded.isVisible());
   assert.match(await recorded.innerText(), /twelve-lead/i);

@@ -121,6 +121,32 @@ const name = (id: Selection) =>
       ? lessons[id].title
       : rhythms[id].title;
 
+export function LeadCaseSelect({
+  value,
+  select,
+}: {
+  value: Rhythm | "record";
+  select: (id: Rhythm | "record") => void;
+}) {
+  return (
+    <label className="leadCaseSelect">
+      <span>ECG rhythm / source</span>
+      <select
+        aria-label="12-lead rhythm or source"
+        value={value}
+        onChange={(e) => select(e.target.value as Rhythm | "record")}
+      >
+        {groups.rhythms.map((id) => (
+          <option key={id} value={id}>
+            {name(id)}
+          </option>
+        ))}
+        <option value="record">Recorded ECG · sinus rhythm (LUDB 56)</option>
+      </select>
+    </label>
+  );
+}
+
 // Small visual signatures use the same timing and morphology as the lessons.
 const Signature = memo(({ id }: { id: Selection }) => {
   if (id === "record")

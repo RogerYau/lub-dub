@@ -1,3 +1,8 @@
+import {
+  configureMediaPlayback,
+  createAudioContext,
+  resumeAudioContext,
+} from "./audioSession";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import {
@@ -278,7 +283,14 @@ export function QuestionMedia({
     }
     try {
       fail(false);
-      const audio = (ctx.current ??= new AudioContext());
+      configureMediaPlayback(true);
+      const state = ctx.current?.state as string | undefined;
+      if (ctx.current && (state === "closed" || state === "interrupted")) {
+        ctx.current.onstatechange = null;
+        if (state !== "closed") void ctx.current.close().catch(() => {});
+        ctx.current = null;
+      }
+      const audio = (ctx.current ??= createAudioContext());
       audio.onstatechange = () => {
         if (audio.state !== "running" && source.current) stop();
       };
@@ -297,7 +309,7 @@ export function QuestionMedia({
       gainNode.current = gain;
       node.start(0, (beat.close / beat.ms) * buf.duration);
       play(true);
-      void audio.resume().catch(() => {
+      void resumeAudioContext(audio).catch(() => {
         if (source.current === node) {
           stop();
           fail(true);
