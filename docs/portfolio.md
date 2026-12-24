@@ -1,21 +1,33 @@
-# Lub Dub · project case study
+# Lub Dub · One heartbeat, three ways to learn
 
-Lub Dub is an interactive cardiovascular anatomy and physiology prototype for learners studying auscultation and electrocardiography. It places anatomical motion, electric signals, flow and heart sounds on one time axis, so a learner can pause and inspect the same event across representations.
+**Dr Roger Yau** · NHS-trained doctor and creator · Medical education and software development · v1.0.0
 
-![Aortic stenosis lesson, with the BodyParts3D heart, ECG and phonocardiogram aligned](bodyparts3d-heart.png)
+[Explore the live app](https://rogeryau.github.io/lub-dub/) · [Browse the code](https://github.com/RogerYau/lub-dub/tree/v1.0.0) · [Release notes](release-1.0.md)
+
+## The question behind the project
+
+When a learner hears a murmur between S1 and S2, can they see what the valve is doing at that instant? I built Lub Dub because a sound clip, a static ECG and a diagram each explain part of the story. I wanted a learner to pause all three together.
+
+![Aortic stenosis with timing landmarks and the active explanation](one-heart.png)
+
+## A lesson in synchronisation
+
+I started with a normal heartbeat and a valve comparison. In the aortic stenosis lesson, you can loop the interval between S1 and S2, slow playback and inspect the valve during ejection. Open the virtual stethoscope and move between listening sites. The waveform changes with the sound mix while the heart stays at the same point in the cycle.
+
+My role combined defining the learning tasks, designing the interface, directing AI-assisted development and testing the result. I kept the project free to use, with a standalone build for offline revision and local progress storage.
 
 ## Learning experience
 
-The project began with a normal cardiac cycle and valve comparison. It grew into 34 lessons (14 heart-sound examples, 19 simulated ECG rhythms and morphologies, and one recorded sinus ECG). Learners can compare conditions, explore listening positions and manoeuvres, examine simultaneous 12-lead patterns and review the normal cardiac cycle with an interactive Wiggers diagram.
+The first release includes 34 lessons (14 heart-sound examples, 19 simulated ECG rhythms and morphologies, and one recorded sinus ECG). Learners can compare conditions, explore listening positions and manoeuvres, examine simultaneous 12-lead patterns and review the normal cardiac cycle with an interactive Wiggers diagram.
 
-| Learning task | What the prototype makes possible |
+| Learning task | How it works |
 | --- | --- |
 | Link sound to anatomy | Pause on S1 or S2, inspect valve motion, loop the sound and trace, and compare the selected condition with normal. |
 | Recognise a rhythm | Scrub a multi-beat strip, inspect conducted and blocked impulses, and read the ECG and underlying phase together. |
 | Compare simultaneous leads | Focus an individual simulated lead or the recorded ECG, keeping the same time cursor across leads. |
 | Test recognition | Use immediate-feedback practice or a timed, filtered examination from the 80-question bank. Review incorrect answers and inspect the relevant lesson. |
 
-![Virtual stethoscope, listening positions and manoeuvres](phase9-stethoscope.png)
+![Virtual stethoscope, listening positions and manoeuvres](one-stethoscope.png)
 
 ![Interactive Wiggers diagram with the common time cursor](phase9-wiggers.png)
 
@@ -45,10 +57,14 @@ flowchart TD
   I --> J[Local progress]
 ```
 
-## Technical evidence and remaining work
+## What testing changed
 
-The Phase 10 verification record documents 69 passing Node tests and a passing production build and standalone Chrome browser suite. Earlier checks also covered three browser engines, sampled keyboard and accessibility behaviour, WebGL failure and scheduled audio clock drift. See the [verification record](verification.md) for precise scope and dates.
+A split-screen desktop window exposed a failure that phone and desktop presets had missed. Teaching buttons stretched into tall columns and pushed the explanation out of view. I moved the stacking rule into the teaching component and added checks that resize the same session through 14 window sizes. The tests now measure the buttons and reading area as well as the outside of the page. [Responsive review](ui-ux-review.md)
 
-This is an educational prototype with simulated physiology, ECG morphology and generated pathological sounds. Its conceptual timing and visual comparisons still require independent clinical review. Physical mobile hardware performance, acoustic playback quality, screen-reader use and unaided learner evaluation remain outstanding. The automated accessibility and clock checks are limited to their tested configurations. The recorded ECG and short S1/S2 source samples come from public research datasets. Clinical interpretation and diagnostic use are outside the intended scope.
+Testing on my iPhone also exposed a sound activation problem. Moving audio activation into a deliberate tap and handling interruptions restored sound on the reported device. Testing on physical hardware remains valuable because browser emulation cannot confirm speaker output.
 
-The [README](../README.md#run) includes instructions to run the project locally. The [asset provenance register](asset-provenance.md) records the atlas, recordings, fonts, icons, source terms, transformations and screenshot rights. Original software is licensed under PolyForm Noncommercial 1.0.0. The current anatomy model is distributed under CC BY 4.0, and the historical model-derived screenshots in this case study retain CC BY-SA 4.0. The [public prototype](https://rogeryau.github.io/lub-dub/) uses GitHub Pages.
+## Evidence and limits
+
+Version 1.0 ships 34 lessons and 80 questions. The 81 automated unit tests and browser checks cover timing, navigation, assessment and layout. These are engineering results. A [separate AI-assisted clinical audit](clinical-review-v1.md) identified seven corrections. Independent clinician review of the sounds, waveforms and anatomy, and learner testing of recognition and retention, remain the next priorities.
+
+The [README](../README.md#run) includes instructions to run the project locally. The [asset provenance register](asset-provenance.md) records the atlas, recordings, fonts, icons, source terms, transformations and screenshot rights. Original software is licensed under PolyForm Noncommercial 1.0.0. The current anatomy model is distributed under CC BY 4.0, and the historical model-derived screenshots in this case study retain CC BY-SA 4.0. The [live app](https://rogeryau.github.io/lub-dub/) uses GitHub Pages.

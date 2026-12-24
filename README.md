@@ -1,14 +1,21 @@
 # Lub Dub
 
-Explore heart sounds and ECG rhythms in 3D. Pause an ECG wave or heart sound to see which chambers activate, how the valves move and where blood flows. Compare normal heart sounds, aortic stenosis, mitral regurgitation, aortic regurgitation and mitral stenosis at the same heart rate.
+**Explore the cardiac cycle in 3D.** Pause a heartbeat to see how the ECG, valve motion, blood flow and sound line up at the same instant.
 
-**Educational prototype · v0.18.0.** The recorded 12-lead lesson uses a real ECG. The rhythm strips, additional 12-lead views, heart sounds and anatomical motion are simulated. This tool has no clinical validation. The source is public. Lub Dub’s original software is licensed under PolyForm Noncommercial 1.0.0. The current model is adapted directly from BodyParts3D under CC BY 4.0. Historical screenshots document earlier versions of the prototype. The individual asset licences are listed below.
+[Launch Lub Dub](https://rogeryau.github.io/lub-dub/) · [Download v1.0.0 for offline use](https://github.com/RogerYau/lub-dub/releases/download/v1.0.0/Lub-Dub.html) · [Release notes](docs/release-1.0.md) · [Portfolio case study](docs/portfolio.md) · [Run locally](#run)
 
-![Aortic stenosis at mid-ejection with the BodyParts3D heart](docs/bodyparts3d-heart.png)
+![Aortic stenosis with synchronised heart motion, ECG and sound](docs/one-heart.png)
 
-**34 lessons** (33 simulated, one recorded) · **80 practice and exam questions** · browser-based and offline. Read the [portfolio case study](docs/portfolio.md), [asset provenance](docs/asset-provenance.md) or [run locally](#run).
+Built by [Dr Roger Yau](https://rogeryau.github.io/lub-dub/#about), an NHS-trained doctor. Lub Dub runs in the browser without an account. It includes **34 lessons**, **six MI territories** and **80 practice and exam questions**.
 
-The new **About** page introduces the creator, explains the project and its educational review status, and contains source links and licences. Read the [independent AI-assisted content audit](docs/clinical-review-v1.md).
+| Start here | Try it |
+| --- | --- |
+| [Heart sounds](https://rogeryau.github.io/lub-dub/#sounds) | Listen to 14 examples and compare the same murmur at five chest sites. |
+| [ECG](https://rogeryau.github.io/lub-dub/#ecg) | Step through 19 simulated patterns and inspect electrical activation as you scrub. |
+| [12-lead](https://rogeryau.github.io/lub-dub/#12-lead) | Follow one instant across leads or explore a recorded ECG from PhysioNet. |
+| [MI](https://rogeryau.github.io/lub-dub/#mi) | Match lead changes to the highlighted myocardial region and likely coronary supply. |
+
+**Educational use only.** The simulations are illustrative and independent clinical validation remains pending. Read the [AI-assisted content audit](docs/clinical-review-v1.md) and [asset provenance](docs/asset-provenance.md). The original code is source-available under [PolyForm Noncommercial 1.0.0](LICENSE).
 
 ## MI territories
 
@@ -38,68 +45,11 @@ See the [cross-device UI and UX review](docs/ui-ux-review.md) for current layout
 
 The notes cover all 34 current examples. Their content remains stable throughout playback and is excluded from practice questions until the learner returns to the explorer. Independent clinical review remains pending.
 
-## New in Phase 8A
+## Listen and compare
 
-- Mitral stenosis illustrates reduced mitral valve opening and diastolic filling, with a generated opening snap, low-pitched rumble and presystolic accentuation. Use Full cycle to hear the complete pattern.
-- Sinus bradycardia and tachycardia illustrate regular conduction at 48 and 120 bpm in the study examples. First-degree AV block has a consistently prolonged PR interval. Mobitz II uses a constant PR for conducted beats and periodic non-conducted P waves, with illustrative infranodal block.
-- Every new example includes teaching notes, landmark shortcuts, comparison links and two assessment questions. The new ECG examples use fixed study rates and distinct practice variants.
+Open **Stethoscope** to switch listening sites or compare simulated manoeuvres. Select **Physiology** to explore the Wiggers diagram and compare the case waveform with a normal cycle. See the [physiology guide](docs/physiology.md).
 
-![Mitral stenosis during filling](docs/mitral-stenosis.png)
-
-![Mobitz II with a non-conducted P wave](docs/mobitz-ii.png)
-
-## New in Phase 8B
-
-- Tricuspid regurgitation and pulmonary stenosis add right-sided valve views, forward and reverse flow cues and generated murmur patterns. Compare each with Normal while retaining the valve view.
-- S3 and S4 add separate low-frequency sound events linked to early filling and atrial contraction. Use Full cycle and the relevant landmark to inspect their timing.
-- Monomorphic ventricular tachycardia, ventricular fibrillation, right bundle branch block and left bundle branch block add wide-complex and disorganised rhythms. VF shows no effective cardiac output or coordinated valve sounds. The bundle branch examples are illustrative leads V1 and V6 with delayed right and left ventricular activation respectively.
-- Teaching notes and practice cover all eight new examples, including clinical context where a sound or single-lead strip alone is insufficient to identify a specific condition.
-
-![Tricuspid regurgitation during ejection](docs/tricuspid-regurgitation.png)
-
-![Ventricular fibrillation with no effective beat](docs/ventricular-fibrillation.png)
-
-## New in Phase 8C
-
-- Physiological and wide fixed S2 splitting illustrate separate aortic and pulmonary closure events. The examples use fixed timing snapshots.
-- Mitral valve prolapse adds a midsystolic click and late systolic murmur. Patent ductus arteriosus shows a schematic continuous shunt, and pericardial friction rub adds generated scratchy sound components.
-- Anterior and inferior STEMI, acute pericarditis, hyperkalaemia and hypokalaemia add representative ECG morphology. Switch the available simulated leads without losing the selected instant. Use PR, ST, T and U landmarks to compare the patterns.
-- Each new case includes teaching notes, clinical references and two practice questions. The morphology examples use illustrative waveforms and a shared mechanical clock.
-
-![Physiological S2 splitting at P2](docs/phase8c-split.png)
-
-![Anterior STEMI study example in V3](docs/phase8c-anterior.png)
-
-## New in Phase 9
-
-- Open **Stethoscope** in Heart sounds. Select the listening position on the anterior chest and compare the illustrative intensity and waveform. Try inspiration, sustained isometric handgrip or the strain phase of Valsalva. The affected cases include clinical explanations of the expected change. Reset listening restores the original teaching mix.
-- Open **Physiology** to explore the normal cardiac cycle with an interactive Wiggers diagram. The relative pressure, ventricular volume, ECG and heart sounds share the same cursor. Select valve landmarks to inspect each phase.
-- In the Physiology panel, **Compare sounds** displays normal and the selected sound case at matched heart rate, speed and scale. The listener chooses one audio source at a time with the shared playback controls.
-- Open **12-lead** to view twelve simultaneous schematic leads for the current rhythm. The rhythm/source selector includes all nineteen simulated rhythms and morphology cases plus the recorded sinus ECG. Select a lead name to focus it within the page, use **All leads** to return to the matrix, and scrub any trace. Choose **Rhythm strip** to return to the ECG lesson.
-
-![Anterior STEMI in the dedicated 12-lead teaching view](docs/twelve-lead-page.png)
-
-![Virtual stethoscope and manoeuvres](docs/phase9-stethoscope.png)
-
-![Normal Wiggers diagram at aortic opening](docs/phase9-wiggers.png)
-
-These teaching features use qualitative relative sound gains and schematic physiology. The manoeuvres do not change cardiac motion or split intervals. The simulated ECGs have representative regional morphology and mathematically related limb leads. They are neither calibrated clinical recordings nor diagnostic tools. See [interactive physiology](docs/physiology.md).
-
-## New in Phase 10
-
-- The bank includes 80 questions, with 36 heart sound and 44 ECG questions. The 20 additions cover audio-only OSCE recognition, clinical vignettes, interval and rate measurement, and full simulated 12-lead pattern recognition.
-- Open **Exam & targeted revision** within Practice. Choose mixed or focused topics, question type, clinical skill, unseen-first or previously missed questions, session length and an optional time limit.
-- Navigate between questions and change answers before submitting. The underlying explorer and feedback remain hidden until submission. Time-limited sessions automatically submit at the deadline, including when the app is backgrounded or the Practice dialog is closed.
-- The results page shows score, answered and unanswered questions, performance by topic and skill, individual feedback and a retry of the incorrect or unanswered questions. Inspect a lesson and return to the same review.
-- Interval questions use actual simulated event timings and a labelled time grid. Answer review displays the measurement. The new morphology questions show all twelve illustrative leads, with an individual lead focus view.
-
-![Exam session configuration](docs/phase10-exam.png)
-
-![A simulated 12-lead question](docs/phase10-multilead.png)
-
-![Exam results and performance by skill](docs/phase10-results.png)
-
-See [exam and revision guide](docs/assessment.md).
+![Virtual stethoscope with chest positions and sound trace](docs/one-stethoscope.png)
 
 ## Practice
 
@@ -117,7 +67,7 @@ S1 and S2 use filtered recordings from [EPHNOGRAM 1.0.0](https://physionet.org/c
 
 ## Explore a recorded ECG
 
-Select the recorded sinus example from Cases, or choose **Recorded 12-lead** within the simulated multi-lead view, to compare the same instant in 12 recorded simultaneous leads. In other explorer cases **12-lead** opens this recorded example directly. Focus V1, switch to V6 and return to All leads. Scrub the 10-second overview or jump between annotated P, QRS and T peaks. The heart follows lead II and remains illustrative. The recording is silent.
+Select the recorded sinus example from Cases, or choose **Recorded 12-lead** within the simulated multi-lead view, to compare the same instant in 12 recorded simultaneous leads. The **12-lead** page also lets you select a simulated rhythm directly. Focus V1, switch to V6 and return to All leads. Scrub the 10-second overview or jump between annotated P, QRS and T peaks. The heart follows lead II and remains illustrative. The recording is silent.
 
 Contains data from [LUDB 1.0.1](https://physionet.org/content/ludb/1.0.1/), record 56, Kalyakulina et al., PhysioNet, available under the [Open Data Commons Attribution License 1.0](https://physionet.org/content/ludb/1.0.1/LICENSE.txt). See [recording provenance, calibration and controls](docs/12-lead.md).
 

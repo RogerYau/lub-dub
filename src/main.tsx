@@ -105,7 +105,14 @@ const views: View[] = ["Exterior", "Cutaway", "Valve"];
 
 function Logo() {
   return (
-    <div className="logo">
+    <a
+      className="logo"
+      href="#sounds"
+      aria-label="Lub Dub — Heart sounds"
+      onClick={() =>
+        document.querySelector(".workspaceBody")?.scrollTo({ top: 0 })
+      }
+    >
       <svg width="43" height="36" viewBox="0 0 44 36" fill="none" aria-hidden>
         <path
           d="M2 19h9l5-14 8 26 6-20 4 8h8"
@@ -118,7 +125,7 @@ function Logo() {
       <div className="brandText">
         <span>Lub Dub</span>
       </div>
-    </div>
+    </a>
   );
 }
 function IconButton({
@@ -1556,10 +1563,12 @@ function App() {
             </p>
             <h2>Why I built Lub Dub</h2>
             <p>
-              I'm Roger Yau, the creator of Lub Dub. I wanted to combine my
-              interest in medicine, medical education and software development
-              in a portfolio project that helps learners connect what they hear
-              and see with the physiology behind it.
+              I’m Dr Roger Yau, an NHS-trained doctor and the creator of Lub
+              Dub. I built it to bring together my interests in medicine,
+              medical education and software development. Whether you learn best
+              by listening, watching or exploring for yourself, I wanted you to
+              be able to pause a heartbeat and connect what you hear and see
+              with the physiology behind it.
             </p>
             <p>
               Lub Dub is free to access and brings 3D anatomy, heart sounds,
@@ -1568,12 +1577,11 @@ function App() {
             </p>
             <h2>Educational use and review</h2>
             <p>
-              Lub Dub is an educational prototype for learning and revision. The
-              anatomical motion, simulated ECGs and heart sounds are
-              illustrative. A separate AI-assisted content audit has been
-              completed. Independent clinician validation remains pending. It is
-              intended for education only and must not be used for patient care
-              or diagnosis.
+              Lub Dub is designed for learning and revision. The anatomical
+              motion, simulated ECGs and heart sounds are illustrative. A
+              separate AI-assisted content audit has been completed. Independent
+              clinician validation remains pending. It is intended for education
+              only and must not be used for patient care or diagnosis.
             </p>
             <p>
               <a

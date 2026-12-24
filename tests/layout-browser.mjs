@@ -204,9 +204,9 @@ async function checkInfoPages(page, engine) {
     );
     await modal.evaluate((el) => (el.scrollTop = el.scrollHeight));
     await modal.getByRole("button", { name: "Close guide" }).click();
-    await page
-      .getByRole("button", { name: "Heart sounds", exact: true })
-      .click();
+    await page.getByRole("link", { name: "Lub Dub — Heart sounds" }).click();
+    await page.waitForURL(/#sounds$/);
+    await page.locator(".casePicker").waitFor();
     const launch = page.getByRole("button", { name: "Virtual stethoscope" });
     await launch.click();
     const stethoscope = page.getByRole("dialog", {
