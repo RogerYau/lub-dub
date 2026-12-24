@@ -2,7 +2,7 @@
 
 **Explore the cardiac cycle in 3D.** Pause a heartbeat to see how the ECG, valve motion, blood flow and sound line up at the same instant.
 
-[Launch Lub Dub](https://rogeryau.github.io/lub-dub/) · [Download v1.0.3 for offline use](https://github.com/RogerYau/lub-dub/releases/download/v1.0.3/Lub-Dub.html) · [Release notes](docs/release-1.0.3.md) · [Portfolio case study](docs/portfolio.md) · [Run locally](#run)
+[Launch Lub Dub](https://rogeryau.github.io/lub-dub/) · [Download v1.0.4 for offline use](https://github.com/RogerYau/lub-dub/releases/download/v1.0.4/Lub-Dub.html) · [Release notes](docs/release-1.0.4.md) · [Portfolio case study](docs/portfolio.md) · [Run locally](#run)
 
 ![Aortic stenosis with synchronised heart motion, ECG and sound](docs/one-heart.png)
 

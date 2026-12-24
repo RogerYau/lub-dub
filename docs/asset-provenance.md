@@ -71,3 +71,7 @@ The bundled BodyParts3D GLB is unchanged. In the renderer, neighbouring vessel m
 ### Atrioventricular valve motion and section · v1.0.3
 
 The original atlas file is unchanged. The renderer treats the mitral and tricuspid surfaces as open at rest and uses illustrative closing shapes fitted to each inlet. Both mitral leaflets move towards a shared seam. A warmer posterior leaflet and a slightly lower camera angle help distinguish the two surfaces. The cutaway bevel follows the cord bundles in the original mesh coordinates, so its boundary stays on the same tissue throughout the cycle. The caval junctions use the same trimming in the exterior and cutaway. Sectioned tissue can still show exposed edges, particularly at oblique angles. The ascending segment slightly overlaps the arch at the seam and the two meshes share a radial shading transition. These adaptations illustrate the cycle and do not model pressure, contact forces or patient-specific valve mechanics.
+
+### Tricuspid motion and sectioned vessels · v1.0.4
+
+The renderer moves the three BodyParts3D tricuspid leaflets towards shared edges in a local valve plane. The teaching section retains more of the septal muscle and cord insertions. The arch window curves around the branch origins. A procedural rim follows the intersection of the pulmonary trunk mesh with an oblique plane, with a shaded recess to conceal the overlapping branch ends. This lining is illustrative. These display adaptations use the BodyParts3D credit and licence above. The distributed GLB is unchanged.

@@ -1,3 +1,4 @@
+import { trunkPlane } from "./vesselSection.ts";
 import type { MeshStandardMaterial, Vector3 } from "three";
 
 // BodyParts3D 4.0 represents the chambers and vessels as separate closed
@@ -28,9 +29,19 @@ const windows: Record<string, string> = {
   // The near walls obscure the annuli where atlas parts overlap.
   "Right ventricle":
     root +
-    "if (p.z > -0.205 && length((p.xy - vec2(-0.44, -0.31)) / vec2(0.262,0.30)) < 1.0) discard;",
+    `
+      float septum = smoothstep(-0.36,-0.16,p.x);
+      float wall = -0.205 + 0.61 * septum;
+      if (p.z > wall && length((p.xy - vec2(-0.44, -0.31)) / vec2(0.262,0.30)) < 1.0) discard;
+    `,
   "Left ventricle": root,
-  "Aortic arch": lumen + "if (p.z > 0.045) discard;",
+  // Curve the window back onto the arch before the three take-offs and
+  // remove the separate branch plugs only inside the teaching section.
+  "Aortic arch":
+    lumen + "if (p.z > 0.045 + 0.265 * smoothstep(0.91,1.20,p.y)) discard;",
+  "Brachiocephalic trunk": "if (p.y < 1.492) discard;",
+  "Left common carotid artery": "if (p.y < 1.495) discard;",
+  "Left subclavian artery": "if (p.y < 1.505) discard;",
   "Ascending aorta":
     lumen +
     `
@@ -41,9 +52,11 @@ const windows: Record<string, string> = {
   "Left atrium": root + "if (p.x < -0.43 && p.z > -0.48) discard;",
   // Prevent posterior vessel ends protruding through the opened atrium.
   "Right inferior pulmonary vein": "if(p.x < -0.53 && p.z > -0.48) discard;",
-  "Left pulmonary artery": "if (p.z > -0.16 && p.x < 0.40) discard;",
-  "Right pulmonary artery": "if (p.z > -0.14) discard;",
-  "Pulmonary trunk": "if (p.z < 0.10 || p.y > 0.95) discard;",
+  "Left pulmonary artery": "if (p.z > -0.11 && p.x < 0.34) discard;",
+  "Right pulmonary artery": "if (p.z > -0.24) discard;",
+  // Section this curved vessel perpendicular to the local outflow. The
+  // transverse plane used for the chambers would cut through its fork.
+  "Pulmonary trunk": `if (p.y - ${trunkPlane.slope} * p.z < ${trunkPlane.height}) discard;`,
 };
 export function sectionWindow(
   mat: MeshStandardMaterial,
@@ -53,6 +66,7 @@ export function sectionWindow(
   enabled: { value: boolean },
 ) {
   const aperture = windows[name] || "";
+  const trunk = name === "Pulmonary trunk";
   const anteriorMitral = name === "Anterior leaflet of mitral valve";
   const sleeve = sleeves[name] || "";
   // A flat z=0.07 slice removes the entire anterior tricuspid leaflet
@@ -82,15 +96,21 @@ export function sectionWindow(
       if (studySection) {
         // Bevel the LV wall around the papillary base. The old flat slice
         // amputated the belly and cut the moving cords in different places.
+        // Keep a narrow backing of tissue behind the septal muscle.
+        float septalWall = 0.365 * (1.-smoothstep(0.19,0.35,-p.y))
+          * (1.-smoothstep(-0.10,0.02,p.x)) * smoothstep(-0.34,-0.20,p.x)
+          * (1.-smoothstep(-0.06,0.015,p.y));
         float lateral = 1.6 * max(0.0,p.x - 0.421);
-        float inlet = 0.30 * smoothstep(0.42,0.74,-p.y)*smoothstep(0.12,0.26,-p.x);
+        float inlet = 0.335 * smoothstep(0.42,0.74,-p.y)*smoothstep(0.12,0.26,-p.x);
         ${
           expose
             ? `
           // Open the lower RV nearer the papillary insertions, keeping
           // the upper septal section clear of the outflow tract.
-          float cords = cutDepth + 0.245 * smoothstep(0.145,0.41,-p.x)
-            + 0.425 * smoothstep(0.39,0.67,-p.y)*smoothstep(0.06,0.23,-p.x);
+          float septal = 0.30 * (1.0-smoothstep(0.17,0.32,-p.y))
+            * smoothstep(0.0,0.10,-p.y) * (1.0-smoothstep(-0.10,0.005,p.x));
+          float cords = cutDepth + 0.245 * smoothstep(0.145,0.41,-p.x) + septal
+            + 0.43 * smoothstep(0.39,0.67,-p.y)*smoothstep(0.06,0.22,-p.x);
           if (p.z > cords) discard;`
             : anteriorMitral
               ? `
@@ -98,7 +118,9 @@ export function sectionWindow(
           // bridge the opening. Fade this bevel out in right-sided cases.
           float bevel = 0.18 * (1. - smoothstep(0.07,0.24,cutDepth));
           if (p.z > cutDepth + lateral - bevel) discard;`
-              : "if (p.z > cutDepth + lateral + inlet) discard;"
+              : trunk
+                ? ""
+                : "if (p.z > cutDepth + lateral + inlet + septalWall) discard;"
         }
         ${aperture}
       }`,

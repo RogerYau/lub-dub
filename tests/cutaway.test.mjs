@@ -257,3 +257,84 @@ test("tricuspid cusp edges converge on closure, keeping a larger opening with re
   }
   assert.deepEqual(radii(0.68), open);
 });
+
+test("the pulmonary cut follows the outflow and disappears on returning to the exterior", () => {
+  const rim = find("Pulmonary trunk section");
+  const trunk = find("Pulmonary trunk");
+  assert.ok(rim.geometry.attributes.position.count > 100);
+  assert.ok(rim.geometry.index.count > 0);
+  const at = (t, cut) => {
+    const f = sample(t, 72);
+    pose(f, cut, false, 0, false);
+    assert.equal(rim.visible, cut);
+    assert.equal(rim.morphTargetInfluences[0], trunk.morphTargetInfluences[0]);
+    return rim.getVertexPosition(0, new Vector3());
+  };
+  const rest = at(0.68, true);
+  assert.ok(at(0.24, true).distanceTo(rest) > 0.00001);
+  at(0.24, false);
+  assert.deepEqual(at(0.68, true), rest);
+});
+
+test("tricuspid closure preserves three extended contact lines", () => {
+  const axis = new Vector3(1, -1, 1).normalize();
+  const center = new Vector3(-0.435, -0.365, 0.185);
+  pose(sample(0.24, 72), true, false, 0, false);
+  for (const side of ["Anterior", "Posterior", "Septal"]) {
+    const mesh = find(side + " leaflet of tricuspid valve");
+    const band = [];
+    for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+      const { x, y, z } = point(mesh, i);
+      if (Math.abs(x - y + z + 0.48 - 0.355) > 0.015) continue;
+      band.push(
+        mesh
+          .getVertexPosition(i, new Vector3())
+          .add(mesh.position)
+          .sub(center)
+          .projectOnPlane(axis)
+          .length(),
+      );
+    }
+    // A pinched valve also passes the central-gap check. The cusp must
+    // still span a substantial part of the inlet at the contact band.
+    assert.ok(Math.max(...band) > 0.09, side);
+  }
+});
+
+test("the enlarged tricuspid margins share seams and keep the annulus fixed", async () => {
+  const { makeTricuspid } = await import("../src/valve.ts");
+  const { group, update } = makeTricuspid();
+  const cusps = group.children.filter(
+    (obj) => obj.geometry.type === "PlaneGeometry",
+  );
+  assert.equal(cusps.length, 3);
+  // Read the two boundaries on either side of a cusp at equal distances
+  // from the centre, including the common junction and the outer rim.
+  const read = (mesh, u, v) => {
+    const { uv, position } = mesh.geometry.attributes;
+    for (let i = 0; i < uv.count; i++) {
+      if (uv.getX(i) === u && uv.getY(i) === v)
+        return new Vector3().fromBufferAttribute(position, i);
+    }
+    assert.fail("no sample at " + [u, v]);
+  };
+  const hinges = cusps.map((m) => read(m, 0.5, 0));
+  for (let [open, gap] of [
+    [0, 0],
+    [0.5, 0],
+    [1, 0],
+    [0, 1],
+    [0, 0],
+  ]) {
+    update(open, 0, false, 0, gap);
+    for (let [i, mesh] of cusps.entries()) {
+      assert.deepEqual(read(mesh, 0.5, 0), hinges[i]);
+      const opposite = cusps[(i + 1) % 3];
+      for (let u of [0.5, 0.625, 0.75, 0.875, 1]) {
+        const distance = read(mesh, u, 1).distanceTo(read(opposite, 1 - u, 1));
+        if (open === 0 && gap === 0) assert.ok(distance < 1e-6);
+        else if (u < 1) assert.ok(distance > 0.01);
+      }
+    }
+  }
+});

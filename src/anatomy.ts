@@ -1,3 +1,4 @@
+import { pulmonarySection } from "./vesselSection.ts";
 import { alignRim } from "./junction.ts";
 import { sectionWindow } from "./section.ts";
 import * as T from "three";
@@ -7,7 +8,37 @@ import { venousAttachment } from "./motion.ts";
 import { territoryWeight, isCoronarySupply, type TerritoryId } from "./mi.ts";
 
 const V = T.Vector3;
-const rightAxis = new V(1, -1, 1).normalize();
+// Local coordinates of the tricuspid inlet in the bundled atlas. Both
+// directions lie in the plane normal to (1,-1,1).
+const tricuspidAxis = new V(1, -1, 1).normalize();
+const along = new V(1, 1, 0).normalize();
+const acrossRight = new V(-1, 1, 2).normalize();
+const junction = new V(-0.435, -0.365, 0.185);
+function closeTricuspid(v: T.Vector3, out: T.Vector3, weight: number) {
+  out.subVectors(v, junction);
+  const u = out.dot(along),
+    w = out.dot(acrossRight);
+  // The three boundaries are rays in the valve plane. Slide towards the
+  // nearest shared edge, retaining span along it rather than collapsing
+  // every cord and leaflet to the same central point.
+  // Signed distances (before normalisation) to the anterior/septal,
+  // anterior/posterior and posterior/septal boundaries respectively.
+  const a = w - 0.65 * u,
+    b = w + 0.48 * u,
+    c = u - 0.16 * w;
+  const shiftU =
+    Math.max(0, Math.min(c, -a / 0.65)) - Math.max(0, Math.min(-c, -b / 0.48));
+  const shiftV = Math.max(0, Math.min(a, b));
+  const edgeSpan = 0.42 + 0.58 * smooth((Math.hypot(u, w) - 0.04) / 0.115);
+  const du = u - (u - shiftU) * edgeSpan;
+  const dw = w - (w - shiftV) * edgeSpan;
+  out
+    .copy(along)
+    .multiplyScalar(-du)
+    .addScaledVector(acrossRight, -dw)
+    .multiplyScalar(0.988 * weight)
+    .addScaledVector(tricuspidAxis, -0.038 * weight);
+}
 const palette: Record<string, string> = {
   Myocardium: "#c04b50",
   "Papillary muscle": "#a0323b",
@@ -97,14 +128,8 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
           .multiplyScalar(weight)
           .toArray(prolapseTarget, i * 3);
       } else {
-        // The atlas tricuspid inlet is also open at rest. Bring the
-        // three cusps towards the centre in the plane normal to (1,-1,1).
-        // Leave the hinge and papillary attachment regions in place.
         const weight = smooth((depth - 0.105) / 0.25) * (1 - tetherWeight);
-        out
-          .set(-0.435 - v.x, -0.365 - v.y, 0.185 - v.z)
-          .projectOnPlane(rightAxis)
-          .multiplyScalar(0.965 * weight);
+        closeTricuspid(v, out, weight);
       }
       ventricularShift(v, d)
         .multiplyScalar(tetherWeight)
@@ -246,6 +271,15 @@ export function anatomy(group: T.Group) {
 
     update.push(morph(obj, name, kind));
   });
+  const trunk = group.children.find(
+    (m) => m.userData.anatomicalName === "Pulmonary trunk",
+  );
+  const rim = trunk instanceof T.Mesh ? pulmonarySection(trunk) : undefined;
+  if (rim && trunk) {
+    // The cut edge must expand with its parent in every outflow pose.
+    group.add(rim);
+    update.push(morph(rim, "Pulmonary trunk", trunk.userData.anatomicalGroup));
+  }
   let cutaway = false;
   const myocardium: T.Mesh[] = [];
   group.traverse((obj) => {
@@ -346,6 +380,7 @@ export function anatomy(group: T.Group) {
             (!!territory &&
               isCoronarySupply(territory, mesh.userData.anatomicalName))),
       );
+      if (rim) rim.visible = cut;
       cutaway = cut;
     }
     update.forEach((fn) =>

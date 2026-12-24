@@ -586,16 +586,19 @@ export function makeTricuspid() {
         const v = geometry.attributes.uv.getY(i);
         const center = (cusp * TAU) / 3;
         const theta = center + (u * Math.PI) / 3;
-        // A closed normal valve covers the orifice. The leaflets converge
-        // centrally, with a small residual gap only during regurgitation.
-        const edge = (0.73 * open + 0.19 * leak) * (1 - 0.42 * Math.abs(u));
-        const radius = 1 - v + v * edge;
+        // Each half of the free margin lands on the same line as
+        // the adjacent cusp. Keep the hinge fixed and arch the belly.
+        const edgeAngle = center + (Math.sign(u) * Math.PI) / 3;
+        const span = Math.abs(u);
+        const opening = 0.73 * open + 0.19 * leak;
+        const edge = span * (1 - opening);
+        const radius = 1 - v + v * opening * (1 - 0.17 * u * u);
+        const billow = 0.14 * Math.sin(Math.PI * v) * (1 - u * u);
         pos.setXYZ(
           i,
-          radius * Math.cos(theta),
-          radius * Math.sin(theta) * 0.85,
-          -v * (0.08 + 0.56 * open) * (1 - Math.abs(u)) +
-            0.12 * Math.sin(Math.PI * v),
+          radius * Math.cos(theta) + v * edge * Math.cos(edgeAngle),
+          (radius * Math.sin(theta) + v * edge * Math.sin(edgeAngle)) * 0.85,
+          billow - v * (0.08 + 0.56 * open) * (1 - u * u),
         );
       }
       pos.needsUpdate = true;
