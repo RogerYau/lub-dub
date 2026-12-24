@@ -1,3 +1,4 @@
+import { alignRim } from "./junction.ts";
 import { sectionWindow } from "./section.ts";
 import * as T from "three";
 import type { Frame } from "./cycle.ts";
@@ -196,6 +197,7 @@ export function anatomy(group: T.Group) {
       mat.emissive.set("#493224");
     }
     obj.material = mat;
+    alignRim(obj, name);
     sectionWindow(mat, name, obj.position, depth, sectionEnabled);
 
     if (kind === "Coronary artery" || kind === "Cardiac vein")

@@ -100,3 +100,54 @@ test("section applies to overlapping walls only in cutaway and leaves atlas posi
     assert.deepEqual(a.geometry.attributes.position.array, baseline);
   }
 });
+
+test("resting tricuspid leaflet survives the normal section and the two arch junctions meet", () => {
+  const leaflet = find("Anterior leaflet of tricuspid valve");
+  const shader = {
+    uniforms: {},
+    vertexShader: "#include <begin_vertex>",
+    fragmentShader: "#include <clipping_planes_fragment>",
+  };
+  leaflet.material.onBeforeCompile(shader);
+  const [_, depth, start, end] = shader.fragmentShader.match(
+    /cutDepth \+ ([\d.]+) \* smoothstep\(([\d.]+),([\d.]+),-p.x\)/,
+  );
+  const points = Array.from(
+    { length: leaflet.geometry.attributes.position.count },
+    (_, i) => point(leaflet, i),
+  );
+  assert.ok(points.every((v) => v.z > 0.07));
+  const retained = points.filter((v) => {
+    const x = Math.max(
+      0,
+      Math.min(1, (-v.x - Number(start)) / (Number(end) - Number(start))),
+    );
+    return v.z <= 0.07 + Number(depth) * x * x * (3 - 2 * x);
+  });
+  assert.ok(retained.length > points.length * 0.15);
+  for (const [name, back] of [
+    ["Ascending aorta", false],
+    ["Thoracic aorta", true],
+  ]) {
+    const vessel = find(name),
+      arch = find("Aortic arch");
+    const endRing = (mesh) =>
+      Array.from({ length: mesh.geometry.attributes.position.count }, (_, i) =>
+        point(mesh, i),
+      ).filter((v) => Math.abs(v.y - 0.9) < 0.035 && v.z < -0.63 === back);
+    const rim = endRing(vessel),
+      target = endRing(arch);
+    assert.ok(rim.length > 5 && target.length > 5);
+    for (const axis of ["x", "z"]) {
+      for (const bound of [Math.min, Math.max]) {
+        assert.ok(
+          Math.abs(
+            bound(...rim.map((v) => v[axis])) -
+              bound(...target.map((v) => v[axis])),
+          ) < 0.055,
+          name + " " + axis,
+        );
+      }
+    }
+  }
+});

@@ -63,3 +63,7 @@ The original software uses the source-available PolyForm Noncommercial 1.0.0 lic
 ### Teaching section · v1.0.1
 
 The original GLB and its attribution are unchanged. The renderer uses a bevel around the left ventricular papillary base and local cutaway windows at the aortic root, tricuspid orifice and caval junctions. These illustrative windows remove overlapping walls from the separate atlas solids. The atrial colour blends into the venae cavae at the junctions. The section follows the original tissue coordinates while the meshes deform. The valve meshes include the chordae, whose insertion regions share the appropriate ventricle's displacement field. The simplified leaflet and cord animation is illustrative and does not calculate pressure or tensile forces.
+
+### Vessel junctions and tricuspid section · v1.0.2
+
+The bundled BodyParts3D GLB is unchanged. In the renderer, neighbouring vessel meshes taper to matching elliptical profiles at the ascending and descending sides of the arch and at the caval attachments. The overlapping thoracic segment is shortened for the teaching display. A local section exposes the tricuspid apparatus while retaining the septum. The section also opens the ascending aorta, its junction with the arch and the overlapping pulmonary vessel ends. These are illustrative adaptations in heart-local coordinates and retain the BodyParts3D attribution and CC BY 4.0 terms above.

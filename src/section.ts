@@ -9,6 +9,10 @@ const tricuspid = `
 const root = `
   if (p.z > -0.30 && length((p.xy - vec2(-0.084,0.227)) / vec2(0.25,0.32)) < 1.0) discard;
 `;
+// Open the two end caps inside the matched ascending / arch rim.
+const lumen = `
+  if (abs(p.y - 0.9) < 0.047 && length(p.xz - vec2(-0.34,0.093)) < 0.203) discard;
+`;
 const windows: Record<string, string> = {
   // Trim the separate vessel caps at the atrial sleeves.
   "Superior vena cava": "if (p.y < 0.8) discard;",
@@ -16,8 +20,7 @@ const windows: Record<string, string> = {
   "Right atrium":
     tricuspid +
     `
-    if (p.z > -0.253 && abs(p.x+0.705)<0.156 && (p.y>0.46 || p.y< -0.47)) discard;
-    if (p.y>0.815 || p.y< -0.825) discard;
+    if (p.y>0.809 || p.y< -0.821) discard;
     float blend = smoothstep(0.39,0.78,abs(p.y));
     diffuseColor.rgb = mix(diffuseColor.rgb,vec3(0.058,0.158,0.392),blend);
   `,
@@ -26,15 +29,20 @@ const windows: Record<string, string> = {
     root +
     "if (p.z > -0.205 && length((p.xy - vec2(-0.44, -0.31)) / vec2(0.262,0.30)) < 1.0) discard;",
   "Left ventricle": root,
-  "Ascending aorta": `
-    if (p.z > -0.285 + 0.4 * smoothstep(0.265,0.75,p.y)) discard;
-    diffuseColor.rgb *= mix(0.16,1.,smoothstep(0.27,0.9,p.y));
+  "Aortic arch": lumen + "if (p.z > 0.045) discard;",
+  "Ascending aorta":
+    lumen +
+    `
+    if (p.y < 0.40 && p.z > -0.256 && length((p.xy - vec2(-0.084,0.227))/vec2(0.225,0.20)) < 1.0) discard;
+    if (p.z > -0.285 + 0.33 * smoothstep(0.19,0.45,p.y)) discard;
+    diffuseColor.rgb *= mix(0.30,1.,smoothstep(0.42,0.98,p.y));
   `,
   "Left atrium": root + "if (p.x < -0.43 && p.z > -0.48) discard;",
   // Prevent posterior vessel ends protruding through the opened atrium.
   "Right inferior pulmonary vein": "if(p.x < -0.53 && p.z > -0.48) discard;",
-  "Right pulmonary artery": "if (p.x < -0.52 && p.z > -0.41) discard;",
-  "Pulmonary trunk": "if (p.z < 0.10 && p.y < 0.99) discard;",
+  "Left pulmonary artery": "if (p.z > -0.16 && p.x < 0.40) discard;",
+  "Right pulmonary artery": "if (p.z > -0.14) discard;",
+  "Pulmonary trunk": "if (p.z < 0.10 || p.y > 0.95) discard;",
 };
 export function sectionWindow(
   mat: MeshStandardMaterial,
@@ -44,7 +52,13 @@ export function sectionWindow(
   enabled: { value: boolean },
 ) {
   const aperture = windows[name] || "";
-  mat.customProgramCacheKey = () => aperture;
+  // A flat z=0.07 slice removes the entire anterior tricuspid leaflet
+  // (minimum z ~0.17). Keep a deeper wedge on the RV side only, tapering
+  // at the septum to prevent the cords appearing in the mitral opening.
+  const expose =
+    name.includes("tricuspid valve") ||
+    name.includes("papillary muscle of right ventricle");
+  mat.customProgramCacheKey = () => aperture + expose;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.cutDepth = depth;
     shader.uniforms.studySection = enabled;
@@ -65,8 +79,8 @@ export function sectionWindow(
         // Bevel the LV wall around the papillary base. The old flat slice
         // amputated the belly and cut the moving cords in different places.
         float lateral = 1.6 * max(0.0,p.x - 0.421);
-        float inlet = 0.013 * smoothstep(0.08,0.3,-p.y)*smoothstep(0.1,0.4,-p.x);
-        if (p.z > cutDepth + lateral + inlet) discard;
+        float inlet = 0.225 * smoothstep(0.37,0.69,-p.y)*smoothstep(0.10,0.32,-p.x);
+        ${expose ? "if (p.z > cutDepth + 0.245 * smoothstep(0.145,0.41,-p.x)) discard;" : "if (p.z > cutDepth + lateral + inlet) discard;"}
         ${aperture}
       }`,
       );

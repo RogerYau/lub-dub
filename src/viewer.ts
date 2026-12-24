@@ -72,8 +72,10 @@ const anchors: Record<View, Marker[]> = {
   Cutaway: [
     ["Aortic valve", -0.084, 0.227, -0.016, 1, 0.7],
     ["Right atrium", -0.63, 0.07, 0, -1, 0.12],
-    ["Left ventricle", 0.52, -0.55, 0, 1, -0.11],
-    ["Right ventricle", -0.29, -0.57, 0, -1, -0.27],
+    ["Left ventricle", 0.41, -0.69, 0, 1, -0.07],
+    ["Right ventricle", -0.2, -0.697, 0, -1, -0.2],
+    ["Mitral valve", 0.12, -0.135, 0.005, 1, 0.17],
+    ["Tricuspid valve", -0.55, -0.275, 0.22, -1, -0.065],
   ],
   Valve: [
     ["Aortic wall", -0.84, 0.71, 0.01, -1, 0.21],
@@ -121,8 +123,8 @@ const ductLabels: Record<View, Marker[]> = {
 const conductionLabels: Marker[] = [
   ["AV node", -0.23, -0.025, 0.005, 1, 0.83],
   ["SA node", -0.66, 0.38, 0.02, -1, 0.4],
-  ["Left ventricle", 0.52, -0.55, 0, 1, -0.11],
-  ["Right ventricle", -0.29, -0.57, 0, -1, -0.27],
+  ["Left ventricle", 0.41, -0.69, 0, 1, -0.07],
+  ["Right ventricle", -0.2, -0.697, 0, -1, -0.2],
 ];
 function annotations(host: HTMLElement) {
   const ns = "http://www.w3.org/2000/svg";
@@ -130,7 +132,7 @@ function annotations(host: HTMLElement) {
   svg.setAttribute("class", "labels");
   svg.setAttribute("aria-hidden", "true");
   host.append(svg);
-  const labels = Array.from({ length: 4 }, () => {
+  const labels = Array.from({ length: anchors.Cutaway.length }, () => {
     const g = document.createElementNS(ns, "g");
     const line = document.createElementNS(ns, "polyline");
     const point = document.createElementNS(ns, "circle");
@@ -166,7 +168,8 @@ function annotations(host: HTMLElement) {
             : conductionLabels[i]
         : valveLabels[view][i];
       g.style.display = "none";
-      if (!a) return;
+      if (!a || (i >= 4 && (small || a[0] === valveLabels[view][0]?.[0])))
+        return;
       const [name, x, y, z, side, dy] = a;
       v.set(x, y, z).project(camera);
       const px = ((v.x + 1) * width) / 2,
