@@ -70,7 +70,7 @@ export const teaching: Record<TeachingId, Teaching> = {
     overview:
       "The two familiar heart sounds mark transitions between filling and ejection. Listen for S1 (lub), then S2 (dub), followed by the quiet filling interval.",
     mechanism:
-      "Ventricular contraction raises pressure and closes the mitral and tricuspid valves, producing S1. Ejection follows. As ventricular pressure declines, the aortic and pulmonary valves close and generate S2. Both sounds arise from vibrations associated with valve closure and changing blood flow.",
+      "Ventricular contraction raises pressure and closes the mitral and tricuspid valves, producing S1. The pale cords (chordae tendineae) connect these valves to the red papillary muscles. As the muscles contract, the cords help keep the leaflets from bulging back into the atria. Ejection follows. As ventricular pressure declines, the aortic and pulmonary valves close and generate S2. Both sounds arise from vibrations associated with valve closure and changing blood flow.",
     features: [
       {
         label: "S1 — systole starts",

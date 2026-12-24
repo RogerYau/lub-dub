@@ -58,3 +58,8 @@ The source atlas archive, full ECG and PCG databases and original font binaries 
 ## Follow-up
 
 The original software uses the source-available PolyForm Noncommercial 1.0.0 licence. The current model is adapted directly from BodyParts3D under CC BY 4.0. The release has passed local engineering verification. Preserve source, extraction provenance and attribution in every distributed build. If the GLB is shared on its own, provide this licence and credit information alongside it. Confirm the scope of source dataset content rights when distributing beyond the assumptions documented here. Clinical and learner evaluation are separate from the asset-source audit.
+
+
+### Teaching section · v1.0.1
+
+The original GLB and its attribution are unchanged. The renderer uses a bevel around the left ventricular papillary base and local cutaway windows at the aortic root, tricuspid orifice and caval junctions. These illustrative windows remove overlapping walls from the separate atlas solids. The atrial colour blends into the venae cavae at the junctions. The section follows the original tissue coordinates while the meshes deform. The valve meshes include the chordae, whose insertion regions share the appropriate ventricle's displacement field. The simplified leaflet and cord animation is illustrative and does not calculate pressure or tensile forces.

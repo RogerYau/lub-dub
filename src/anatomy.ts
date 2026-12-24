@@ -1,8 +1,9 @@
+import { sectionWindow } from "./section.ts";
 import * as T from "three";
-import type { Frame } from "./cycle";
-import { smooth } from "./cycle";
-import { venousAttachment } from "./motion";
-import { territoryWeight, isCoronarySupply, type TerritoryId } from "./mi";
+import type { Frame } from "./cycle.ts";
+import { smooth } from "./cycle.ts";
+import { venousAttachment } from "./motion.ts";
+import { territoryWeight, isCoronarySupply, type TerritoryId } from "./mi.ts";
 
 const V = T.Vector3;
 const palette: Record<string, string> = {
@@ -19,6 +20,15 @@ const aortic = new V(-0.084, 0.227, -0.016),
   axis = new V(-0.433, 0.892, 0.13).normalize();
 // Use the same displacement field on the surface vessels and myocardium.
 // Each morph is calculated once from the source, never from the previous frame.
+function ventricularShift(v: T.Vector3, out: T.Vector3) {
+  const weight = smooth((0.24 - v.y) / 0.76);
+  out
+    .set((0.09 - v.x) * 0.095, -v.y * 0.115, (0.05 - v.z) * 0.105)
+    .multiplyScalar(weight);
+  out.x += 0.032 * weight * v.z;
+  out.z -= 0.032 * weight * v.x;
+  return out;
+}
 function morph(mesh: T.Mesh, name: string, kind: string) {
   const g = mesh.geometry,
     pos = g.getAttribute("position");
@@ -48,6 +58,7 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
       ? [-0.703, -0.011, 0.075]
       : [-0.041, 0.124, -0.397],
   );
+  const tether = av ? new Float32Array(pos.count * 3) : null;
   const dst = new Float32Array(pos.count * 3);
   const prolapseTarget = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {
@@ -60,19 +71,30 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
         .multiplyScalar(0.166 * weight)
         .addScaledVector(normal, 0.055 * weight);
     } else if (av) {
-      // Small illustrative translation towards the ventricular cavity.
-      const w = smooth((a.y - v.y + 0.15) / 0.33);
+      // One continuous field across each valve's leaflets and integral
+      // chordae. Taper opening away from the annulus and back to zero at
+      // the papillary insertion, where the muscle and cord share motion.
+      const depth = tricuspid ? v.x - v.y + v.z + 0.48 : v.x - v.y;
+      // The first chordal insertions on this atlas are at ~0.41 and
+      // ~0.57 along these two oblique axes.
+      const tetherWeight = smooth(
+        (depth - (tricuspid ? 0.34 : 0.25)) / (tricuspid ? 0.22 : 0.15),
+      );
+      const w =
+        smooth((depth - 0.04) / (tricuspid ? 0.3 : 0.21)) * (1 - tetherWeight);
       out.set(
         w * (tricuspid ? 0.09 : 0.055),
         -w * 0.12,
         w * (tricuspid ? 0.12 : 0.06),
       );
       if (mitral) {
-        const leafletWeight = smooth((a.y - v.y + 0.1) / 0.23);
         new V(0.035, 0.095, -0.08)
-          .multiplyScalar(leafletWeight)
+          .multiplyScalar(w)
           .toArray(prolapseTarget, i * 3);
       }
+      ventricularShift(v, d)
+        .multiplyScalar(tetherWeight)
+        .toArray(tether!, i * 3);
     } else if (atrium) {
       out.copy(v).sub(a).multiplyScalar(-0.078);
     } else if (vein) {
@@ -87,18 +109,14 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
         out.set(v.x - a.x, 0, v.z - a.z).multiplyScalar(0.04 * weight);
       } else out.set(0, 0, 0);
     } else {
-      const weight = smooth((0.24 - v.y) / 0.76);
-      out
-        .set((0.09 - v.x) * 0.095, -v.y * 0.115, (0.05 - v.z) * 0.105)
-        .multiplyScalar(weight);
-      out.x += 0.032 * weight * v.z;
-      out.z -= 0.032 * weight * v.x;
+      ventricularShift(v, out);
     }
     out.toArray(dst, i * 3);
   }
   g.morphAttributes.position = [new T.BufferAttribute(dst, 3)];
   if (mitral)
     g.morphAttributes.position.push(new T.BufferAttribute(prolapseTarget, 3));
+  if (tether) g.morphAttributes.position.push(new T.BufferAttribute(tether, 3));
   g.morphTargetsRelative = true;
   mesh.updateMorphTargets();
   return (
@@ -114,6 +132,10 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
     rightVent: number,
     mitralGap: number,
   ) => {
+    if (av)
+      mesh.morphTargetInfluences![mitral ? 2 : 1] = tricuspid
+        ? rightVent
+        : f.vent;
     if (mitral) mesh.morphTargetInfluences![1] = prolapse;
     mesh.morphTargetInfluences![0] = hinge
       ? pulm
@@ -154,8 +176,8 @@ export function anatomy(group: T.Group) {
     mitralGap: number,
   ) => void)[] = [];
   // Section plane passes through both ventricular cavities, looking from the front.
-  const plane = new T.Plane(new V(0, 0, -1), 0.07);
-  const clipped: T.MeshStandardMaterial[] = [];
+  const depth = { value: 0.07 };
+  const sectionEnabled = { value: false };
   const external: T.Mesh[] = [];
   group.traverse((obj) => {
     if (!(obj instanceof T.Mesh)) return;
@@ -174,9 +196,11 @@ export function anatomy(group: T.Group) {
       mat.emissive.set("#493224");
     }
     obj.material = mat;
+    sectionWindow(mat, name, obj.position, depth, sectionEnabled);
+
     if (kind === "Coronary artery" || kind === "Cardiac vein")
       external.push(obj);
-    clipped.push(mat);
+
     update.push(morph(obj, name, kind));
   });
   let cutaway = false;
@@ -209,7 +233,7 @@ export function anatomy(group: T.Group) {
   ) => {
     // Follow the same cut plane for valve and vessel meshes. A right-sided
     // valve case moves the teaching section anteriorly to expose its cusps.
-    plane.constant = sectionDepth;
+    depth.value = sectionDepth;
     const territoryChanged = territory !== previousTerritory;
     if (territoryChanged) {
       previousTerritory = territory;
@@ -271,10 +295,7 @@ export function anatomy(group: T.Group) {
       }
     }
     if (cut !== cutaway || territoryChanged) {
-      for (const mat of clipped) {
-        mat.clippingPlanes = cut ? [plane] : null;
-        mat.needsUpdate = true;
-      }
+      sectionEnabled.value = cut;
       external.forEach(
         (mesh) =>
           (mesh.visible =
