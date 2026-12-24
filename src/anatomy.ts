@@ -7,6 +7,7 @@ import { venousAttachment } from "./motion.ts";
 import { territoryWeight, isCoronarySupply, type TerritoryId } from "./mi.ts";
 
 const V = T.Vector3;
+const rightAxis = new V(1, -1, 1).normalize();
 const palette: Record<string, string> = {
   Myocardium: "#c04b50",
   "Papillary muscle": "#a0323b",
@@ -72,26 +73,38 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
         .multiplyScalar(0.166 * weight)
         .addScaledVector(normal, 0.055 * weight);
     } else if (av) {
-      // One continuous field across each valve's leaflets and integral
-      // chordae. Taper opening away from the annulus and back to zero at
-      // the papillary insertion, where the muscle and cord share motion.
-      const depth = tricuspid ? v.x - v.y + v.z + 0.48 : v.x - v.y;
-      // The first chordal insertions on this atlas are at ~0.41 and
-      // ~0.57 along these two oblique axes.
-      const tetherWeight = smooth(
-        (depth - (tricuspid ? 0.34 : 0.25)) / (tricuspid ? 0.22 : 0.15),
-      );
-      const w =
-        smooth((depth - 0.04) / (tricuspid ? 0.3 : 0.21)) * (1 - tetherWeight);
-      out.set(
-        w * (tricuspid ? 0.09 : 0.055),
-        -w * 0.12,
-        w * (tricuspid ? 0.12 : 0.06),
-      );
+      // The inlet is oblique. A global x-y weight previously locked the
+      // posterior mitral leaflet to the ventricle before it could open.
+      const depth = tricuspid ? v.x - v.y + v.z + 0.48 : v.x - v.y + 0.68 * v.z;
+      const tetherWeight = tricuspid
+        ? smooth((depth - 0.34) / 0.22)
+        : smooth((depth - 0.235) / 0.275);
       if (mitral) {
+        // Close the open atlas leaflets onto a shared, gently tilted seam.
+        // Move only across the inlet. This preserves depth and avoids
+        // folding one leaflet through the other as their free edges meet.
+        const weight = smooth((depth + 0.03) / 0.21) * (1 - tetherWeight);
+        const seam = 1.19 + 0.25 * (v.x + v.y + 0.2) - 0.55 * (depth - 0.2);
+        const across = v.x - v.y - 2.94 * v.z;
+        // Preserve a thin layer on each side of the seam. Flattening both
+        // faces onto exactly the same surface causes flicker in systole.
+        const side = anatomicalName.includes("anterior") ? -1 : 1;
+        const closed = seam + side * (0.006 + 0.075 * Math.abs(across - seam));
+        out
+          .set(1, -1, -2.94)
+          .multiplyScalar(((closed - across) * weight) / (2 + 2.94 ** 2));
         new V(0.035, 0.095, -0.08)
-          .multiplyScalar(w)
+          .multiplyScalar(weight)
           .toArray(prolapseTarget, i * 3);
+      } else {
+        // The atlas tricuspid inlet is also open at rest. Bring the
+        // three cusps towards the centre in the plane normal to (1,-1,1).
+        // Leave the hinge and papillary attachment regions in place.
+        const weight = smooth((depth - 0.105) / 0.25) * (1 - tetherWeight);
+        out
+          .set(-0.435 - v.x, -0.365 - v.y, 0.185 - v.z)
+          .projectOnPlane(rightAxis)
+          .multiplyScalar(0.965 * weight);
       }
       ventricularShift(v, d)
         .multiplyScalar(tetherWeight)
@@ -118,6 +131,30 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
   if (mitral)
     g.morphAttributes.position.push(new T.BufferAttribute(prolapseTarget, 3));
   if (tether) g.morphAttributes.position.push(new T.BufferAttribute(tether, 3));
+  if (av) {
+    // Recompute lighting for closure once, not on every playback frame.
+    const closed = new T.BufferGeometry();
+    closed.setIndex(g.index);
+    const closedPosition = pos.clone();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).add(d.fromArray(dst, i * 3));
+      closedPosition.setXYZ(i, v.x, v.y, v.z);
+    }
+    closed.setAttribute("position", closedPosition);
+    closed.computeVertexNormals();
+    const relative = closed.attributes.normal;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(relative, i).sub(
+        d.fromBufferAttribute(g.attributes.normal, i),
+      );
+      relative.setXYZ(i, v.x, v.y, v.z);
+    }
+    g.morphAttributes.normal = g.morphAttributes.position.map((_, i) =>
+      i === 0
+        ? relative
+        : new T.BufferAttribute(new Float32Array(dst.length), 3),
+    );
+  }
   g.morphTargetsRelative = true;
   mesh.updateMorphTargets();
   return (
@@ -133,32 +170,35 @@ function morph(mesh: T.Mesh, name: string, kind: string) {
     rightVent: number,
     mitralGap: number,
   ) => {
-    if (av)
-      mesh.morphTargetInfluences![mitral ? 2 : 1] = tricuspid
-        ? rightVent
-        : f.vent;
-    if (mitral) mesh.morphTargetInfluences![1] = prolapse;
+    if (av) {
+      // The atlas AV valves start open. Restriction limits the excursion
+      // and a regurgitant gap keeps the surfaces slightly apart in systole.
+      const inflow = tricuspid ? rightInflow : f.inflow * (ms ? 0.32 : 1);
+      const gap = tricuspid ? tr : mitralGap;
+      const weights = mesh.morphTargetInfluences!;
+      weights[0] = Math.max(0, 1 - inflow - 0.23 * gap);
+      if (mitral) weights[1] = prolapse;
+      weights[mitral ? 2 : 1] = tricuspid ? rightVent : f.vent;
+      return;
+    }
     mesh.morphTargetInfluences![0] = hinge
       ? pulm
         ? pulmonaryOpen * (ps ? 0.37 : 1)
         : f.open * (restricted ? 0.37 : 1) + 0.23 * ar
-      : av
-        ? (tricuspid ? rightInflow : f.inflow * (ms && mitral ? 0.32 : 1)) +
-          (tricuspid ? 0.23 * tr : mitral ? 0.23 * mitralGap : 0)
-        : atrium || vein
-          ? f.atrium
-          : outflow
-            ? name === "Pulmonary trunk"
-              ? pulmonaryOpen
-              : f.open
-            : vessel
-              ? 0
-              : name === "Right ventricle" ||
-                  name.includes("of right ventricle") ||
-                  name === "Right coronary artery" ||
-                  name === "Right marginal artery"
-                ? rightVent
-                : f.vent;
+      : atrium || vein
+        ? f.atrium
+        : outflow
+          ? name === "Pulmonary trunk"
+            ? pulmonaryOpen
+            : f.open
+          : vessel
+            ? 0
+            : name === "Right ventricle" ||
+                name.includes("of right ventricle") ||
+                name === "Right coronary artery" ||
+                name === "Right marginal artery"
+              ? rightVent
+              : f.vent;
   };
 }
 
@@ -190,6 +230,7 @@ export function anatomy(group: T.Group) {
       metalness: 0.02,
       side: T.DoubleSide,
     });
+    if (name === "Posterior leaflet of mitral valve") mat.color.set("#edb17d");
     if (name === "Right atrium") mat.color.set("#a44355");
     if (name === "Left ventricle") mat.color.set("#d0504c");
     if (kind.includes("leaflet")) {

@@ -17,6 +17,9 @@ export function alignRim(mesh: Mesh, name: string) {
       z = pos.getZ(i) + o.z;
     if (ascending || (arch && z > -0.48)) {
       const w = smooth((y - 0.64) / 0.23) * (1 - smooth((y - 0.925) / 0.19));
+      // The two end rings are independently triangulated. Give them
+      // a narrow overlap so the background cannot show between samples.
+      if (ascending) y += 0.009 * w;
       const theta = Math.atan2(z - 0.093, x + 0.34);
       x += (0.215 * Math.cos(theta) - 0.34 - x) * w;
       z += (0.217 * Math.sin(theta) + 0.093 - z) * w;
@@ -39,5 +42,24 @@ export function alignRim(mesh: Mesh, name: string) {
     pos.setXYZ(i, x - o.x, y - o.y, z - o.z);
   }
   mesh.geometry.computeVertexNormals();
+  if (ascending || arch) {
+    // The end-cap normals leave a dark line across the otherwise matching
+    // surfaces. Blend both sides of the join towards the common rim normal.
+    const normals = mesh.geometry.attributes.normal;
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i) + o.y;
+      const z = pos.getZ(i) + o.z;
+      if (z <= -0.48 || Math.abs(y - 0.9) >= 0.09) continue;
+      const x = pos.getX(i) + o.x;
+      const w = 1 - smooth((Math.abs(y - 0.9) - 0.035) / 0.055);
+      const angle = Math.atan2(z - 0.093, x + 0.34);
+      normals.setXYZ(
+        i,
+        (1 - w) * normals.getX(i) + w * Math.cos(angle),
+        (1 - w) * normals.getY(i),
+        (1 - w) * normals.getZ(i) + w * Math.sin(angle),
+      );
+    }
+  }
   mesh.geometry.computeBoundingSphere();
 }

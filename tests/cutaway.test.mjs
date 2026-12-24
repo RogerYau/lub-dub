@@ -1,3 +1,4 @@
+import { sample } from "../src/cycle.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -150,4 +151,109 @@ test("resting tricuspid leaflet survives the normal section and the two arch jun
       }
     }
   }
+});
+
+test("both mitral leaflets approach each other and reopen across the cycle, including reverse seeks", () => {
+  // Sample the central band of each leaflet on the actual atlas. Measure
+  // separation in heart units, independent of the viewer's camera.
+  const across = new Vector3(1, -1, -2.94).normalize();
+  const bands = ["Anterior", "Posterior"].map((side) => {
+    const mesh = find(side + " leaflet of mitral valve");
+    const ids = [];
+    for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+      const { x, y, z } = point(mesh, i);
+      const depth = x - y + 0.68 * z;
+      if (depth > 0.18 && depth < 0.235 && Math.abs(x + y + 0.21) < 0.062)
+        ids.push(i);
+    }
+    assert.ok(ids.length >= 10);
+    return () =>
+      ids.reduce(
+        (sum, i) =>
+          sum +
+          mesh
+            .getVertexPosition(i, new Vector3())
+            .add(mesh.position)
+            .dot(across),
+        0,
+      ) / ids.length;
+  });
+  function measure(frame, stenosis = false, gap = 0) {
+    pose(
+      frame,
+      true,
+      false,
+      0,
+      stenosis,
+      false,
+      0,
+      frame.open,
+      0,
+      undefined,
+      frame.inflow,
+      frame.vent,
+      gap,
+    );
+    return bands.map((read) => read());
+  }
+  for (const bpm of [50, 72, 110]) {
+    const closed = measure(sample(0, bpm));
+    const filled = measure(sample(0.68, bpm));
+    assert.ok(closed[0] - filled[0] > 0.06);
+    assert.ok(filled[1] - closed[1] > 0.04);
+    for (let i = 0; i <= 100; i++) {
+      const f = sample(i / 100, bpm);
+      const [front, back] = measure(f);
+      assert.ok(back > front, "leaflets crossed at " + i);
+      const expected =
+        closed[1] -
+        closed[0] +
+        f.inflow * (filled[1] - filled[0] - closed[1] + closed[0]);
+      assert.ok(Math.abs(back - front - expected) < 0.00001);
+    }
+    const narrow = measure(sample(0.68, bpm), true);
+    const leak = measure(sample(0.24, bpm), false, 1);
+    const width = ([a, b]) => b - a;
+    assert.ok(width(closed) < width(leak) && width(leak) < width(narrow));
+    assert.ok(width(narrow) < width(filled));
+    assert.deepEqual(measure(sample(0.68, bpm)), filled);
+  }
+});
+
+test("tricuspid cusp edges converge on closure, keeping a larger opening with regurgitation", () => {
+  const axis = new Vector3(1, -1, 1).normalize();
+  const centre = new Vector3(-0.435, -0.365, 0.185);
+  const leaves = ["Anterior", "Posterior", "Septal"].map((side) => {
+    const mesh = find(side + " leaflet of tricuspid valve");
+    const ids = [];
+    for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+      const { x, y, z } = point(mesh, i);
+      const depth = x - y + z + 0.48;
+      if (depth >= 0.34 && depth <= 0.37) ids.push(i);
+    }
+    assert.ok(ids.length > 5);
+    return () =>
+      Math.min(
+        ...ids.map((i) =>
+          mesh
+            .getVertexPosition(i, new Vector3())
+            .add(mesh.position)
+            .sub(centre)
+            .projectOnPlane(axis)
+            .length(),
+        ),
+      );
+  });
+  function radii(t, gap = 0) {
+    pose(sample(t, 72), true, false, 0, false, false, gap);
+    return leaves.map((read) => read());
+  }
+  const open = radii(0.68);
+  const closed = radii(0.24);
+  const partial = radii(0.24, 1);
+  for (let i = 0; i < leaves.length; i++) {
+    assert.ok(closed[i] < 0.015, String(closed));
+    assert.ok(closed[i] < partial[i] && partial[i] < open[i], String(open));
+  }
+  assert.deepEqual(radii(0.68), open);
 });

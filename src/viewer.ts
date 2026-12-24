@@ -287,10 +287,14 @@ export async function viewer(
       camera.position
         .fromArray([...territoryFor(p.territory).camera])
         .add(target);
-    else
-      camera.position
-        .set(p.view === "Exterior" ? 3.9 : 0, p.view === "Valve" ? 0 : 1, 8)
-        .add(target);
+    else {
+      // Look slightly up through the inlet so the nearer mitral leaflet
+      // does not fill the silhouette of the far one during opening.
+      if (p.view === "Cutaway") camera.position.set(1.7, -2.64, 8);
+      else if (p.view === "Exterior") camera.position.set(3.9, 1, 8);
+      else camera.position.set(0, 0, 8);
+      camera.position.add(target);
+    }
     camera.zoom = 1;
     controls.target.copy(target);
     controls.update();

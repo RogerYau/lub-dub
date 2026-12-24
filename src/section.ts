@@ -13,17 +13,18 @@ const root = `
 const lumen = `
   if (abs(p.y - 0.9) < 0.047 && length(p.xz - vec2(-0.34,0.093)) < 0.203) discard;
 `;
-const windows: Record<string, string> = {
+const sleeves: Record<string, string> = {
   // Trim the separate vessel caps at the atrial sleeves.
   "Superior vena cava": "if (p.y < 0.8) discard;",
   "Inferior vena cava": "if (p.y > -0.815) discard;",
-  "Right atrium":
-    tricuspid +
-    `
+  "Right atrium": `
     if (p.y>0.809 || p.y< -0.821) discard;
     float blend = smoothstep(0.39,0.78,abs(p.y));
     diffuseColor.rgb = mix(diffuseColor.rgb,vec3(0.058,0.158,0.392),blend);
   `,
+};
+const windows: Record<string, string> = {
+  "Right atrium": tricuspid,
   // The near walls obscure the annuli where atlas parts overlap.
   "Right ventricle":
     root +
@@ -52,13 +53,15 @@ export function sectionWindow(
   enabled: { value: boolean },
 ) {
   const aperture = windows[name] || "";
+  const anteriorMitral = name === "Anterior leaflet of mitral valve";
+  const sleeve = sleeves[name] || "";
   // A flat z=0.07 slice removes the entire anterior tricuspid leaflet
   // (minimum z ~0.17). Keep a deeper wedge on the RV side only, tapering
   // at the septum to prevent the cords appearing in the mitral opening.
   const expose =
     name.includes("tricuspid valve") ||
     name.includes("papillary muscle of right ventricle");
-  mat.customProgramCacheKey = () => aperture + expose;
+  mat.customProgramCacheKey = () => aperture + sleeve + expose + anteriorMitral;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.cutDepth = depth;
     shader.uniforms.studySection = enabled;
@@ -74,13 +77,29 @@ export function sectionWindow(
       shader.fragmentShader.replace(
         "#include <clipping_planes_fragment>",
         `#include <clipping_planes_fragment>
+      vec3 p = restPoint;
+      ${sleeve}
       if (studySection) {
-        vec3 p = restPoint;
         // Bevel the LV wall around the papillary base. The old flat slice
         // amputated the belly and cut the moving cords in different places.
         float lateral = 1.6 * max(0.0,p.x - 0.421);
-        float inlet = 0.225 * smoothstep(0.37,0.69,-p.y)*smoothstep(0.10,0.32,-p.x);
-        ${expose ? "if (p.z > cutDepth + 0.245 * smoothstep(0.145,0.41,-p.x)) discard;" : "if (p.z > cutDepth + lateral + inlet) discard;"}
+        float inlet = 0.30 * smoothstep(0.42,0.74,-p.y)*smoothstep(0.12,0.26,-p.x);
+        ${
+          expose
+            ? `
+          // Open the lower RV nearer the papillary insertions, keeping
+          // the upper septal section clear of the outflow tract.
+          float cords = cutDepth + 0.245 * smoothstep(0.145,0.41,-p.x)
+            + 0.425 * smoothstep(0.39,0.67,-p.y)*smoothstep(0.06,0.23,-p.x);
+          if (p.z > cords) discard;`
+            : anteriorMitral
+              ? `
+          // Section the near bundle of cords at its origin, so it cannot
+          // bridge the opening. Fade this bevel out in right-sided cases.
+          float bevel = 0.18 * (1. - smoothstep(0.07,0.24,cutDepth));
+          if (p.z > cutDepth + lateral - bevel) discard;`
+              : "if (p.z > cutDepth + lateral + inlet) discard;"
+        }
         ${aperture}
       }`,
       );
