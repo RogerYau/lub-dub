@@ -23,6 +23,10 @@ const sleeves: Record<string, string> = {
     diffuseColor.rgb = mix(diffuseColor.rgb,vec3(0.058,0.158,0.392),blend);
   `,
 };
+// Keep both branches on the same recessed plane. The retained end of
+// the right artery must reach into the left branch behind the arch.
+export const pulmonaryCut = { depth: -0.08, rightEnd: -0.075 };
+const pulmonaryPlane = `if (p.z > ${pulmonaryCut.depth}) discard;`;
 const windows: Record<string, string> = {
   "Right atrium": tricuspid,
   // The near walls obscure the annuli where atlas parts overlap.
@@ -51,10 +55,9 @@ const windows: Record<string, string> = {
   "Left atrium": root + "if (p.x < -0.43 && p.z > -0.48) discard;",
   // Prevent posterior vessel ends protruding through the opened atrium.
   "Right inferior pulmonary vein": "if(p.x < -0.53 && p.z > -0.48) discard;",
-  // Leave one recessed arterial opening behind the arch and remove
-  // the overlapping end of the opposite branch from the window.
-  "Left pulmonary artery": "if (p.z > -0.08) discard;",
-  "Right pulmonary artery": "if (p.x > -0.30 || p.z > -0.24) discard;",
+  "Left pulmonary artery": pulmonaryPlane,
+  "Right pulmonary artery":
+    pulmonaryPlane + `if (p.x > ${pulmonaryCut.rightEnd}) discard;`,
 };
 export function sectionWindow(
   mat: MeshStandardMaterial,

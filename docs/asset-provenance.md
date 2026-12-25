@@ -79,3 +79,7 @@ The renderer moves the three BodyParts3D tricuspid leaflets towards shared edges
 ### Pulmonary cutaway · v1.0.5
 
 The teaching section hides the pulmonary trunk along with the near wall and trims the overlapping branch ends. The procedural rim introduced in v1.0.4 has been removed. The exterior uses the original BodyParts3D trunk mesh. The GLB, credit and licence are unchanged.
+
+### Pulmonary artery junction · v1.0.6
+
+The cutaway clips the two pulmonary branches at a shared depth and retains more of the right artery behind the arch. This is a display adjustment to the credited BodyParts3D geometry. The distributed GLB is unchanged.

@@ -1,8 +1,9 @@
+import { pulmonaryCut } from "../src/section.ts";
 import { sample } from "../src/cycle.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { Vector3 } from "three";
+import { Vector3, Raycaster } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { anatomy } from "../src/anatomy.ts";
 
@@ -351,5 +352,28 @@ test("the enlarged tricuspid margins share seams and keep the annulus fixed", as
         else if (u < 1) assert.ok(distance > 0.01);
       }
     }
+  }
+});
+
+test("the cutaway retains the pulmonary artery junction behind the arch", () => {
+  const left = find("Left pulmonary artery");
+  const right = find("Right pulmonary artery");
+  const { depth, rightEnd } = pulmonaryCut;
+  assert.ok(depth < 0, "keep the mouth recessed");
+  // Pass a horizontal line through both atlas solids just behind the
+  // opening. Their retained spans must overlap across the fork.
+  for (const y of [0.78, 0.88, 0.98]) {
+    const ray = new Raycaster(
+      new Vector3(-2, y, depth - 0.02),
+      new Vector3(1, 0, 0),
+    );
+    const span = (mesh) => {
+      const hits = ray.intersectObject(mesh);
+      assert.ok(hits.length >= 2);
+      return [hits[0].point.x, hits.at(-1).point.x];
+    };
+    const [a, b] = span(left);
+    const [c, d] = span(right);
+    assert.ok(Math.min(b, d, rightEnd) > Math.max(a, c), "gap at height " + y);
   }
 });
