@@ -1,4 +1,3 @@
-import { pulmonarySection } from "./vesselSection.ts";
 import { alignRim } from "./junction.ts";
 import { sectionWindow } from "./section.ts";
 import * as T from "three";
@@ -271,15 +270,11 @@ export function anatomy(group: T.Group) {
 
     update.push(morph(obj, name, kind));
   });
+  // Remove the near outflow with the front wall. Keep the native
+  // trunk intact for the exterior and the MI territory model.
   const trunk = group.children.find(
-    (m) => m.userData.anatomicalName === "Pulmonary trunk",
+    (mesh) => mesh.userData.anatomicalName === "Pulmonary trunk",
   );
-  const rim = trunk instanceof T.Mesh ? pulmonarySection(trunk) : undefined;
-  if (rim && trunk) {
-    // The cut edge must expand with its parent in every outflow pose.
-    group.add(rim);
-    update.push(morph(rim, "Pulmonary trunk", trunk.userData.anatomicalGroup));
-  }
   let cutaway = false;
   const myocardium: T.Mesh[] = [];
   group.traverse((obj) => {
@@ -380,7 +375,7 @@ export function anatomy(group: T.Group) {
             (!!territory &&
               isCoronarySupply(territory, mesh.userData.anatomicalName))),
       );
-      if (rim) rim.visible = cut;
+      if (trunk) trunk.visible = !cut;
       cutaway = cut;
     }
     update.forEach((fn) =>

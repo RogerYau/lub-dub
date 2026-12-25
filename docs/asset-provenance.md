@@ -75,3 +75,7 @@ The original atlas file is unchanged. The renderer treats the mitral and tricusp
 ### Tricuspid motion and sectioned vessels · v1.0.4
 
 The renderer moves the three BodyParts3D tricuspid leaflets towards shared edges in a local valve plane. The teaching section retains more of the septal muscle and cord insertions. The arch window curves around the branch origins. A procedural rim follows the intersection of the pulmonary trunk mesh with an oblique plane, with a shaded recess to conceal the overlapping branch ends. This lining is illustrative. These display adaptations use the BodyParts3D credit and licence above. The distributed GLB is unchanged.
+
+### Pulmonary cutaway · v1.0.5
+
+The teaching section hides the pulmonary trunk along with the near wall and trims the overlapping branch ends. The procedural rim introduced in v1.0.4 has been removed. The exterior uses the original BodyParts3D trunk mesh. The GLB, credit and licence are unchanged.

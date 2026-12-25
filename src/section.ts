@@ -1,4 +1,3 @@
-import { trunkPlane } from "./vesselSection.ts";
 import type { MeshStandardMaterial, Vector3 } from "three";
 
 // BodyParts3D 4.0 represents the chambers and vessels as separate closed
@@ -52,11 +51,10 @@ const windows: Record<string, string> = {
   "Left atrium": root + "if (p.x < -0.43 && p.z > -0.48) discard;",
   // Prevent posterior vessel ends protruding through the opened atrium.
   "Right inferior pulmonary vein": "if(p.x < -0.53 && p.z > -0.48) discard;",
-  "Left pulmonary artery": "if (p.z > -0.11 && p.x < 0.34) discard;",
-  "Right pulmonary artery": "if (p.z > -0.24) discard;",
-  // Section this curved vessel perpendicular to the local outflow. The
-  // transverse plane used for the chambers would cut through its fork.
-  "Pulmonary trunk": `if (p.y - ${trunkPlane.slope} * p.z < ${trunkPlane.height}) discard;`,
+  // Leave one recessed arterial opening behind the arch and remove
+  // the overlapping end of the opposite branch from the window.
+  "Left pulmonary artery": "if (p.z > -0.08) discard;",
+  "Right pulmonary artery": "if (p.x > -0.30 || p.z > -0.24) discard;",
 };
 export function sectionWindow(
   mat: MeshStandardMaterial,
@@ -66,7 +64,6 @@ export function sectionWindow(
   enabled: { value: boolean },
 ) {
   const aperture = windows[name] || "";
-  const trunk = name === "Pulmonary trunk";
   const anteriorMitral = name === "Anterior leaflet of mitral valve";
   const sleeve = sleeves[name] || "";
   // A flat z=0.07 slice removes the entire anterior tricuspid leaflet
@@ -118,9 +115,7 @@ export function sectionWindow(
           // bridge the opening. Fade this bevel out in right-sided cases.
           float bevel = 0.18 * (1. - smoothstep(0.07,0.24,cutDepth));
           if (p.z > cutDepth + lateral - bevel) discard;`
-              : trunk
-                ? ""
-                : "if (p.z > cutDepth + lateral + inlet + septalWall) discard;"
+              : "if (p.z > cutDepth + lateral + inlet + septalWall) discard;"
         }
         ${aperture}
       }`,

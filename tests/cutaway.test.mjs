@@ -258,22 +258,37 @@ test("tricuspid cusp edges converge on closure, keeping a larger opening with re
   assert.deepEqual(radii(0.68), open);
 });
 
-test("the pulmonary cut follows the outflow and disappears on returning to the exterior", () => {
-  const rim = find("Pulmonary trunk section");
+test("switching cases and views cuts the pulmonary trunk away only in section", () => {
   const trunk = find("Pulmonary trunk");
-  assert.ok(rim.geometry.attributes.position.count > 100);
-  assert.ok(rim.geometry.index.count > 0);
-  const at = (t, cut) => {
-    const f = sample(t, 72);
-    pose(f, cut, false, 0, false);
-    assert.equal(rim.visible, cut);
-    assert.equal(rim.morphTargetInfluences[0], trunk.morphTargetInfluences[0]);
-    return rim.getVertexPosition(0, new Vector3());
-  };
-  const rest = at(0.68, true);
-  assert.ok(at(0.24, true).distanceTo(rest) > 0.00001);
-  at(0.24, false);
-  assert.deepEqual(at(0.68, true), rest);
+  assert.equal(find("Pulmonary trunk section"), undefined);
+  const position = trunk.geometry.attributes.position.array.slice();
+  for (const [cut, depth] of [
+    [true, 0.07],
+    [true, 0.42],
+    [false, 0.07],
+    [true, 0.24],
+    [false, 0.07],
+  ]) {
+    const frame = sample(cut ? 0.68 : 0.24, 72);
+    pose(
+      frame,
+      cut,
+      false,
+      0,
+      false,
+      false,
+      0,
+      frame.open,
+      0,
+      undefined,
+      frame.inflow,
+      frame.vent,
+      0,
+      depth,
+    );
+    assert.equal(trunk.visible, !cut);
+    assert.deepEqual(trunk.geometry.attributes.position.array, position);
+  }
 });
 
 test("tricuspid closure preserves three extended contact lines", () => {
